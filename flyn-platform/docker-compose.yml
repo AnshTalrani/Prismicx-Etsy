@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+    env_file:
+      - ./backend/.env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    # The volume mount below is commented out to prevent the host directory
+    # from overwriting the built 'dist' folder inside the container.
+    # volumes:
+    #   - ./backend:/usr/src/app
+    #   - /usr/src/app/node_modules # Don't mount node_modules from host
+
+  frontend:
+    build:
+      context: ./frontend
+    # Ports are exposed via the reverse-proxy, not directly
+    # Volumes are not needed for the final Nginx image
+
+  db:
+    image: pgvector/pgvector:pg15
+    environment:
+      - POSTGRES_USER=chatwoot
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=chatwoot
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+
+  reverse-proxy:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+      - frontend
+
+  redis:
+    image: redis:6.2-alpine
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+
+  chatwoot:
+    image: chatwoot/chatwoot:latest
+    env_file: chatwoot.env
+    environment:
+      - RACK_TIMEOUT_SERVICE_TIMEOUT=60
+    ports:
+      - "3001:3000"
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - ./setup_chatwoot.sh:/app/setup_chatwoot.sh
+      - ./chatwoot.env:/app/chatwoot.env
+    command: sh /app/setup_chatwoot.sh
+
+volumes:
+  postgres_data:
+  redis_data:

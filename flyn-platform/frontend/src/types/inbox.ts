@@ -1,0 +1,118 @@
+// Chatwoot-compatible types for the Unified Inbox
+
+export type ConversationStatus = 'open' | 'pending' | 'resolved' | 'snoozed';
+
+export type ChannelType = 'whatsapp' | 'email' | 'facebook' | 'sms' | 'web';
+
+export type MessageType = 'incoming' | 'outgoing' | 'activity';
+
+export interface Channel {
+  id: string;
+  name: string;
+  type: ChannelType;
+  status: 'active' | 'pending' | 'closed';
+  unreadCount?: number;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  avatar?: string;
+  tags?: string[];
+  customAttributes?: Record<string, string>;
+}
+
+export interface Message {
+  id: string;
+  content: string;
+  messageType: MessageType;
+  createdAt: Date;
+  sender?: Contact;
+  attachments?: Attachment[];
+  status?: 'sent' | 'delivered' | 'read' | 'failed';
+}
+
+export interface Attachment {
+  id: string;
+  fileType: string;
+  url: string;
+  fileName?: string;
+}
+
+export interface Conversation {
+  id: string;
+  inboxId: string;
+  contact: Contact;
+  messages: Message[];
+  status: ConversationStatus;
+  channel: ChannelType;
+  lastMessage?: Message;
+  unreadCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+  assignee?: {
+    id: string;
+    name: string;
+    avatar?: string;
+  };
+  labels?: string[];
+  priority?: 'low' | 'medium' | 'high' | 'urgent';
+}
+
+export interface QuickReply {
+  id: string;
+  text: string;
+}
+
+// Chatwoot API types
+export interface ChatwootConfig {
+  baseUrl: string;
+  accountId: string;
+  apiAccessToken: string;
+}
+
+export interface ChatwootConversationResponse {
+  id: number;
+  inbox_id: number;
+  contact: {
+    id: number;
+    name: string;
+    email: string;
+    phone_number: string;
+    thumbnail: string;
+    custom_attributes: Record<string, string>;
+  };
+  messages: ChatwootMessageResponse[];
+  status: string;
+  created_at: number;
+  updated_at: number;
+  unread_count: number;
+  meta: {
+    sender: {
+      name: string;
+      email: string;
+      phone_number: string;
+      thumbnail: string;
+    };
+    channel: string;
+  };
+}
+
+export interface ChatwootMessageResponse {
+  id: number;
+  content: string;
+  message_type: number;
+  created_at: number;
+  sender: {
+    id: number;
+    name: string;
+    thumbnail: string;
+  };
+  attachments: {
+    id: number;
+    file_type: string;
+    data_url: string;
+  }[];
+}

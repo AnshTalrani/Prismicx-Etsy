@@ -1,0 +1,9 @@
+# Ignore everything by default, except for the files and folders listed below
+*
+
+!.github/
+
+!.scripts/
+.scripts/list-of-samples.json
+
+!./package.json
