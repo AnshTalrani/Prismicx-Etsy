@@ -52,7 +52,7 @@ const Login = () => {
           {branding.logoUrl ? (
             <img src={branding.logoUrl} alt={branding.appName} className="h-16 mx-auto mb-8 object-contain" />
           ) : (
-            <FlynLogo size="lg" className="justify-center mb-8" customText={branding.logoText} />
+            <FlynLogo size="lg" className="justify-center mb-8" customText={branding.logoText} variant="white" />
           )}
           <h1 className="text-4xl font-bold mb-4">
             Your Business OS

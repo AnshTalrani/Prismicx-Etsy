@@ -54,6 +54,7 @@ export default {
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
+          muted: "hsl(var(--sidebar-muted))",
           primary: "hsl(var(--sidebar-primary))",
           "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
           accent: "hsl(var(--sidebar-accent))",
@@ -66,6 +67,7 @@ export default {
           "purple-deep": "hsl(var(--flyn-purple-deep))",
           cyan: "hsl(var(--flyn-cyan))",
           "cyan-light": "hsl(var(--flyn-cyan-light))",
+          dark: "hsl(var(--flyn-dark))",
         },
         // Unified Inbox tokens
         status: {
