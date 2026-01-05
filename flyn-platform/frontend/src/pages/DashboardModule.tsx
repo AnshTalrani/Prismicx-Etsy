@@ -1,10 +1,23 @@
 import { motion } from "framer-motion";
 import { useParams } from "react-router-dom";
-import { Table, BarChart3, TrendingUp, Search, Plus, Filter } from "lucide-react";
+import { Search, Plus, Filter } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+  StatCard,
+  FeaturedStat,
+  DataTable,
+  renderStatusBadge,
+  TeamList,
+  NoticeList,
+  ActivityFeed,
+  ContactCard,
+  ContactInfoPanel,
+  SimpleBarChart,
+} from "@/components/dashboard";
+import { moduleDataConfig } from "@/components/dashboard/moduleData";
 
 const moduleConfig: Record<string, { title: string; description: string; color: string }> = {
   crm: {
@@ -41,7 +54,20 @@ const moduleConfig: Record<string, { title: string; description: string; color: 
 
 const DashboardModule = () => {
   const { module } = useParams<{ module: string }>();
-  const config = moduleConfig[module || "crm"] || moduleConfig.crm;
+  const moduleKey = module || "crm";
+  const config = moduleConfig[moduleKey] || moduleConfig.crm;
+  const data = moduleDataConfig[moduleKey as keyof typeof moduleDataConfig];
+
+  // Add status badge renderer to columns
+  const columnsWithRenderer = data?.columns?.map((col) => {
+    if (col.key === "status") {
+      return {
+        ...col,
+        render: (value: string) => renderStatusBadge(value),
+      };
+    }
+    return col;
+  });
 
   return (
     <AppLayout>
@@ -50,10 +76,10 @@ const DashboardModule = () => {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div>
-            <h1 className="text-3xl font-bold text-foreground">{config.title}</h1>
+            <h1 className="text-3xl font-display font-bold text-foreground">{config.title}</h1>
             <p className="text-muted-foreground mt-1">{config.description}</p>
           </div>
           <div className="flex items-center gap-3">
@@ -72,79 +98,180 @@ const DashboardModule = () => {
           </div>
         </motion.div>
 
-        {/* Quick Stats */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="grid grid-cols-1 md:grid-cols-4 gap-4"
-        >
-          {[
-            { label: "Total Records", value: "1,234", icon: Table },
-            { label: "This Week", value: "+45", icon: TrendingUp },
-            { label: "Active", value: "892", icon: BarChart3 },
-            { label: "Pending", value: "67", icon: Table },
-          ].map((stat, i) => {
-            const Icon = stat.icon;
-            return (
-              <Card key={stat.label} className="flyn-card border-0">
-                <CardContent className="p-5">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-sm text-muted-foreground">{stat.label}</p>
-                      <p className="text-2xl font-bold mt-1">{stat.value}</p>
-                    </div>
-                    <div className={`p-2 rounded-xl bg-gradient-to-br ${config.color} text-white`}>
-                      <Icon className="h-5 w-5" />
+        {/* HR-specific layout */}
+        {moduleKey === "hr" && data && "showTeamAndNotices" in data && (
+          <>
+            {/* Overview + Team row */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+            >
+              {/* Overview */}
+              <Card className="lg:col-span-2 border-0 flyn-card">
+                <CardContent className="p-6">
+                  <h3 className="font-semibold text-lg mb-4">Overview</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FeaturedStat label="Employees" value="256" gradient="from-primary to-flyn-purple-deep" />
+                    <div className="flex flex-col gap-4">
+                      <StatCard label="Attendance" value="94%" compact />
+                      <StatCard label="Leave Requests" value="8" compact />
                     </div>
                   </div>
                 </CardContent>
               </Card>
-            );
-          })}
-        </motion.div>
 
-        {/* NocoBase Table Placeholder */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          <Card className="border-2 border-dashed border-muted-foreground/30">
-            <CardContent className="p-12 text-center">
-              <div className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br ${config.color} mb-4`}>
-                <Table className="h-8 w-8 text-white" />
+              {/* Team */}
+              <Card className="border-0 flyn-card">
+                <CardContent className="p-6">
+                  {"teamMembers" in data && <TeamList members={data.teamMembers} />}
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Payroll + Notices */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+              className="grid grid-cols-1 lg:grid-cols-2 gap-6"
+            >
+              {"payrollData" in data && (
+                <SimpleBarChart
+                  data={data.payrollData}
+                  title="Payroll"
+                  actionLabel="Manage Payroll"
+                />
+              )}
+              <Card className="border-0 flyn-card">
+                <CardContent className="p-6">
+                  {"notices" in data && <NoticeList notices={data.notices} compact />}
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Notices Grid */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+            >
+              <Card className="border-0 flyn-card">
+                <CardContent className="p-6">
+                  <h3 className="font-semibold text-lg mb-4">Notices</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {"notices" in data &&
+                      data.notices.map((notice) => (
+                        <div
+                          key={notice.id}
+                          className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors cursor-pointer"
+                        >
+                          <div className="p-2 rounded-lg bg-primary/10">
+                            <span className="text-primary text-sm">📢</span>
+                          </div>
+                          <div>
+                            <p className="font-medium text-sm">{notice.title}</p>
+                            <p className="text-xs text-muted-foreground">{notice.description}</p>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          </>
+        )}
+
+        {/* CRM-specific layout */}
+        {moduleKey === "crm" && data && "showContactCard" in data && (
+          <>
+            {/* Quick Stats */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="grid grid-cols-1 md:grid-cols-4 gap-4"
+            >
+              {data.stats.map((stat) => (
+                <StatCard
+                  key={stat.label}
+                  label={stat.label}
+                  value={stat.value}
+                  icon={stat.icon}
+                  gradient={stat.gradient}
+                  trend={stat.trend}
+                />
+              ))}
+            </motion.div>
+
+            {/* Lead Profile + Info */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+              className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+            >
+              <div className="lg:col-span-2 space-y-6">
+                {"contacts" in data && data.contacts[0] && (
+                  <ContactCard contact={data.contacts[0]} />
+                )}
+                {"activities" in data && (
+                  <Card className="border-0 flyn-card">
+                    <CardContent className="p-6">
+                      <ActivityFeed activities={data.activities} subtitle="See all >" />
+                    </CardContent>
+                  </Card>
+                )}
               </div>
-              <h3 className="text-xl font-semibold text-muted-foreground">
-                NocoBase Table Space
-              </h3>
-              <p className="text-muted-foreground mt-2 max-w-md mx-auto">
-                This area is reserved for NocoBase integration. Data tables, Kanban views, and custom forms will be embedded here.
-              </p>
-            </CardContent>
-          </Card>
-        </motion.div>
+              {"contacts" in data && data.contacts[0] && (
+                <ContactInfoPanel contact={data.contacts[0]} />
+              )}
+            </motion.div>
+          </>
+        )}
 
-        {/* Analytics Placeholder */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-          className="grid grid-cols-1 md:grid-cols-2 gap-6"
-        >
-          <Card className="border-2 border-dashed border-muted-foreground/30">
-            <CardContent className="p-8 text-center">
-              <BarChart3 className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
-              <p className="text-muted-foreground">Analytics Charts (NocoBase)</p>
-            </CardContent>
-          </Card>
-          <Card className="border-2 border-dashed border-muted-foreground/30">
-            <CardContent className="p-8 text-center">
-              <TrendingUp className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
-              <p className="text-muted-foreground">Trend Reports (NocoBase)</p>
-            </CardContent>
-          </Card>
-        </motion.div>
+        {/* Default layout for other modules */}
+        {moduleKey !== "hr" && moduleKey !== "crm" && data && (
+          <>
+            {/* Quick Stats */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="grid grid-cols-1 md:grid-cols-4 gap-4"
+            >
+              {data.stats.map((stat) => (
+                <StatCard
+                  key={stat.label}
+                  label={stat.label}
+                  value={stat.value}
+                  icon={stat.icon}
+                  gradient={stat.gradient}
+                />
+              ))}
+            </motion.div>
+
+            {/* Data Table */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+            >
+              <Card className="border-0 flyn-card overflow-hidden">
+                <CardContent className="p-0">
+                  {columnsWithRenderer && (
+                    <DataTable
+                      columns={columnsWithRenderer}
+                      data={data.tableData}
+                      onRowClick={(row) => console.log("Row clicked:", row)}
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+          </>
+        )}
       </div>
     </AppLayout>
   );
