@@ -151,14 +151,14 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
               {branding.logoUrl ? (
                 <img src={branding.logoUrl} alt={branding.appName} className="h-8 object-contain" />
               ) : (
-                <FlynLogo size="md" showText={true} customText={branding.logoText} />
+                <FlynLogo size="md" showText={true} customText={branding.logoText} variant="white" />
               )}
             </motion.div>
           )}
         </AnimatePresence>
         
         {isCollapsed && (
-          <FlynLogo size="sm" showText={false} />
+          <FlynLogo size="sm" showText={false} variant="white" />
         )}
         
         <button
@@ -232,7 +232,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
                             !isCollapsed && "group-hover:scale-105"
                           )}>
                             <Icon className={cn(
-                              "h-5 w-5 flex-shrink-0",
+                              "h-5 w-5 flex-shrink-0 text-sidebar-foreground",
                               isActive && !isLocked && "text-primary"
                             )} />
                             
@@ -251,7 +251,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
                                 animate={{ opacity: 1, x: 0, transition: { delay: 0.08 } }}
                                 exit={{ opacity: 0, x: -10 }}
                                 className={cn(
-                                  "font-medium whitespace-nowrap overflow-hidden flex-1",
+                                  "font-medium whitespace-nowrap overflow-hidden flex-1 text-sidebar-foreground",
                                   isActive && !isLocked && "text-primary font-semibold"
                                 )}
                               >

@@ -10,29 +10,30 @@
 
 @layer base {
   :root {
-    /* Flyn Brand Colors - Purple to Cyan gradient theme */
+    /* Flyn Brand Colors from Brand Guidelines */
+    /* Primary: #625DFF | Gradient: #625DFF-#4203FF | Secondary: #42D3FF | Dark: #2B2623 */
     --background: 0 0% 98%;
-    --foreground: 240 10% 10%;
+    --foreground: 24 5% 15%;
 
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 10%;
+    --card-foreground: 24 5% 15%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 10%;
+    --popover-foreground: 24 5% 15%;
 
-    /* Primary - Deep Purple */
-    --primary: 252 85% 60%;
+    /* Primary - Flyn Purple #625DFF (243° 100% 68%) */
+    --primary: 243 100% 68%;
     --primary-foreground: 0 0% 100%;
 
-    /* Secondary - Soft Purple */
-    --secondary: 252 40% 96%;
-    --secondary-foreground: 252 85% 45%;
+    /* Secondary - Flyn Cyan #42D3FF (195 100% 63%) */
+    --secondary: 195 100% 95%;
+    --secondary-foreground: 243 100% 60%;
 
     --muted: 240 5% 96%;
-    --muted-foreground: 240 5% 45%;
+    --muted-foreground: 24 5% 40%;
 
-    /* Accent - Cyan/Teal */
-    --accent: 187 85% 53%;
+    /* Accent - Cyan/Teal #42D3FF */
+    --accent: 195 100% 63%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
@@ -40,29 +41,32 @@
 
     --border: 240 6% 90%;
     --input: 240 6% 90%;
-    --ring: 252 85% 60%;
+    --ring: 243 100% 68%;
 
     --radius: 0.75rem;
 
     /* Flyn custom tokens */
-    --flyn-purple: 252 85% 60%;
-    --flyn-purple-deep: 257 75% 50%;
-    --flyn-cyan: 187 85% 53%;
-    --flyn-cyan-light: 187 70% 70%;
-    --flyn-gradient: linear-gradient(135deg, hsl(257 75% 50%) 0%, hsl(252 85% 60%) 50%, hsl(187 85% 53%) 100%);
-    --flyn-gradient-subtle: linear-gradient(135deg, hsl(252 85% 60% / 0.1) 0%, hsl(187 85% 53% / 0.05) 100%);
-    --flyn-shadow: 0 4px 20px -4px hsl(252 85% 60% / 0.25);
-    --flyn-shadow-lg: 0 10px 40px -10px hsl(252 85% 60% / 0.35);
+    --flyn-purple: 243 100% 68%;
+    --flyn-purple-deep: 262 100% 50%;
+    --flyn-cyan: 195 100% 63%;
+    --flyn-cyan-light: 195 80% 75%;
+    --flyn-dark: 24 7% 14%;
+    --flyn-gradient: linear-gradient(135deg, #625DFF 0%, #4203FF 100%);
+    --flyn-gradient-accent: linear-gradient(135deg, #625DFF 0%, #42D3FF 100%);
+    --flyn-gradient-subtle: linear-gradient(135deg, hsl(243 100% 68% / 0.1) 0%, hsl(195 100% 63% / 0.05) 100%);
+    --flyn-shadow: 0 4px 20px -4px hsl(243 100% 68% / 0.25);
+    --flyn-shadow-lg: 0 10px 40px -10px hsl(243 100% 68% / 0.35);
 
-    /* Sidebar */
-    --sidebar-background: 257 75% 10%;
-    --sidebar-foreground: 0 0% 95%;
-    --sidebar-primary: 252 85% 60%;
+    /* Sidebar - Dark theme with Flyn Dark #2B2623 */
+    --sidebar-background: 24 7% 14%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-muted: 0 0% 80%;
+    --sidebar-primary: 243 100% 68%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 252 50% 20%;
-    --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 252 30% 20%;
-    --sidebar-ring: 252 85% 60%;
+    --sidebar-accent: 24 7% 20%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 24 7% 22%;
+    --sidebar-ring: 243 100% 68%;
 
     /* Unified Inbox - Status colors */
     --status-active: 142 76% 36%;
@@ -76,51 +80,52 @@
     --channel-whatsapp: 142 70% 45%;
     --channel-email: 217 91% 60%;
     --channel-facebook: 221 44% 41%;
-    --channel-sms: 252 85% 60%;
+    --channel-sms: 243 100% 68%;
     --channel-web: 199 89% 48%;
 
     /* Unified Inbox - Message bubbles */
     --message-incoming: 240 5% 96%;
-    --message-outgoing: 252 85% 60%;
+    --message-outgoing: 243 100% 68%;
   }
 
   .dark {
-    --background: 240 10% 6%;
+    --background: 24 7% 8%;
     --foreground: 0 0% 95%;
 
-    --card: 240 10% 10%;
+    --card: 24 7% 12%;
     --card-foreground: 0 0% 95%;
 
-    --popover: 240 10% 10%;
+    --popover: 24 7% 12%;
     --popover-foreground: 0 0% 95%;
 
-    --primary: 252 85% 65%;
+    --primary: 243 100% 70%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 252 30% 18%;
-    --secondary-foreground: 252 70% 80%;
+    --secondary: 243 30% 18%;
+    --secondary-foreground: 243 70% 80%;
 
-    --muted: 240 10% 15%;
-    --muted-foreground: 240 5% 60%;
+    --muted: 24 7% 15%;
+    --muted-foreground: 0 0% 60%;
 
-    --accent: 187 85% 45%;
+    --accent: 195 100% 55%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 70% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 240 10% 18%;
-    --input: 240 10% 18%;
-    --ring: 252 85% 65%;
+    --border: 24 7% 20%;
+    --input: 24 7% 20%;
+    --ring: 243 100% 70%;
 
-    --sidebar-background: 240 10% 5%;
+    --sidebar-background: 24 7% 8%;
     --sidebar-foreground: 0 0% 95%;
-    --sidebar-primary: 252 85% 65%;
+    --sidebar-muted: 0 0% 70%;
+    --sidebar-primary: 243 100% 70%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 252 30% 15%;
+    --sidebar-accent: 24 7% 15%;
     --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 240 10% 15%;
-    --sidebar-ring: 252 85% 65%;
+    --sidebar-border: 24 7% 18%;
+    --sidebar-ring: 243 100% 70%;
 
     /* Unified Inbox - keep same brand for dark mode */
     --status-active: 142 76% 36%;
@@ -133,11 +138,11 @@
     --channel-whatsapp: 142 70% 45%;
     --channel-email: 217 91% 60%;
     --channel-facebook: 221 44% 41%;
-    --channel-sms: 252 85% 60%;
+    --channel-sms: 243 100% 68%;
     --channel-web: 199 89% 48%;
 
-    --message-incoming: 240 10% 15%;
-    --message-outgoing: 252 85% 60%;
+    --message-incoming: 24 7% 15%;
+    --message-outgoing: 243 100% 68%;
   }
 }
 
