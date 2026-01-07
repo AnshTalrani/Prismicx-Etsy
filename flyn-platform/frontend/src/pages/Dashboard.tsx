@@ -251,26 +251,7 @@ const Dashboard = () => {
           </motion.div>
         )}
 
-        {/* Placeholder for NocoBase Dashboard */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-        >
-          <Card className="border-2 border-dashed border-muted-foreground/30">
-            <CardContent className="p-12 text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted mb-4">
-                <TrendingUp className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <h3 className="text-xl font-semibold text-muted-foreground">
-                NocoBase Dashboard Space
-              </h3>
-              <p className="text-muted-foreground mt-2 max-w-md mx-auto">
-                This area is reserved for NocoBase integration. Analytics, tables, and custom views will be embedded here.
-              </p>
-            </CardContent>
-          </Card>
-        </motion.div>
+        {/* Placeholder removed per requirement */}
       </div>
     </AppLayout>
   );

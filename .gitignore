@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-package-lock.json
 yarn.lock
 
 # Environment variables
@@ -53,5 +52,4 @@ temp/
 chatwoot/
 
 # Ignore all files in these directories
-Exchanged_docs/
-My_notes/
+

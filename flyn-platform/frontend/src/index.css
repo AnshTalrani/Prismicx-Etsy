@@ -51,7 +51,8 @@
     --flyn-cyan: 195 100% 63%;
     --flyn-cyan-light: 195 80% 75%;
     --flyn-dark: 24 7% 14%;
-    --flyn-gradient: linear-gradient(135deg, #625DFF 0%, #4203FF 100%);
+    /* Balanced: purple ~45% then deep blue end */
+    --flyn-gradient: linear-gradient(135deg, #625DFF 0%, #625DFF 45%, #4203FF 100%);
     --flyn-gradient-accent: linear-gradient(135deg, #625DFF 0%, #42D3FF 100%);
     --flyn-gradient-subtle: linear-gradient(135deg, hsl(243 100% 68% / 0.1) 0%, hsl(195 100% 63% / 0.05) 100%);
     --flyn-shadow: 0 4px 20px -4px hsl(243 100% 68% / 0.25);

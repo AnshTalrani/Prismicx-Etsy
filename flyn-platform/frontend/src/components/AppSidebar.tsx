@@ -158,7 +158,11 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
         </AnimatePresence>
         
         {isCollapsed && (
-          <FlynLogo size="sm" showText={false} variant="white" />
+          branding.logoUrl ? (
+            <img src={branding.logoUrl} alt={branding.appName} className="h-6 object-contain" />
+          ) : (
+            <FlynLogo size="sm" showText={false} variant="white" />
+          )
         )}
         
         <button

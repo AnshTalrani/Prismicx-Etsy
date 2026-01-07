@@ -40,61 +40,14 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left Panel - Gradient Background */}
-      <div className="hidden lg:flex lg:w-1/2 flyn-gradient-bg items-center justify-center p-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center text-white"
-        >
-          {branding.logoUrl ? (
-            <img src={branding.logoUrl} alt={branding.appName} className="h-16 mx-auto mb-8 object-contain" />
-          ) : (
-            <FlynLogo size="lg" className="justify-center mb-8" customText={branding.logoText} variant="white" />
-          )}
-          <h1 className="text-4xl font-bold mb-4">
-            Your Business OS
-          </h1>
-          <p className="text-xl opacity-90 max-w-md">
-            Unified communications, AI automation, and intelligent workflows — all in one platform.
-          </p>
-          
-          {/* Feature highlights */}
-          <div className="mt-12 grid grid-cols-2 gap-4 text-left">
-            {[
-              "Unified Inbox",
-              "AI Agents",
-              "Voice & SMS",
-              "Workflow Builder",
-              "CRM & Pipelines",
-              "Multi-channel",
-            ].map((feature, i) => (
-              <motion.div
-                key={feature}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.3 + i * 0.1 }}
-                className="flex items-center gap-2"
-              >
-                <div className="w-2 h-2 rounded-full bg-white/80" />
-                <span className="text-white/90">{feature}</span>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-      </div>
-
-      {/* Right Panel - Login Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-background">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4 }}
-          className="w-full max-w-md"
-        >
-          <div className="lg:hidden mb-8 flex justify-center">
+    <div className="min-h-screen flex items-center justify-center p-8 bg-background">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.4 }}
+        className="w-full max-w-md"
+      >
+          <div className="mb-8 flex justify-center">
             {branding.logoUrl ? (
               <img src={branding.logoUrl} alt={branding.appName} className="h-12 object-contain" />
             ) : (
@@ -185,8 +138,7 @@ const Login = () => {
               Get started
             </a>
           </p>
-        </motion.div>
-      </div>
+      </motion.div>
     </div>
   );
 };

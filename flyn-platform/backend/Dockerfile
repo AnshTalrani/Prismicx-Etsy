@@ -1,20 +1,3 @@
-# Development Stage
-FROM node:18-alpine AS development
-
-WORKDIR /usr/src/app
-
-# Copy package.json and package-lock.json first to leverage Docker cache
-COPY package*.json ./
-
-# Install app dependencies
-RUN npm install
-
-# Copy the rest of the application code
-COPY . .
-
-# Build the application
-RUN npm run build
-
 # Production Stage
 FROM node:18-alpine AS production
 
@@ -28,8 +11,8 @@ COPY package*.json ./
 # Install only production dependencies
 RUN npm install --only=production
 
-# Copy the built application from the development stage
-COPY --from=development /usr/src/app/dist ./dist
+# Copy the pre-built application code
+COPY dist ./dist
 
 # Expose the port the app runs on
 EXPOSE 3000

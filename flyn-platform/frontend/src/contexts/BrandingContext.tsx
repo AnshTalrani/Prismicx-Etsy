@@ -77,11 +77,15 @@ export const BrandingProvider = ({ children }: { children: ReactNode }) => {
     // Sidebar background
     root.style.setProperty("--sidebar-background", branding.sidebarBgColor);
     
-    // Gradient update
-    const [primaryH] = branding.primaryColor.split(" ");
-    const [accentH] = branding.accentColor.split(" ");
+    // Gradient update - balanced: primary ~45% then deep blue end
+    const deepBlueHsl = "255 100% 55%"; // close to #4203FF
     root.style.setProperty(
       "--flyn-gradient",
+      `linear-gradient(135deg, hsl(${branding.primaryColor}) 0%, hsl(${branding.primaryColor}) 45%, hsl(${deepBlueHsl}) 100%)`
+    );
+    // Accent gradient token remains for secondary UI where cyan is intended
+    root.style.setProperty(
+      "--flyn-gradient-accent",
       `linear-gradient(135deg, hsl(${branding.primaryColor}) 0%, hsl(${branding.accentColor}) 100%)`
     );
     
