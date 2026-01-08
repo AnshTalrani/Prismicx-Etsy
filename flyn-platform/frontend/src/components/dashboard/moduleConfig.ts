@@ -1,7 +1,8 @@
 import {
   Users, TrendingUp, Clock, DollarSign, Calendar, Briefcase,
   UserCheck, FileText, Target, Heart, Building, GraduationCap,
-  Mail, Phone, Sparkles, UserPlus, Download
+  Mail, Phone, Sparkles, UserPlus, Download, Send, MessageSquare,
+  BarChart3, BookOpen, Activity, CheckCircle, AlertTriangle
 } from "lucide-react";
 import type { KPI } from "./KPIStrip";
 import type { ActionItem } from "./ActionBar";
@@ -147,149 +148,174 @@ export const hrConfig: ModuleConfig = {
 };
 
 // ============= Events Module =============
+// Focus: Conversion funnel and real-time registration tracking
 export const eventsConfig: ModuleConfig = {
   id: "events",
   title: "Events",
-  description: "Event management and RSVPs",
+  description: "Conversion funnel and real-time registration tracking",
   kpis: [
-    { id: "total", label: "Total Events", value: "24", icon: Calendar, gradient: "from-flyn-cyan to-primary" },
-    { id: "attendees", label: "Attendees", value: "1,892", icon: Users, gradient: "from-primary to-flyn-purple-deep" },
-    { id: "thisweek", label: "This Week", value: "5", icon: Clock, gradient: "from-status-active to-flyn-cyan" },
-    { id: "revenue", label: "Revenue", value: "$45K", icon: DollarSign, gradient: "from-flyn-purple-deep to-primary" },
+    { id: "registrations", label: "Total Registrations", value: "1,892", icon: Users, gradient: "from-primary to-flyn-purple-deep" },
+    { id: "conversion", label: "Conversion Rate", value: "34%", icon: TrendingUp, trend: { value: "Invite-to-Attend", positive: true }, gradient: "from-flyn-cyan to-primary" },
+    { id: "revenue", label: "Event Revenue", value: "$45K", icon: DollarSign, gradient: "from-status-active to-flyn-cyan" },
+    { id: "checkedin", label: "Checked-in Guests", value: "156", icon: CheckCircle, gradient: "from-flyn-purple-deep to-primary" },
   ],
   primaryAction: { id: "create-event", label: "Create Event", icon: Calendar },
   secondaryActions: [
-    { id: "calendar", label: "Calendar View" },
+    { id: "invite", label: "Invite Guests", icon: Send },
+    { id: "export", label: "Export Attendee List", icon: Download },
   ],
   aiActions: [
-    { id: "ai-optimize", label: "Optimize Schedule", icon: Sparkles },
+    { id: "ai-draft", label: "Draft Event Description", icon: Sparkles },
   ],
   tableTitle: "Upcoming Events",
   columns: [
     { key: "name", label: "Event Name", sortable: true },
-    { key: "date", label: "Date", sortable: true },
-    { key: "status", label: "Status", sortable: true },
-    { key: "attendees", label: "Attendees", sortable: true },
-    { key: "venue", label: "Venue" },
+    { key: "dateTime", label: "Date/Time", sortable: true },
+    { key: "capacityStatus", label: "Capacity Status", sortable: true },
+    { key: "visibility", label: "Visibility", sortable: true },
   ],
   tableData: [
-    { id: "1", name: "Tech Conference 2026", date: "Jan 15, 2026", status: "registered", attendees: 234, venue: "Convention Center" },
-    { id: "2", name: "Product Launch", date: "Jan 20, 2026", status: "scheduled", attendees: 89, venue: "Main Office" },
-    { id: "3", name: "Team Building", date: "Jan 25, 2026", status: "pending", attendees: 45, venue: "Outdoor Park" },
-    { id: "4", name: "Workshop Series", date: "Feb 1, 2026", status: "draft", attendees: 0, venue: "Training Room" },
+    { id: "1", name: "Winter Gala 2026", dateTime: "Jan 15, 7:00 PM", capacityStatus: "80% Full", visibility: "Public" },
+    { id: "2", name: "Leadership Summit", dateTime: "Jan 22, 9:00 AM", capacityStatus: "45% Full", visibility: "Members-only" },
+    { id: "3", name: "Community Mixer", dateTime: "Jan 28, 6:00 PM", capacityStatus: "95% Full", visibility: "Public" },
+    { id: "4", name: "Private Workshop", dateTime: "Feb 5, 2:00 PM", capacityStatus: "60% Full", visibility: "Private" },
   ],
   analytics: [
-    { id: "attendance", title: "Attendance Trend", type: "bar", data: [
-      { label: "Jan", value: 450 }, { label: "Feb", value: 380 }, { label: "Mar", value: 520 }, { label: "Apr", value: 410 }
+    { id: "funnel", title: "Registration Funnel", type: "bar", data: [
+      { label: "Invited", value: 5000 }, { label: "Viewed", value: 2800 }, { label: "Registered", value: 1892 }, { label: "Attended", value: 1450 }
     ]},
-    { id: "types", title: "Event Types", type: "donut", data: [
-      { label: "Conference", value: 8 }, { label: "Workshop", value: 6 }, { label: "Social", value: 5 }, { label: "Training", value: 5 }
+    { id: "channels", title: "Channel Performance", type: "donut", data: [
+      { label: "Email", value: 45 }, { label: "SMS", value: 28 }, { label: "WhatsApp", value: 18 }, { label: "Direct", value: 9 }
+    ]},
+    { id: "velocity", title: "Daily Registration Velocity", type: "progress", data: [
+      { label: "Today", value: 45 }, { label: "Yesterday", value: 38 }, { label: "This Week Avg", value: 42 }
     ]},
   ],
   aiInsights: [
-    { id: "1", title: "Optimal timing suggestion", description: "Based on past data, Tuesday events get 23% higher attendance.", type: "suggestion" },
+    { id: "1", title: "Low RSVP rate for Winter Gala", description: "Suggesting an SMS reminder blast to boost registrations.", type: "warning", priority: "high", actionLabel: "Send SMS Blast" },
+    { id: "2", title: "Estimated final attendance: 145 guests", description: "Based on current RSVP trends and historical show-up rates.", type: "trend" },
+    { id: "3", title: "Optimal send time identified", description: "Reminders sent at 10 AM get 23% higher open rates.", type: "suggestion" },
   ],
   systemEvents: [
-    { id: "1", title: "New RSVP: Tech Conference", timestamp: "1:45 PM", type: "created", actor: "John Smith" },
-    { id: "2", title: "Event reminder sent", timestamp: "10:00 AM", type: "notification" },
+    { id: "1", title: "New RSVP: Winter Gala - Sarah Johnson", timestamp: "1:45 PM", type: "created", actor: "Sarah Johnson" },
+    { id: "2", title: "Payment confirmed: $150 - Leadership Summit", timestamp: "12:30 PM", type: "completed", actor: "Mike Chen" },
+    { id: "3", title: "Feedback submitted: Community Mixer", timestamp: "11:15 AM", type: "updated", actor: "Lisa Wang" },
+    { id: "4", title: "Bulk invitation sent: 500 guests", timestamp: "10:00 AM", type: "email", actor: "System" },
   ],
 };
 
 // ============= Church Module =============
+// Focus: Member Engagement Hub (not just backend CRM)
 export const churchConfig: ModuleConfig = {
   id: "church",
-  title: "Church",
-  description: "Ministry and congregation tools",
+  title: "Church & Community",
+  description: "Member engagement hub for ministry and congregation",
   kpis: [
-    { id: "members", label: "Members", value: "1,245", icon: Users, gradient: "from-primary to-flyn-purple-deep" },
-    { id: "attendance", label: "Attendance", value: "89%", icon: Heart, gradient: "from-flyn-cyan to-primary" },
-    { id: "ministries", label: "Ministries", value: "12", icon: Building, gradient: "from-status-active to-flyn-cyan" },
-    { id: "donations", label: "Donations", value: "$12K", icon: DollarSign, gradient: "from-flyn-purple-deep to-primary" },
+    { id: "members", label: "Total Members", value: "1,245", icon: Users, gradient: "from-primary to-flyn-purple-deep" },
+    { id: "attendance", label: "Attendance Rate", value: "89%", icon: Heart, trend: { value: "+4% this week", positive: true }, gradient: "from-flyn-cyan to-primary" },
+    { id: "donations", label: "Monthly Donations", value: "$12,450", icon: DollarSign, trend: { value: "Real-time", positive: true }, gradient: "from-status-active to-flyn-cyan" },
+    { id: "engagement", label: "Ministry Engagement", value: "67%", icon: Activity, gradient: "from-flyn-purple-deep to-primary" },
   ],
   primaryAction: { id: "add-member", label: "Add Member", icon: UserPlus },
   secondaryActions: [
-    { id: "announcements", label: "Announcements" },
+    { id: "broadcast", label: "Send Broadcast", icon: Send },
+    { id: "create-event", label: "Create Event", icon: Calendar },
   ],
   aiActions: [
-    { id: "ai-outreach", label: "Smart Outreach", icon: Sparkles },
+    { id: "ai-engagement", label: "Generate Engagement Report", icon: BarChart3 },
   ],
-  tableTitle: "Programs",
+  tableTitle: "Member Directory",
   columns: [
-    { key: "name", label: "Program", sortable: true },
-    { key: "date", label: "Schedule", sortable: true },
+    { key: "name", label: "Name", sortable: true },
     { key: "status", label: "Status", sortable: true },
-    { key: "attendance", label: "Attendance", sortable: true },
-    { key: "ministry", label: "Ministry" },
+    { key: "discipleshipStage", label: "Discipleship Stage", sortable: true },
+    { key: "lastAttendance", label: "Last Attendance", sortable: true },
   ],
   tableData: [
-    { id: "1", name: "Sunday Service", date: "Weekly", status: "active", attendance: 450, ministry: "Worship" },
-    { id: "2", name: "Youth Group", date: "Fridays", status: "active", attendance: 78, ministry: "Youth" },
-    { id: "3", name: "Bible Study", date: "Wednesdays", status: "active", attendance: 35, ministry: "Education" },
-    { id: "4", name: "Community Outreach", date: "Monthly", status: "scheduled", attendance: 120, ministry: "Missions" },
+    { id: "1", name: "Sarah Johnson", status: "active", discipleshipStage: "Leader", lastAttendance: "Today" },
+    { id: "2", name: "Michael Chen", status: "active", discipleshipStage: "Regular", lastAttendance: "Last Sunday" },
+    { id: "3", name: "Emily Williams", status: "inactive", discipleshipStage: "New Visitor", lastAttendance: "3 weeks ago" },
+    { id: "4", name: "David Martinez", status: "active", discipleshipStage: "Regular", lastAttendance: "Last Sunday" },
+    { id: "5", name: "Amanda Foster", status: "active", discipleshipStage: "Leader", lastAttendance: "Today" },
   ],
   analytics: [
-    { id: "giving", title: "Giving Trend", type: "bar", data: [
-      { label: "Jan", value: 12000 }, { label: "Feb", value: 11500 }, { label: "Mar", value: 13200 }, { label: "Apr", value: 14000 }
+    { id: "growth", title: "Growth Trends", type: "bar", data: [
+      { label: "Jan", value: 1180 }, { label: "Feb", value: 1195 }, { label: "Mar", value: 1220 }, { label: "Apr", value: 1245 }
     ]},
-    { id: "ministries", title: "Ministry Participation", type: "donut", data: [
-      { label: "Worship", value: 120 }, { label: "Youth", value: 78 }, { label: "Outreach", value: 95 }, { label: "Education", value: 65 }
+    { id: "giving", title: "Giving Capacity vs Actual", type: "progress", data: [
+      { label: "Capacity", value: 18000 }, { label: "Actual", value: 12450 }, { label: "Goal", value: 15000 }
+    ]},
+    { id: "smallgroups", title: "Small Group Attendance", type: "donut", data: [
+      { label: "Active", value: 156 }, { label: "Occasional", value: 89 }, { label: "Inactive", value: 45 }
     ]},
   ],
   aiInsights: [
-    { id: "1", title: "Member engagement opportunity", description: "15 members haven't attended in 3 weeks. Consider outreach.", type: "suggestion", priority: "medium" },
+    { id: "1", title: "3 members at risk of disengaging", description: "Based on attendance patterns, Emily Williams and 2 others haven't attended in 3+ weeks.", type: "warning", priority: "high", actionLabel: "View Members" },
+    { id: "2", title: "Predicted giving for next month: $12K", description: "Based on historical trends and current engagement levels.", type: "trend" },
+    { id: "3", title: "Youth ministry growing", description: "Youth attendance up 15% this month. Consider expanding programs.", type: "success" },
   ],
   systemEvents: [
-    { id: "1", title: "New member registered: Sarah Johnson", timestamp: "Sunday", type: "created" },
-    { id: "2", title: "Weekly bulletin published", timestamp: "Saturday", type: "completed" },
+    { id: "1", title: "New prayer request from Michael Chen", timestamp: "2:30 PM", type: "created", actor: "Michael Chen" },
+    { id: "2", title: "Donation received: $250 - Sarah Johnson", timestamp: "1:15 PM", type: "completed", actor: "Sarah Johnson" },
+    { id: "3", title: "New member sign-up: Amanda Foster", timestamp: "11:00 AM", type: "created", actor: "System" },
+    { id: "4", title: "Weekly tithe report generated", timestamp: "9:00 AM", type: "completed", actor: "System" },
   ],
 };
 
 // ============= Coaches Module =============
+// Focus: Coaching Operating System - Revenue, Retention, Session Management
 export const coachesConfig: ModuleConfig = {
   id: "coaches",
   title: "Coaches",
-  description: "Coaching and client sessions",
+  description: "Coaching operating system for revenue, retention, and sessions",
   kpis: [
-    { id: "coaches", label: "Active Coaches", value: "18", icon: GraduationCap, gradient: "from-primary to-flyn-purple-deep" },
-    { id: "clients", label: "Total Clients", value: "156", icon: Users, gradient: "from-flyn-cyan to-primary" },
-    { id: "sessions", label: "Sessions/Week", value: "89", icon: Calendar, gradient: "from-status-active to-flyn-cyan" },
-    { id: "revenue", label: "Revenue", value: "$34K", icon: DollarSign, gradient: "from-flyn-purple-deep to-primary" },
+    { id: "clients", label: "Active Clients", value: "156", icon: Users, gradient: "from-primary to-flyn-purple-deep" },
+    { id: "sessions", label: "Sessions Completed", value: "89", icon: Calendar, trend: { value: "MTD", positive: true }, gradient: "from-flyn-cyan to-primary" },
+    { id: "revenue", label: "Total Revenue", value: "$34K", icon: DollarSign, gradient: "from-status-active to-flyn-cyan" },
+    { id: "health", label: "Coach Health Score", value: "8.4", icon: Activity, trend: { value: "Average", positive: true }, gradient: "from-flyn-purple-deep to-primary" },
   ],
-  primaryAction: { id: "schedule", label: "Schedule Session", icon: Calendar },
+  primaryAction: { id: "create-program", label: "Create Program", icon: BookOpen },
   secondaryActions: [
-    { id: "add-client", label: "Add Client", icon: UserPlus },
+    { id: "book-session", label: "Book Session", icon: Calendar },
+    { id: "message-client", label: "Message Client", icon: MessageSquare },
   ],
   aiActions: [
-    { id: "ai-match", label: "AI Matching", icon: Sparkles },
+    { id: "ai-balance", label: "Coach Workload Balancing", icon: Sparkles },
   ],
-  tableTitle: "Coaches",
+  tableTitle: "Coach & Client Roster",
   columns: [
-    { key: "name", label: "Coach", sortable: true },
-    { key: "status", label: "Status", sortable: true },
-    { key: "sessions", label: "Sessions", sortable: true },
-    { key: "clients", label: "Clients", sortable: true },
-    { key: "specialty", label: "Specialty" },
+    { key: "name", label: "Coach Name", sortable: true },
+    { key: "activePrograms", label: "Active Programs", sortable: true },
+    { key: "successProbability", label: "Client Success Probability", sortable: true },
+    { key: "nextSession", label: "Next Scheduled Session", sortable: true },
   ],
   tableData: [
-    { id: "1", name: "John Smith", status: "active", sessions: 24, clients: 8, specialty: "Executive Coaching" },
-    { id: "2", name: "Maria Garcia", status: "active", sessions: 18, clients: 6, specialty: "Life Coaching" },
-    { id: "3", name: "David Lee", status: "pending", sessions: 12, clients: 4, specialty: "Career Coaching" },
-    { id: "4", name: "Sarah Chen", status: "inactive", sessions: 45, clients: 12, specialty: "Health & Wellness" },
+    { id: "1", name: "John Smith", activePrograms: 4, successProbability: "92%", nextSession: "Today, 3:00 PM", healthStatus: "green" },
+    { id: "2", name: "Maria Garcia", activePrograms: 3, successProbability: "87%", nextSession: "Tomorrow, 10:00 AM", healthStatus: "green" },
+    { id: "3", name: "David Lee", activePrograms: 5, successProbability: "68%", nextSession: "Today, 5:00 PM", healthStatus: "amber" },
+    { id: "4", name: "Sarah Chen", activePrograms: 6, successProbability: "45%", nextSession: "Jan 10, 2:00 PM", healthStatus: "red" },
   ],
   analytics: [
-    { id: "sessions", title: "Sessions This Month", type: "bar", data: [
-      { label: "Week 1", value: 22 }, { label: "Week 2", value: 28 }, { label: "Week 3", value: 25 }, { label: "Week 4", value: 14 }
+    { id: "capacity", title: "Session Volume vs Capacity", type: "bar", data: [
+      { label: "John", value: 75 }, { label: "Maria", value: 60 }, { label: "David", value: 90 }, { label: "Sarah", value: 95 }
     ]},
-    { id: "specialties", title: "By Specialty", type: "donut", data: [
-      { label: "Executive", value: 35 }, { label: "Life", value: 28 }, { label: "Career", value: 22 }, { label: "Wellness", value: 15 }
+    { id: "completion", title: "Program Completion Rates", type: "progress", data: [
+      { label: "Executive", value: 85 }, { label: "Life Coaching", value: 72 }, { label: "Career", value: 68 }
+    ]},
+    { id: "revenue", title: "Revenue Trends", type: "bar", data: [
+      { label: "Jan", value: 28000 }, { label: "Feb", value: 31000 }, { label: "Mar", value: 34000 }
     ]},
   ],
   aiInsights: [
-    { id: "1", title: "Client-coach match found", description: "New client profile matches John Smith's expertise.", type: "success", actionLabel: "Review Match" },
+    { id: "1", title: "Client X has low success probability", description: "Sarah Chen's client 'Alex Rivera' shows declining engagement. Suggest immediate follow-up.", type: "warning", priority: "high", actionLabel: "Schedule Follow-up" },
+    { id: "2", title: "Coach David Lee at 90% capacity", description: "Consider redistributing 2 clients to maintain quality of service.", type: "warning", priority: "medium", actionLabel: "Rebalance" },
+    { id: "3", title: "High performer: Maria Garcia", description: "87% client success rate with excellent retention. Consider for mentor role.", type: "success" },
   ],
   systemEvents: [
-    { id: "1", title: "Session completed: John Smith + Client A", timestamp: "4:00 PM", type: "completed" },
-    { id: "2", title: "New session booked", timestamp: "2:30 PM", type: "meeting", actor: "Maria Garcia" },
+    { id: "1", title: "Session notes updated: John Smith + Client B", timestamp: "4:30 PM", type: "updated", actor: "John Smith" },
+    { id: "2", title: "Milestone achieved: Alex completed Week 8", timestamp: "2:00 PM", type: "completed", actor: "System" },
+    { id: "3", title: "New program enrollment: Leadership Mastery", timestamp: "11:45 AM", type: "created", actor: "Maria Garcia" },
+    { id: "4", title: "Session feedback submitted: 5 stars", timestamp: "10:30 AM", type: "completed", actor: "Client" },
   ],
 };
 
