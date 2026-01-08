@@ -10,6 +10,9 @@ import type { AIInsight } from "./AIInsightPanel";
 import type { SystemEvent } from "./SystemFeed";
 import type { TableColumn } from "./EnhancedDataTable";
 
+import type { HealthStatus } from "./HealthStatusChip";
+import type { DashboardRole } from "./RoleVisibility";
+
 // ============= Base Module Configuration Interface =============
 export interface ModuleConfig {
   id: string;
@@ -17,14 +20,24 @@ export interface ModuleConfig {
   description: string;
   /** Layer 1: KPIs (3-6 required) */
   kpis: KPI[];
+  /** KPIs that require financial visibility (Founder/Admin only) */
+  financialKPIIds?: string[];
   /** Layer 2: Actions */
   primaryAction: ActionItem;
   secondaryActions?: ActionItem[];
   aiActions?: ActionItem[];
+  /** Use Add/Invite toggle instead of simple primary action */
+  useAddInviteToggle?: boolean;
+  /** Entity type for Add/Invite toggle */
+  addInviteEntityType?: "member" | "guest" | "attendee";
   /** Layer 3: Table configuration */
   tableTitle?: string;
   columns: TableColumn<any>[];
   tableData: any[];
+  /** Show health status chips in table */
+  showHealthStatus?: boolean;
+  /** Support tabbed profile view (Coaches) */
+  supportsTabbedProfile?: boolean;
   /** Layer 4: Analytics charts */
   analytics?: {
     id: string;
@@ -36,6 +49,21 @@ export interface ModuleConfig {
   aiInsights?: AIInsight[];
   /** Layer 6: System events */
   systemEvents?: SystemEvent[];
+  /** Multi-campus/tenant support */
+  supportsMultiCampus?: boolean;
+  /** Default campuses for multi-campus modules */
+  campuses?: Array<{
+    id: string;
+    name: string;
+    location?: string;
+    memberCount?: number;
+  }>;
+  /** Role-based visibility overrides */
+  roleVisibility?: Partial<Record<DashboardRole, {
+    hiddenKPIIds?: string[];
+    hideAnalytics?: boolean;
+    hideAIInsights?: boolean;
+  }>>;
 }
 
 // ============= CRM Module =============
@@ -157,9 +185,12 @@ export const eventsConfig: ModuleConfig = {
     { id: "registrations", label: "Total Registrations", value: "1,892", icon: Users, gradient: "from-primary to-flyn-purple-deep" },
     { id: "conversion", label: "Conversion Rate", value: "34%", icon: TrendingUp, trend: { value: "Invite-to-Attend", positive: true }, gradient: "from-flyn-cyan to-primary" },
     { id: "revenue", label: "Event Revenue", value: "$45K", icon: DollarSign, gradient: "from-status-active to-flyn-cyan" },
-    { id: "checkedin", label: "Checked-in Guests", value: "156", icon: CheckCircle, gradient: "from-flyn-purple-deep to-primary" },
+    { id: "checkedin", label: "Checked-in Guests", value: "156", icon: CheckCircle, gradient: "from-flyn-purple-deep to-primary", onClick: () => console.log("Open rapid check-in") },
   ],
+  financialKPIIds: ["revenue"],
   primaryAction: { id: "create-event", label: "Create Event", icon: Calendar },
+  useAddInviteToggle: true,
+  addInviteEntityType: "guest",
   secondaryActions: [
     { id: "invite", label: "Invite Guests", icon: Send },
     { id: "export", label: "Export Attendee List", icon: Download },
@@ -191,6 +222,9 @@ export const eventsConfig: ModuleConfig = {
       { label: "Today", value: 45 }, { label: "Yesterday", value: 38 }, { label: "This Week Avg", value: 42 }
     ]},
   ],
+  roleVisibility: {
+    agent: { hiddenKPIIds: ["revenue"], hideAnalytics: true, hideAIInsights: true },
+  },
   aiInsights: [
     { id: "1", title: "Low RSVP rate for Winter Gala", description: "Suggesting an SMS reminder blast to boost registrations.", type: "warning", priority: "high", actionLabel: "Send SMS Blast" },
     { id: "2", title: "Estimated final attendance: 145 guests", description: "Based on current RSVP trends and historical show-up rates.", type: "trend" },
@@ -211,12 +245,15 @@ export const churchConfig: ModuleConfig = {
   title: "Church & Community",
   description: "Member engagement hub for ministry and congregation",
   kpis: [
-    { id: "members", label: "Total Members", value: "1,245", icon: Users, gradient: "from-primary to-flyn-purple-deep" },
-    { id: "attendance", label: "Attendance Rate", value: "89%", icon: Heart, trend: { value: "+4% this week", positive: true }, gradient: "from-flyn-cyan to-primary" },
+    { id: "members", label: "Total Members", value: "1,245", icon: Users, gradient: "from-primary to-flyn-purple-deep", onClick: () => console.log("View members") },
+    { id: "attendance", label: "Attendance Rate", value: "89%", icon: Heart, trend: { value: "+4% this week", positive: true }, gradient: "from-flyn-cyan to-primary", onClick: () => console.log("Open check-in") },
     { id: "donations", label: "Monthly Donations", value: "$12,450", icon: DollarSign, trend: { value: "Real-time", positive: true }, gradient: "from-status-active to-flyn-cyan" },
     { id: "engagement", label: "Ministry Engagement", value: "67%", icon: Activity, gradient: "from-flyn-purple-deep to-primary" },
   ],
+  financialKPIIds: ["donations"], // Hidden from agents
   primaryAction: { id: "add-member", label: "Add Member", icon: UserPlus },
+  useAddInviteToggle: true,
+  addInviteEntityType: "member",
   secondaryActions: [
     { id: "broadcast", label: "Send Broadcast", icon: Send },
     { id: "create-event", label: "Create Event", icon: Calendar },
@@ -229,14 +266,22 @@ export const churchConfig: ModuleConfig = {
     { key: "name", label: "Name", sortable: true },
     { key: "status", label: "Status", sortable: true },
     { key: "discipleshipStage", label: "Discipleship Stage", sortable: true },
+    { key: "ministryTier", label: "Ministry Tier", sortable: true },
     { key: "lastAttendance", label: "Last Attendance", sortable: true },
+    { key: "givingCapacity", label: "Giving Score", sortable: true },
   ],
   tableData: [
-    { id: "1", name: "Sarah Johnson", status: "active", discipleshipStage: "Leader", lastAttendance: "Today" },
-    { id: "2", name: "Michael Chen", status: "active", discipleshipStage: "Regular", lastAttendance: "Last Sunday" },
-    { id: "3", name: "Emily Williams", status: "inactive", discipleshipStage: "New Visitor", lastAttendance: "3 weeks ago" },
-    { id: "4", name: "David Martinez", status: "active", discipleshipStage: "Regular", lastAttendance: "Last Sunday" },
-    { id: "5", name: "Amanda Foster", status: "active", discipleshipStage: "Leader", lastAttendance: "Today" },
+    { id: "1", name: "Sarah Johnson", status: "active", discipleshipStage: "Leader", ministryTier: "Core Team", lastAttendance: "Today", givingCapacity: "High" },
+    { id: "2", name: "Michael Chen", status: "active", discipleshipStage: "Regular", ministryTier: "Volunteer", lastAttendance: "Last Sunday", givingCapacity: "Medium" },
+    { id: "3", name: "Emily Williams", status: "inactive", discipleshipStage: "New Visitor", ministryTier: "Guest", lastAttendance: "3 weeks ago", givingCapacity: "Unknown" },
+    { id: "4", name: "David Martinez", status: "active", discipleshipStage: "Regular", ministryTier: "Member", lastAttendance: "Last Sunday", givingCapacity: "Medium" },
+    { id: "5", name: "Amanda Foster", status: "active", discipleshipStage: "Leader", ministryTier: "Core Team", lastAttendance: "Today", givingCapacity: "High" },
+  ],
+  supportsMultiCampus: true,
+  campuses: [
+    { id: "main", name: "Main Campus", location: "Downtown", memberCount: 850 },
+    { id: "north", name: "North Campus", location: "Northside", memberCount: 320 },
+    { id: "east", name: "East Campus", location: "Eastview", memberCount: 275 },
   ],
   analytics: [
     { id: "growth", title: "Growth Trends", type: "bar", data: [
@@ -252,8 +297,13 @@ export const churchConfig: ModuleConfig = {
   aiInsights: [
     { id: "1", title: "3 members at risk of disengaging", description: "Based on attendance patterns, Emily Williams and 2 others haven't attended in 3+ weeks.", type: "warning", priority: "high", actionLabel: "View Members" },
     { id: "2", title: "Predicted giving for next month: $12K", description: "Based on historical trends and current engagement levels.", type: "trend" },
-    { id: "3", title: "Youth ministry growing", description: "Youth attendance up 15% this month. Consider expanding programs.", type: "success" },
+    { id: "3", title: "Giving capacity score: High for 45 members", description: "Consider targeted stewardship outreach for these households.", type: "suggestion" },
+    { id: "4", title: "Youth ministry growing", description: "Youth attendance up 15% this month. Consider expanding programs.", type: "success" },
   ],
+  roleVisibility: {
+    agent: { hiddenKPIIds: ["donations"], hideAnalytics: true, hideAIInsights: true },
+    manager: { hiddenKPIIds: [] },
+  },
   systemEvents: [
     { id: "1", title: "New prayer request from Michael Chen", timestamp: "2:30 PM", type: "created", actor: "Michael Chen" },
     { id: "2", title: "Donation received: $250 - Sarah Johnson", timestamp: "1:15 PM", type: "completed", actor: "Sarah Johnson" },
@@ -283,8 +333,11 @@ export const coachesConfig: ModuleConfig = {
     { id: "ai-balance", label: "Coach Workload Balancing", icon: Sparkles },
   ],
   tableTitle: "Coach & Client Roster",
+  showHealthStatus: true,
+  supportsTabbedProfile: true,
   columns: [
     { key: "name", label: "Coach Name", sortable: true },
+    { key: "healthStatus", label: "Health", sortable: true },
     { key: "activePrograms", label: "Active Programs", sortable: true },
     { key: "successProbability", label: "Client Success Probability", sortable: true },
     { key: "nextSession", label: "Next Scheduled Session", sortable: true },
@@ -295,6 +348,10 @@ export const coachesConfig: ModuleConfig = {
     { id: "3", name: "David Lee", activePrograms: 5, successProbability: "68%", nextSession: "Today, 5:00 PM", healthStatus: "amber" },
     { id: "4", name: "Sarah Chen", activePrograms: 6, successProbability: "45%", nextSession: "Jan 10, 2:00 PM", healthStatus: "red" },
   ],
+  financialKPIIds: ["revenue"],
+  roleVisibility: {
+    agent: { hiddenKPIIds: ["revenue", "health"], hideAnalytics: true, hideAIInsights: true },
+  },
   analytics: [
     { id: "capacity", title: "Session Volume vs Capacity", type: "bar", data: [
       { label: "John", value: 75 }, { label: "Maria", value: 60 }, { label: "David", value: 90 }, { label: "Sarah", value: 95 }

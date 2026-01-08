@@ -31,6 +31,18 @@ export type { SystemEvent } from "./SystemFeed";
 export { ActivityFeed } from "./ActivityFeed";
 export type { Activity } from "./ActivityFeed";
 
+// New Dashboard Enhancements
+export { CoachProfileTabs } from "./CoachProfileTabs";
+export type { CoachData } from "./CoachProfileTabs";
+export { AddInviteToggle, CheckInLink } from "./AddInviteToggle";
+export { CampusScopeSelector, demoCampuses } from "./CampusScopeSelector";
+export type { Campus } from "./CampusScopeSelector";
+export { RoleProvider, RoleGate, RoleSwitcher, useRole, ROLE_CONFIGS } from "./RoleVisibility";
+export type { DashboardRole } from "./RoleVisibility";
+export { DemoDataBadge, CappedStateBanner, DisabledActionButton } from "./DemoDataBadge";
+export { HealthStatusChip, HealthStatusDot, renderHealthStatus } from "./HealthStatusChip";
+export type { HealthStatus } from "./HealthStatusChip";
+
 // Supporting Components
 export { StatCard, FeaturedStat } from "./StatCard";
 export { TeamMemberCard, TeamList } from "./TeamMemberCard";
