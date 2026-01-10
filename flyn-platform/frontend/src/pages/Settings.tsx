@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe, CreditCard } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe, CreditCard, Users } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -10,35 +11,49 @@ const settingsSections = [
     icon: User,
     title: "Profile",
     description: "Manage your account settings",
+    href: null,
+  },
+  {
+    icon: Users,
+    title: "Team Management",
+    description: "Manage team members and permissions",
+    href: "/settings/team",
   },
   {
     icon: Bell,
     title: "Notifications",
     description: "Configure alerts and updates",
+    href: null,
   },
   {
     icon: Shield,
     title: "Security",
     description: "Password and 2FA settings",
+    href: null,
   },
   {
     icon: Palette,
     title: "Appearance",
     description: "Theme and display options",
+    href: null,
   },
   {
     icon: Globe,
     title: "Integrations",
     description: "Connect external services",
+    href: null,
   },
   {
     icon: CreditCard,
     title: "Billing",
     description: "Plans and payment methods",
+    href: "/settings/billing",
   },
 ];
 
 const Settings = () => {
+  const navigate = useNavigate();
+  
   return (
     <AppLayout>
       <div className="max-w-4xl mx-auto">
@@ -65,7 +80,10 @@ const Settings = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + index * 0.05 }}
               >
-                <Card className="flyn-card border-0 cursor-pointer">
+                <Card 
+                  className="flyn-card border-0 cursor-pointer"
+                  onClick={() => section.href && navigate(section.href)}
+                >
                   <CardContent className="p-5">
                     <div className="flex items-start gap-4">
                       <div className="p-2.5 rounded-xl bg-primary/10">

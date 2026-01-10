@@ -21,6 +21,8 @@ import Automations from "./pages/Automations";
 import AIAgents from "./pages/AIAgents";
 import DashboardModule from "./pages/DashboardModule";
 import Settings from "./pages/Settings";
+import TeamManagement from "./pages/TeamManagement";
+import Billing from "./pages/Billing";
 import WhiteLabel from "./pages/WhiteLabel";
 import NotFound from "./pages/NotFound";
 
@@ -53,6 +55,8 @@ const AppRoutes = () => {
       <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
       <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+      <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
+      <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
       
       <Route path="*" element={<NotFound />} />
