@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -134,9 +134,9 @@ const Login = () => {
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             Don't have an account?{" "}
-            <a href="#" className="text-primary hover:underline font-medium">
+            <Link to="/signup" className="text-primary hover:underline font-medium">
               Get started
-            </a>
+            </Link>
           </p>
       </motion.div>
     </div>
