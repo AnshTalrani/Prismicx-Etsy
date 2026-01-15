@@ -51,5 +51,12 @@ temp/
 # Chatwoot specific
 chatwoot/
 
-# Ignore all files in these directories
+# Allow backend Chatwoot Nest module to be committed
+!/flyn-platform/backend/src/chatwoot/
+!/flyn-platform/backend/src/chatwoot/**
 
+flyn-platform/backend/flyn-*.json
+flyn-platform/backend/tenants.dev.json
+
+# Ignore all files in these directories
+external_repos/

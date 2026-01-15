@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { FirebaseService } from '../firebase/firebase.service';
 import { promises as fsp } from 'fs';
 import { randomUUID } from 'crypto';
@@ -14,13 +14,15 @@ export interface Tenant {
     baseUrl: string; // e.g., http://chatwoot:3000/api/v1
     accountId: string;
     apiToken: string; // token for a user/agent that has access to the account
+    inboxId?: string;
   } | null;
 }
 
 @Injectable()
 export class TenantsService {
+  private readonly logger = new Logger(TenantsService.name);
   private collectionName = 'tenants';
-  private fsPath = process.env.TENANTS_JSON_PATH || '/usr/src/app/tenants.dev.json';
+  private fsPath = process.env.TENANTS_JSON_PATH || `${process.cwd()}/tenants.dev.json`;
 
   constructor(
     private readonly firebase: FirebaseService,
@@ -51,16 +53,43 @@ export class TenantsService {
   async createTenant(input: { name: string; domain?: string; chatwoot?: Tenant['chatwoot'] }): Promise<Tenant> {
     const now = Date.now();
     const col = this.col();
+    const chatwootBaseOrigin = process.env.CHATWOOT_BASE_URL || 'http://chatwoot:3000';
     if (col) {
-      const ref = await col.add({
-        name: input.name,
-        domain: input.domain || null,
-        createdAt: now,
-        updatedAt: now,
-        chatwoot: input.chatwoot || null,
-      });
-      const doc = await ref.get();
-      return { id: doc.id, ...(doc.data() as any) } as Tenant;
+      try {
+        // Create empty tenant first
+        const ref = await col.add({
+          name: input.name,
+          domain: input.domain || null,
+          createdAt: now,
+          updatedAt: now,
+          chatwoot: null,
+        });
+
+        // Try to provision Chatwoot account + inbox
+        try {
+          const acct = await this.chatwootService.createAccount(input.name);
+          const inbox = await this.chatwootService.createApiInbox(
+            acct.accountId,
+            acct.apiToken,
+            `${input.name} Inbox`,
+            chatwootBaseOrigin,
+          );
+          const chatwootCfg = {
+            baseUrl: `${chatwootBaseOrigin}/api/v1`,
+            accountId: acct.accountId,
+            apiToken: acct.apiToken,
+            inboxId: inbox.inboxId,
+          } as Tenant['chatwoot'];
+          await ref.set({ chatwoot: chatwootCfg, updatedAt: Date.now() }, { merge: true });
+        } catch {
+          // Leave chatwoot null if provisioning fails
+        }
+
+        const doc = await ref.get();
+        return { id: doc.id, ...(doc.data() as any) } as Tenant;
+      } catch {
+        this.logger.warn('Firestore unavailable; falling back to filesystem tenant storage.');
+      }
     }
     // FS fallback
     const items = await this.readAllFromFs();
@@ -75,24 +104,39 @@ export class TenantsService {
     items.unshift(item);
     await this.writeAllToFs(items);
 
-    // Auto-create Chatwoot account
-    const chatwootAccount = await this.chatwootService.createAccount(item.name);
-    item.chatwoot = {
-      baseUrl: 'http://chatwoot:3000/api/v1',
-      accountId: chatwootAccount.accountId,
-      apiToken: chatwootAccount.apiToken,
-    };
-    await this.updateTenant(item.id, { chatwoot: item.chatwoot });
-
-    return item;
+    // Auto-create Chatwoot account (best-effort)
+    try {
+      const chatwootAccount = await this.chatwootService.createAccount(item.name);
+      const inbox = await this.chatwootService.createApiInbox(
+        chatwootAccount.accountId,
+        chatwootAccount.apiToken,
+        `${item.name} Inbox`,
+        chatwootBaseOrigin,
+      );
+      const updated = await this.updateTenant(item.id, {
+        chatwoot: {
+          baseUrl: `${chatwootBaseOrigin}/api/v1`,
+          accountId: chatwootAccount.accountId,
+          apiToken: chatwootAccount.apiToken,
+          inboxId: inbox.inboxId,
+        } as any,
+      });
+      return updated;
+    } catch {
+      return item;
+    }
   }
 
   async getTenant(id: string): Promise<Tenant> {
     const col = this.col();
     if (col) {
-      const doc = await col.doc(id).get();
-      if (!doc.exists) throw new NotFoundException('Tenant not found');
-      return { id: doc.id, ...(doc.data() as any) } as Tenant;
+      try {
+        const doc = await col.doc(id).get();
+        if (!doc.exists) throw new NotFoundException('Tenant not found');
+        return { id: doc.id, ...(doc.data() as any) } as Tenant;
+      } catch {
+        this.logger.warn('Firestore unavailable; falling back to filesystem tenant storage.');
+      }
     }
     const items = await this.readAllFromFs();
     const found = items.find((t) => t.id === id);
@@ -104,8 +148,12 @@ export class TenantsService {
     const now = Date.now();
     const col = this.col();
     if (col) {
-      await col.doc(id).set({ ...patch, updatedAt: now }, { merge: true });
-      return this.getTenant(id);
+      try {
+        await col.doc(id).set({ ...patch, updatedAt: now }, { merge: true });
+        return this.getTenant(id);
+      } catch {
+        this.logger.warn('Firestore unavailable; falling back to filesystem tenant storage.');
+      }
     }
     const items = await this.readAllFromFs();
     const idx = items.findIndex((t) => t.id === id);
@@ -118,8 +166,12 @@ export class TenantsService {
   async listTenants(): Promise<Tenant[]> {
     const col = this.col();
     if (col) {
-      const snap = await col.orderBy('createdAt', 'desc').get();
-      return snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) } as Tenant));
+      try {
+        const snap = await col.orderBy('createdAt', 'desc').get();
+        return snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) } as Tenant));
+      } catch {
+        this.logger.warn('Firestore unavailable; falling back to filesystem tenant storage.');
+      }
     }
     const items = await this.readAllFromFs();
     return items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));

@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import FlynLogo from "@/components/FlynLogo";
+import { auth } from "@/lib/firebase";
+import { FirebaseError } from "firebase/app";
+import { createUserWithEmailAndPassword, getIdToken } from "firebase/auth";
+import { API_BASE_URL } from "@/lib/api";
 
 const Signup = () => {
   const [companyName, setCompanyName] = useState("");
@@ -23,22 +27,30 @@ const Signup = () => {
     setError("");
     
     try {
-      // Frontend only - Firebase will be connected later
-      // For now, store signup data and redirect to onboarding
-      const signupData = {
-        companyName,
-        email,
-        password,
-        createdAt: new Date().toISOString(),
-      };
-      
-      // Store temporarily in localStorage (will be replaced with Firebase)
-      localStorage.setItem("flyn_signup_data", JSON.stringify(signupData));
-      
-      // Navigate to onboarding wizard
+      // 1) Create Firebase user
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      // 2) Get ID token
+      const idToken = await getIdToken(cred.user, true);
+      // 3) Call backend to provision tenant + Chatwoot and set custom claims
+      const res = await fetch(`${API_BASE_URL}/tenants/provision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, name: companyName }),
+      });
+      if (!res.ok) {
+        const t = await res.text();
+        throw new Error(t || "Provisioning failed");
+      }
+      // 4) Proceed to onboarding
       navigate("/onboarding");
-    } catch {
-      setError("Signup failed. Please try again.");
+    } catch (err) {
+      if (err instanceof FirebaseError) {
+        setError(`${err.code}: ${err.message}`);
+      } else if (err instanceof Error) {
+        setError(err.message || "Signup failed. Please try again.");
+      } else {
+        setError("Signup failed. Please try again.");
+      }
     } finally {
       setIsLoading(false);
     }

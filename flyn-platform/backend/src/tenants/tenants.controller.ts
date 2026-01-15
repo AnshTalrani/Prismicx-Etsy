@@ -1,9 +1,15 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, InternalServerErrorException, Logger, Param, Patch, Post, UnauthorizedException } from '@nestjs/common';
 import { TenantsService, Tenant } from './tenants.service';
+import { FirebaseService } from '../firebase/firebase.service';
 
 @Controller('tenants')
 export class TenantsController {
-  constructor(private readonly tenants: TenantsService) {}
+  private readonly logger = new Logger(TenantsController.name);
+
+  constructor(
+    private readonly tenants: TenantsService,
+    private readonly firebase: FirebaseService,
+  ) {}
 
   @Get()
   list(): Promise<Tenant[]> {
@@ -34,5 +40,46 @@ export class TenantsController {
     @Body() body: { baseUrl: string; accountId: string; apiToken: string },
   ): Promise<Tenant> {
     return this.tenants.updateTenant(id, { chatwoot: { baseUrl: body.baseUrl, accountId: body.accountId, apiToken: body.apiToken } as any });
+  }
+
+  @Post('provision')
+  async provision(
+    @Body() body: { idToken: string; name: string; domain?: string; role?: 'admin' | 'manager' | 'agent' },
+  ): Promise<{ tenant: Tenant; claims: Record<string, any> }> {
+    if (!body?.idToken) throw new BadRequestException('idToken is required');
+    if (!body?.name) throw new BadRequestException('name is required');
+
+    // Verify Firebase ID token and get UID
+    let uid: string;
+    try {
+      const decoded = await this.firebase.verifyIdToken(body.idToken);
+      uid = decoded.uid;
+    } catch (err) {
+      this.logger.warn('Invalid Firebase ID token provided to /tenants/provision');
+      throw new UnauthorizedException('Invalid Firebase ID token');
+    }
+
+    // Create tenant and provision Chatwoot (handled in service)
+    let tenant: Tenant;
+    try {
+      tenant = await this.tenants.createTenant({ name: body.name, domain: body.domain });
+    } catch (err) {
+      this.logger.error('Failed to create tenant during provisioning', err as Error);
+      throw new InternalServerErrorException('Failed to create tenant');
+    }
+
+    // Set custom claims on the user
+    const claims = {
+      organization_id: tenant.id,
+      role: body.role || 'admin',
+    };
+    try {
+      await this.firebase.setCustomUserClaims(uid, claims);
+    } catch (err) {
+      this.logger.error('Failed to set custom user claims during provisioning', err as Error);
+      throw new InternalServerErrorException('Failed to set user claims');
+    }
+
+    return { tenant, claims };
   }
 }

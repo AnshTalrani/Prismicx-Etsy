@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:flyn": "npm --prefix flyn-platform/frontend run dev -- --host 0.0.0.0 --port 8080",
+    "dev:flyn:backend": "npm --prefix flyn-platform/backend run start:dev",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",

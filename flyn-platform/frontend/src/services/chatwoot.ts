@@ -5,9 +5,10 @@ import type {
   QuickReply,
   ChatwootConversationResponse,
 } from '@/types/inbox';
+import { API_BASE_URL } from '@/lib/api';
 
 class ApiClient {
-  private baseUrl = '/api/chatwoot';
+  private baseUrl = `${API_BASE_URL}/chatwoot`;
   private cachedTenantId: string | null | undefined;
 
   private async resolveTenantId(): Promise<string | null> {
@@ -20,7 +21,7 @@ class ApiClient {
         return lsId;
       }
       // auto-pick first tenant
-      const resp = await fetch('/api/tenants');
+      const resp = await fetch(`${API_BASE_URL}/tenants`);
       if (resp.ok) {
         const list = await resp.json();
         if (Array.isArray(list) && list.length > 0 && list[0].id) {

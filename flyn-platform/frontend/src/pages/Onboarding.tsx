@@ -35,7 +35,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import FlynLogo from "@/components/FlynLogo";
-import { useAuth } from "@/contexts/AuthContext";
 
 interface OnboardingData {
   workspaceName: string;
@@ -96,7 +95,6 @@ const Onboarding = () => {
   });
   
   const navigate = useNavigate();
-  const { login } = useAuth();
 
   const handleNext = () => {
     if (step < 4) {
@@ -107,16 +105,9 @@ const Onboarding = () => {
   };
 
   const handleComplete = async () => {
-    // Store onboarding data (will be replaced with Firebase)
+    // Store onboarding data (placeholder - can move to Firestore later)
     localStorage.setItem("flyn_onboarding_data", JSON.stringify(data));
-    
-    // Get signup data
-    const signupData = JSON.parse(localStorage.getItem("flyn_signup_data") || "{}");
-    
-    // Mock login for now (will be replaced with Firebase)
-    await login(signupData.email || "user@example.com", "password");
-    
-    // Navigate to dashboard
+    // Navigate to dashboard; user is already authenticated via Firebase
     navigate("/dashboard");
   };
 

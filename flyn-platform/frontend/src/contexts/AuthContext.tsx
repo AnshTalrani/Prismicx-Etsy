@@ -1,4 +1,6 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { auth } from "@/lib/firebase";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, getIdTokenResult } from "firebase/auth";
 
 interface User {
   id: string;
@@ -18,31 +20,51 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(() => {
-    const stored = localStorage.getItem("flyn_user");
-    return stored ? JSON.parse(stored) : null;
-  });
+  const [user, setUser] = useState<User | null>(null);
+
+  // Subscribe to Firebase auth state
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser) {
+        setUser(null);
+        return;
+      }
+      const token = await getIdTokenResult(fbUser, true);
+      const claims = token.claims as any;
+      const mapped: User = {
+        id: fbUser.uid,
+        email: fbUser.email || "",
+        name: fbUser.displayName || (fbUser.email ? fbUser.email.split("@")[0] : "User"),
+        role: (claims.role as User["role"]) || "admin",
+        organizationId: (claims.organization_id as string) || "",
+      };
+      setUser(mapped);
+    });
+    return () => unsub();
+  }, []);
 
   const login = async (email: string, password: string): Promise<boolean> => {
-    // Mock login - replace with real auth later
-    if (email && password) {
-      const mockUser: User = {
-        id: "1",
-        email,
-        name: email.split("@")[0],
-        role: "admin",
-        organizationId: "org_1",
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      const token = await getIdTokenResult(cred.user, true);
+      const claims = token.claims as any;
+      const mapped: User = {
+        id: cred.user.uid,
+        email: cred.user.email || email,
+        name: cred.user.displayName || email.split("@")[0],
+        role: (claims.role as User["role"]) || "admin",
+        organizationId: (claims.organization_id as string) || "",
       };
-      setUser(mockUser);
-      localStorage.setItem("flyn_user", JSON.stringify(mockUser));
+      setUser(mapped);
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem("flyn_user");
+    signOut(auth).catch(() => {});
   };
 
   return (
