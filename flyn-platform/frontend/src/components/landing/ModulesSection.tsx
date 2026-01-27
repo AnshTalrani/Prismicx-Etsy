@@ -6,7 +6,7 @@ import {
   Calendar, 
   Church, 
   GraduationCap, 
-  BarChart3, 
+  Phone, 
   Bot,
   ArrowRight,
   Check
@@ -53,9 +53,9 @@ const ModuleCard = ({ icon: Icon, title, features, cta, href, delay, gradient }:
       </ul>
 
       <Link to={href}>
-        <Button className="flyn-button-gradient w-full group-hover:shadow-md transition-shadow">
+        <Button size="sm" className="flyn-button-gradient w-full group-hover:shadow-md transition-shadow text-sm">
           {cta}
-          <ArrowRight className="w-4 h-4 ml-2" />
+          <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
         </Button>
       </Link>
     </div>
@@ -117,16 +117,16 @@ export const ModulesSection = () => {
       gradient: "bg-accent"
     },
     {
-      icon: BarChart3,
-      title: "Analytics Tools",
+      icon: Phone,
+      title: "Telephony",
       features: [
-        "Revenue tracking",
-        "Client insights",
-        "Payment analytics",
-        "Custom reports"
+        "AI receptionist",
+        "Call routing & IVR",
+        "Call recording",
+        "Voice analytics"
       ],
-      cta: "Progress Coaches",
-      href: "/product/analytics",
+      cta: "Explore Telephony",
+      href: "/product/telephony",
       gradient: "bg-primary"
     },
     {
@@ -153,10 +153,10 @@ export const ModulesSection = () => {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground">
+          <h3 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
             Everything You Need —{" "}
             <span className="flyn-gradient-text">Modular, Scalable, AI-Powered</span>
-          </h2>
+          </h3>
           <p className="mt-4 text-lg text-muted-foreground max-w-3xl mx-auto">
             Enable only what you need. Scale as you grow. Let AI handle the rest.
           </p>

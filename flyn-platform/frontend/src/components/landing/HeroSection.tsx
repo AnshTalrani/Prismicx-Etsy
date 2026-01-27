@@ -28,29 +28,29 @@ export const HeroSection = () => {
             transition={{ duration: 0.6 }}
             className="text-center lg:text-left"
           >
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight tracking-tight text-foreground">
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight tracking-tight text-foreground">
               One AI Platform to Run{" "}
               <span className="flyn-gradient-text">Conversations</span>, Events,
               Communities, and Growth —{" "}
               <span className="text-primary">at Global Scale</span>
-            </h1>
+            </h2>
 
-            <p className="mt-6 text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto lg:mx-0">
+            <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto lg:mx-0">
               FLYN AI unifies messaging, events, churches, coaching, automation,
               billing, and analytics into a single intelligent platform — built
               for modern organizations that want to scale without complexity.
             </p>
 
             {/* CTAs */}
-            <div className="mt-8 flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
+            <div className="mt-6 flex flex-col sm:flex-row items-center gap-3 justify-center lg:justify-start">
               <Link to="/signup">
-                <Button size="lg" className="flyn-button-gradient text-base px-8 py-6 h-auto">
+                <Button size="default" className="flyn-button-gradient text-sm px-6 py-2.5 h-auto">
                   Start Free Trial
-                  <ArrowRight className="w-5 h-5 ml-2" />
+                  <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </Link>
               <Link to="/demo">
-                <Button size="lg" variant="outline" className="text-base px-8 py-6 h-auto border-2">
+                <Button size="default" variant="outline" className="text-sm px-6 py-2.5 h-auto border">
                   Request Enterprise Demo
                 </Button>
               </Link>
@@ -124,7 +124,7 @@ export const HeroSection = () => {
                   </div>
                   <div className="flex-1 flex justify-center">
                     <div className="px-4 py-1 bg-background rounded-md text-xs text-muted-foreground">
-                      app.flyn.ai
+                      app.myflynai.com
                     </div>
                   </div>
                 </div>
