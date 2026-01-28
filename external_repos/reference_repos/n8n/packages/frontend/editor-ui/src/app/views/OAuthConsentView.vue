@@ -9,7 +9,6 @@ import { MCP_DOCS_PAGE_URL } from '@/features/ai/mcpAccess/mcp.constants';
 import { useToast } from '@/app/composables/useToast';
 
 const ANTHROPIC_CLIENTS = ['claude', 'mcp inspector'];
-const LOVABLE_CLIENTS = ['lovable'];
 
 const consentStore = useConsentStore();
 
@@ -29,8 +28,6 @@ const clientIcon = computed(() => {
 	const clientName = clentDetails.value?.clientName?.toLowerCase() ?? '';
 	if (ANTHROPIC_CLIENTS.some((name) => clientName.includes(name))) {
 		return 'anthropic';
-	} else if (LOVABLE_CLIENTS.some((name) => clientName.includes(name))) {
-		return 'lovable';
 	} else {
 		return 'mcp';
 	}

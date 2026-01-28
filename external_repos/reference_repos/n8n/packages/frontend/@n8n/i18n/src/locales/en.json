@@ -2383,7 +2383,7 @@
 	"settings.communityNodes.confirmModal.update.buttonLoadingLabel": "Updating...",
 	"settings.communityNodes.confirmModal.cancel": "Cancel",
 	"settings.mcp": "Instance-level MCP",
-	"settings.mcp.description": "Let MCP clients like Claude, Lovable, and other AI tools discover and execute your n8n workflows",
+	"settings.mcp.description": "Let MCP clients like Claude and other AI tools discover and execute your n8n workflows",
 	"settings.mcp.header.toggle.enabled": "Enabled",
 	"settings.mcp.header.toggle.disabled": "Disabled",
 	"settings.mcp.actionBox.heading": "Connect AI assistants to your workflows",
