@@ -48,6 +48,8 @@ Thumbs.db
 tmp/
 temp/
 
+Exchanged_docs/
+
 # Chatwoot specific
 chatwoot/
 flyn-platform/chatwoot.env
