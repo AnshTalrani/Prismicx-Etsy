@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import FlynLogo from "@/components/FlynLogo";
-import { ArrowRight, Shield, ShieldCheck, Globe } from "lucide-react";
+import { ArrowRight, Twitter, Linkedin, Instagram, Facebook, Youtube } from "lucide-react";
 
 export const LandingFooter = () => {
   const footerLinks = {
@@ -12,7 +12,7 @@ export const LandingFooter = () => {
       { label: "Church", href: "/product/church" },
       { label: "Coaches", href: "/product/coaches" },
       { label: "AI Automation", href: "/product/ai" },
-      { label: "Analytics & Billing", href: "/product/analytics" },
+      { label: "Telephony", href: "/product/telephony" },
     ],
     Solutions: [
       { label: "Sales Teams", href: "/solutions/sales" },
@@ -43,18 +43,17 @@ export const LandingFooter = () => {
     ],
   };
 
-  const complianceBadges = [
-    { icon: Shield, label: "GDPR" },
-    { icon: ShieldCheck, label: "SOC 2 Compliant" },
-    { icon: Globe, label: "ISO Aligned" },
+  const socialLinks = [
+    { icon: Twitter, href: "https://twitter.com/flynai", label: "Twitter" },
+    { icon: Linkedin, href: "https://linkedin.com/company/flynai", label: "LinkedIn" },
+    { icon: Instagram, href: "https://instagram.com/flynai", label: "Instagram" },
+    { icon: Facebook, href: "https://facebook.com/flynai", label: "Facebook" },
+    { icon: Youtube, href: "https://youtube.com/@flynai", label: "YouTube" },
   ];
 
   const legalLinks = [
     { label: "Terms", href: "/legal/terms" },
     { label: "Privacy", href: "/legal/privacy" },
-    { label: "DPA", href: "/legal/dpa" },
-    { label: "SLA", href: "/legal/sla" },
-    { label: "Security", href: "/security" },
   ];
 
   return (
@@ -67,19 +66,19 @@ export const LandingFooter = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground">
+            <h3 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
               Start Running Your Organization Smarter —{" "}
               <span className="flyn-gradient-text">Today</span>
-            </h2>
-            <div className="mt-8 flex flex-col sm:flex-row items-center gap-4 justify-center">
+            </h3>
+            <div className="mt-6 flex flex-col sm:flex-row items-center gap-3 justify-center">
               <Link to="/signup">
-                <Button size="lg" className="flyn-button-gradient text-base px-8 py-6 h-auto">
+                <Button size="default" className="flyn-button-gradient text-sm px-6 py-2.5 h-auto">
                   Start Free Trial
-                  <ArrowRight className="w-5 h-5 ml-2" />
+                  <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </Link>
               <Link to="/demo">
-                <Button size="lg" variant="outline" className="text-base px-8 py-6 h-auto border-2">
+                <Button size="default" variant="outline" className="text-sm px-6 py-2.5 h-auto border">
                   Book Enterprise Demo
                 </Button>
               </Link>
@@ -119,16 +118,19 @@ export const LandingFooter = () => {
       <div className="border-t border-border py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-            {/* Compliance Badges */}
-            <div className="flex items-center gap-6">
-              {complianceBadges.map((badge) => (
-                <div
-                  key={badge.label}
-                  className="flex items-center gap-2 text-muted-foreground"
+            {/* Social Links */}
+            <div className="flex items-center gap-4">
+              {socialLinks.map((social) => (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-9 h-9 rounded-full bg-muted/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-primary-foreground transition-all"
+                  aria-label={social.label}
                 >
-                  <badge.icon className="w-5 h-5" />
-                  <span className="text-sm">{badge.label}</span>
-                </div>
+                  <social.icon className="w-4 h-4" />
+                </a>
               ))}
             </div>
 

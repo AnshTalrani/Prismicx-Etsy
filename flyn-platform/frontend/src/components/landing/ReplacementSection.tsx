@@ -35,11 +35,11 @@ export const ReplacementSection = () => {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground">
+          <h3 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
             Replace 10+ Tools With One{" "}
             <span className="flyn-gradient-text">Intelligent Platform</span>
-          </h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-3xl mx-auto">
+          </h3>
+          <p className="mt-3 text-base text-muted-foreground max-w-3xl mx-auto">
             FLYN AI consolidates what used to require multiple vendors — without compromising flexibility or enterprise control.
           </p>
         </motion.div>
@@ -74,10 +74,10 @@ export const ReplacementSection = () => {
                 ))}
               </ul>
 
-              <Link to="/product/inbox" className="mt-6 inline-block">
-                <Button className="flyn-button-gradient">
+              <Link to="/product/inbox" className="mt-5 inline-block">
+                <Button size="sm" className="flyn-button-gradient text-sm">
                   See Full Platform Breakdown
-                  <ArrowRight className="w-4 h-4 ml-2" />
+                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                 </Button>
               </Link>
             </div>
