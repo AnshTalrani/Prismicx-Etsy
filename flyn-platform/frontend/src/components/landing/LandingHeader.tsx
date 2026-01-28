@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Search, Menu, X, MessageSquare, Calendar, Church, Bot, BarChart3, Shield, Zap, Globe, MessageCircle, Mail, Phone, Instagram, Globe2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FlynLogo } from "@/components/FlynLogo";
+import FlynLogo from "@/components/FlynLogo";
 
 interface MegaMenuProps {
   isOpen: boolean;

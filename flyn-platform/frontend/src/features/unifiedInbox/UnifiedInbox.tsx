@@ -15,20 +15,30 @@ export function UnifiedInbox() {
   const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [showMobileChat, setShowMobileChat] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
-      const [channelsData, conversationsData, quickRepliesData] = await Promise.all([
-        chatwootService.getChannels(),
-        chatwootService.getConversations(),
-        chatwootService.getQuickReplies(),
-      ]);
-      setChannels(channelsData);
-      setConversations(conversationsData);
-      setQuickReplies(quickRepliesData);
+      try {
+        setLoadError(null);
+        const [channelsData, conversationsData, quickRepliesData] = await Promise.all([
+          chatwootService.getChannels(),
+          chatwootService.getConversations(),
+          chatwootService.getQuickReplies(),
+        ]);
+        setChannels(channelsData);
+        setConversations(conversationsData);
+        setQuickReplies(quickRepliesData);
 
-      if (conversationsData.length > 0) {
-        setSelectedConversationId(conversationsData[0].id);
+        if (conversationsData.length > 0) {
+          setSelectedConversationId(conversationsData[0].id);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to load inbox';
+        setLoadError(msg);
+        setChannels([]);
+        setConversations([]);
+        setQuickReplies([]);
       }
     };
     loadData();
@@ -45,18 +55,23 @@ export function UnifiedInbox() {
 
   const handleSendMessage = async (content: string) => {
     if (selectedConversationId) {
-      const newMessage = await chatwootService.sendMessage(selectedConversationId, content);
-      setConversations((prev) =>
-        prev.map((conv) =>
-          conv.id === selectedConversationId
-            ? {
-                ...conv,
-                messages: [...conv.messages, newMessage],
-                lastMessage: newMessage,
-              }
-            : conv
-        )
-      );
+      try {
+        const newMessage = await chatwootService.sendMessage(selectedConversationId, content);
+        setConversations((prev) =>
+          prev.map((conv) =>
+            conv.id === selectedConversationId
+              ? {
+                  ...conv,
+                  messages: [...conv.messages, newMessage],
+                  lastMessage: newMessage,
+                }
+              : conv
+          )
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to send message';
+        setLoadError(msg);
+      }
     }
   };
 
@@ -119,8 +134,8 @@ export function UnifiedInbox() {
           <div className="h-full flex items-center justify-center bg-card rounded-xl border shadow-sm">
             <div className="text-center text-muted-foreground">
               <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p className="text-lg font-medium">Select a conversation</p>
-              <p className="text-sm">Choose a conversation from the list to start chatting</p>
+              <p className="text-lg font-medium">{loadError ? 'Inbox unavailable' : 'Select a conversation'}</p>
+              <p className="text-sm">{loadError || 'Choose a conversation from the list to start chatting'}</p>
             </div>
           </div>
         )}

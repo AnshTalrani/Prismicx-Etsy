@@ -24,6 +24,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Subscribe to Firebase auth state
   useEffect(() => {
+    if (!auth) {
+      setUser(null);
+      return;
+    }
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
         setUser(null);
@@ -45,6 +49,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
+      if (!auth) return false;
       const cred = await signInWithEmailAndPassword(auth, email, password);
       const token = await getIdTokenResult(cred.user, true);
       const claims = token.claims as any;
@@ -64,6 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = () => {
     setUser(null);
+    if (!auth) return;
     signOut(auth).catch(() => {});
   };
 

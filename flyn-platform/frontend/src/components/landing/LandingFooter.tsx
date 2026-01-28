@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { FlynLogo } from "@/components/FlynLogo";
+import FlynLogo from "@/components/FlynLogo";
 import { ArrowRight, Shield, ShieldCheck, Globe } from "lucide-react";
 
 export const LandingFooter = () => {

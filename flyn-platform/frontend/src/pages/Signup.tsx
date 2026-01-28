@@ -25,6 +25,12 @@ const Signup = () => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
+
+    if (!auth) {
+      setError("Firebase is not configured. Set VITE_FIREBASE_* env vars (see .env.example) and restart the dev server.");
+      setIsLoading(false);
+      return;
+    }
     
     try {
       // 1) Create Firebase user

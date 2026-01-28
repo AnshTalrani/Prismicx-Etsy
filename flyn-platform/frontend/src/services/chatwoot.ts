@@ -43,7 +43,19 @@ class ApiClient {
       },
     });
     if (!response.ok) {
-      throw new Error(`API call failed: ${response.statusText}`);
+      let details = response.statusText;
+      try {
+        const text = await response.text();
+        if (text) {
+          try {
+            const json = JSON.parse(text) as any;
+            details = json?.message || json?.error || text;
+          } catch {
+            details = text;
+          }
+        }
+      } catch {}
+      throw new Error(`API call failed: ${details}`);
     }
     return response.json();
   }
@@ -59,7 +71,19 @@ class ApiClient {
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      throw new Error(`API call failed: ${response.statusText}`);
+      let details = response.statusText;
+      try {
+        const text = await response.text();
+        if (text) {
+          try {
+            const json = JSON.parse(text) as any;
+            details = json?.message || json?.error || text;
+          } catch {
+            details = text;
+          }
+        }
+      } catch {}
+      throw new Error(`API call failed: ${details}`);
     }
     return response.json();
   }
