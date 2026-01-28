@@ -20,6 +20,7 @@ import AIAgents from "./pages/AIAgents";
 import DashboardModule from "./pages/DashboardModule";
 import Settings from "./pages/Settings";
 import WhiteLabel from "./pages/WhiteLabel";
+import LandingAdmin from "./pages/admin/LandingAdmin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -49,6 +50,7 @@ const AppRoutes = () => {
       <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
       <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+      <Route path="/admin/landing" element={<ProtectedRoute><LandingAdmin /></ProtectedRoute>} />
       <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
       
       <Route path="*" element={<NotFound />} />

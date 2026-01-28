@@ -20,6 +20,7 @@ import {
   AlertCircle,
   Zap,
   ChevronDown,
+  Globe,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -338,6 +339,19 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
             )}
           </div>
         )}
+        
+        <RouterNavLink
+          to="/admin/landing"
+          className={cn(
+            "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sidebar-foreground",
+            location.pathname === "/admin/landing"
+              ? "bg-sidebar-accent border-l-[3px] border-primary text-white"
+              : "hover:bg-sidebar-accent/60"
+          )}
+        >
+          <Globe className="h-5 w-5" />
+          {!isCollapsed && <span className="font-medium">Landing Admin</span>}
+        </RouterNavLink>
         
         <RouterNavLink
           to="/settings/white-label"
