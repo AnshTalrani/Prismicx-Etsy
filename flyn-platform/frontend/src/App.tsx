@@ -24,6 +24,7 @@ import Settings from "./pages/Settings";
 import TeamManagement from "./pages/TeamManagement";
 import Billing from "./pages/Billing";
 import WhiteLabel from "./pages/WhiteLabel";
+import LandingAdmin from "./pages/admin/LandingAdmin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -58,6 +59,7 @@ const AppRoutes = () => {
       <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
       <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
+      <Route path="/admin/landing" element={<ProtectedRoute><LandingAdmin /></ProtectedRoute>} />
       
       <Route path="*" element={<NotFound />} />
     </Routes>

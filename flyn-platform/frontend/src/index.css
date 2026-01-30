@@ -1,39 +1,36 @@
-@import url('https://fonts.googleapis.com/css2?family=Epilogue:wght@400;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-
-/* Satoshi font - self-hosted alternative using Inter as fallback until Satoshi is added */
-/* For production, download from: https://www.fontshare.com/fonts/satoshi */
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Flyn Brand Colors from Brand Guidelines */
-    /* Primary: #625DFF | Gradient: #625DFF-#4203FF | Secondary: #42D3FF | Dark: #2B2623 */
+    /* Flyn Brand Colors - Updated from Brand Guide */
+    /* Primary: #625DFF → HSL(242, 100%, 68%) */
+    /* Secondary/Cyan: #42D3FF → HSL(193, 100%, 63%) */
+    /* Dark Gray: #2B2623 → HSL(20, 8%, 15%) */
+    
     --background: 0 0% 98%;
-    --foreground: 24 5% 15%;
+    --foreground: 20 8% 15%;
 
     --card: 0 0% 100%;
-    --card-foreground: 24 5% 15%;
+    --card-foreground: 20 8% 15%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 24 5% 15%;
+    --popover-foreground: 20 8% 15%;
 
-    /* Primary - Flyn Purple #625DFF (243° 100% 68%) */
-    --primary: 243 100% 68%;
+    /* Primary - Brand Purple #625DFF */
+    --primary: 242 100% 68%;
     --primary-foreground: 0 0% 100%;
 
-    /* Secondary - Flyn Cyan #42D3FF (195 100% 63%) */
-    --secondary: 195 100% 95%;
-    --secondary-foreground: 243 100% 60%;
+    /* Secondary - Soft Purple */
+    --secondary: 242 40% 96%;
+    --secondary-foreground: 242 100% 55%;
 
     --muted: 240 5% 96%;
-    --muted-foreground: 24 5% 40%;
+    --muted-foreground: 240 5% 45%;
 
-    /* Accent - Cyan/Teal #42D3FF */
-    --accent: 195 100% 63%;
+    /* Accent - Brand Cyan #42D3FF */
+    --accent: 193 100% 63%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
@@ -41,109 +38,71 @@
 
     --border: 240 6% 90%;
     --input: 240 6% 90%;
-    --ring: 243 100% 68%;
+    --ring: 242 100% 68%;
 
     --radius: 0.75rem;
 
-    /* Flyn custom tokens */
-    --flyn-purple: 243 100% 68%;
-    --flyn-purple-deep: 262 100% 50%;
-    --flyn-cyan: 195 100% 63%;
-    --flyn-cyan-light: 195 80% 75%;
-    --flyn-dark: 24 7% 14%;
-    /* Balanced: purple ~45% then deep blue end */
-    --flyn-gradient: linear-gradient(135deg, #625DFF 0%, #625DFF 45%, #4203FF 100%);
-    --flyn-gradient-accent: linear-gradient(135deg, #625DFF 0%, #42D3FF 100%);
-    --flyn-gradient-subtle: linear-gradient(135deg, hsl(243 100% 68% / 0.1) 0%, hsl(195 100% 63% / 0.05) 100%);
-    --flyn-shadow: 0 4px 20px -4px hsl(243 100% 68% / 0.25);
-    --flyn-shadow-lg: 0 10px 40px -10px hsl(243 100% 68% / 0.35);
+    /* Flyn custom tokens - Updated Brand Colors */
+    --flyn-purple: 242 100% 68%;
+    --flyn-purple-deep: 250 100% 60%;
+    --flyn-cyan: 193 100% 63%;
+    --flyn-cyan-light: 193 80% 75%;
+    --flyn-dark: 20 8% 15%;
+    --flyn-gradient: linear-gradient(135deg, hsl(242 100% 68%) 0%, hsl(220 100% 60%) 50%, hsl(193 100% 63%) 100%);
+    --flyn-gradient-subtle: linear-gradient(135deg, hsl(242 100% 68% / 0.1) 0%, hsl(193 100% 63% / 0.05) 100%);
+    --flyn-shadow: 0 4px 20px -4px hsl(242 100% 68% / 0.25);
+    --flyn-shadow-lg: 0 10px 40px -10px hsl(242 100% 68% / 0.35);
 
-    /* Sidebar - Dark theme with Flyn Dark #2B2623 */
-    --sidebar-background: 24 7% 14%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-muted: 0 0% 80%;
-    --sidebar-primary: 243 100% 68%;
+    /* Sidebar - Dark theme with light text */
+    --sidebar-background: 20 8% 15%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 242 100% 68%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 24 7% 20%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 24 7% 22%;
-    --sidebar-ring: 243 100% 68%;
-
-    /* Unified Inbox - Status colors */
-    --status-active: 142 76% 36%;
-    --status-active-bg: 142 76% 94%;
-    --status-pending: 38 92% 50%;
-    --status-pending-bg: 38 92% 95%;
-    --status-closed: 0 84% 60%;
-    --status-closed-bg: 0 84% 95%;
-
-    /* Unified Inbox - Channel colors */
-    --channel-whatsapp: 142 70% 45%;
-    --channel-email: 217 91% 60%;
-    --channel-facebook: 221 44% 41%;
-    --channel-sms: 243 100% 68%;
-    --channel-web: 199 89% 48%;
-
-    /* Unified Inbox - Message bubbles */
-    --message-incoming: 240 5% 96%;
-    --message-outgoing: 243 100% 68%;
+    --sidebar-accent: 242 30% 25%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 0 0% 22%;
+    --sidebar-ring: 242 100% 68%;
+    --sidebar-muted: 0 0% 70%;
   }
 
-  .dark {
-    --background: 24 7% 8%;
-    --foreground: 0 0% 95%;
+.dark {
+    --background: 20 8% 8%;
+    --foreground: 0 0% 98%;
 
-    --card: 24 7% 12%;
-    --card-foreground: 0 0% 95%;
+    --card: 20 8% 12%;
+    --card-foreground: 0 0% 98%;
 
-    --popover: 24 7% 12%;
-    --popover-foreground: 0 0% 95%;
+    --popover: 20 8% 12%;
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 243 100% 70%;
+    --primary: 242 100% 72%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 243 30% 18%;
-    --secondary-foreground: 243 70% 80%;
+    --secondary: 242 30% 18%;
+    --secondary-foreground: 242 70% 80%;
 
-    --muted: 24 7% 15%;
-    --muted-foreground: 0 0% 60%;
+    --muted: 20 8% 18%;
+    --muted-foreground: 0 0% 65%;
 
-    --accent: 195 100% 55%;
+    --accent: 193 100% 55%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 70% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 24 7% 20%;
-    --input: 24 7% 20%;
-    --ring: 243 100% 70%;
+    --border: 20 8% 20%;
+    --input: 20 8% 20%;
+    --ring: 242 100% 72%;
 
-    --sidebar-background: 24 7% 8%;
-    --sidebar-foreground: 0 0% 95%;
-    --sidebar-muted: 0 0% 70%;
-    --sidebar-primary: 243 100% 70%;
+    --sidebar-background: 20 8% 8%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 242 100% 72%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 24 7% 15%;
-    --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 24 7% 18%;
-    --sidebar-ring: 243 100% 70%;
-
-    /* Unified Inbox - keep same brand for dark mode */
-    --status-active: 142 76% 36%;
-    --status-active-bg: 142 76% 20%;
-    --status-pending: 38 92% 50%;
-    --status-pending-bg: 38 92% 20%;
-    --status-closed: 0 63% 50%;
-    --status-closed-bg: 0 63% 20%;
-
-    --channel-whatsapp: 142 70% 45%;
-    --channel-email: 217 91% 60%;
-    --channel-facebook: 221 44% 41%;
-    --channel-sms: 243 100% 68%;
-    --channel-web: 199 89% 48%;
-
-    --message-incoming: 24 7% 15%;
-    --message-outgoing: 243 100% 68%;
+    --sidebar-accent: 242 30% 20%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 20 8% 18%;
+    --sidebar-ring: 242 100% 72%;
+    --sidebar-muted: 0 0% 60%;
   }
 }
 
@@ -154,33 +113,18 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Satoshi', system-ui, sans-serif;
   }
 
-  h1, h2, h3, h4, h5, h6, .font-display {
+  h1, h2, h3, h4, h5, h6 {
     font-family: 'Epilogue', system-ui, sans-serif;
   }
 }
 
 @layer components {
-  /* Unified Inbox Scrollbar */
-  .inbox-scrollbar::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .inbox-scrollbar::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-
-  .inbox-scrollbar::-webkit-scrollbar-thumb {
-    @apply bg-border rounded-full;
-  }
-
-  .inbox-scrollbar::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/30;
-  }
   .flyn-gradient-bg {
-    background: var(--flyn-gradient);
+    background-image: var(--flyn-gradient) !important;
+    background-color: transparent !important;
   }
 
   .flyn-gradient-text {
@@ -201,7 +145,8 @@
   }
 
   .flyn-button-gradient {
-    background: var(--flyn-gradient);
+    background-image: var(--flyn-gradient) !important;
+    background-color: transparent !important;
     @apply text-white font-medium transition-all duration-200;
   }
 
@@ -220,6 +165,16 @@
 }
 
 @layer utilities {
+  .flyn-gradient-bg {
+    background-image: var(--flyn-gradient) !important;
+    background-color: transparent !important;
+  }
+
+  .flyn-button-gradient {
+    background-image: var(--flyn-gradient) !important;
+    background-color: transparent !important;
+  }
+
   .animate-fade-in {
     animation: fadeIn 0.3s ease-out;
   }
