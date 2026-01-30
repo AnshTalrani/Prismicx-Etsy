@@ -23,6 +23,9 @@ import WhiteLabel from "./pages/WhiteLabel";
 import LandingAdmin from "./pages/admin/LandingAdmin";
 import NotFound from "./pages/NotFound";
 
+// Product Pages
+import { ChurchPage, TelephonyPage, CoachingPage, EventsPage, InboxPage } from "./pages/product";
+
 const queryClient = new QueryClient();
 
 // Protected Route wrapper
@@ -41,6 +44,13 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={<Index />} />
       <Route path="/login" element={<Login />} />
+      
+      {/* Product Pages (Public) */}
+      <Route path="/product/church" element={<ChurchPage />} />
+      <Route path="/product/telephony" element={<TelephonyPage />} />
+      <Route path="/product/coaches" element={<CoachingPage />} />
+      <Route path="/product/events" element={<EventsPage />} />
+      <Route path="/product/inbox" element={<InboxPage />} />
       
       {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
