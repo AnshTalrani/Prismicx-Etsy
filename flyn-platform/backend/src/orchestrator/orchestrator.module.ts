@@ -1,0 +1,81 @@
+import { Module } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
+import { FirebaseModule } from '../firebase/firebase.module';
+import { OrchestratorService } from './orchestrator.service';
+import { OrchestratorController } from './orchestrator.controller';
+import { WorkflowController } from './workflow.controller';
+import { WebhookController } from './webhook.controller';
+import { WorkflowRuntimeService } from './workflow-runtime';
+import { WorkflowStorageService } from './workflow-storage';
+import { WorkflowValidationService } from './workflow-validation.service';
+import { TimerService } from './timer';
+import { GraphTraversalService } from './graph-traversal';
+import { FirebaseAuthGuard, TenantGuard } from './guards';
+import { RetryPolicyService } from './retry';
+import { WorkflowLoggerService } from './logging';
+import {
+    ExecutorRegistryService,
+    ActionExecutor,
+    ConditionExecutor,
+    WaitExecutor,
+    ApprovalExecutor,
+    TriggerExecutor,
+    SplitExecutor,
+    JoinExecutor,
+    LoopExecutor,
+    EndExecutor,
+} from './node-executor';
+
+/**
+ * Orchestrator Module
+ * 
+ * The core workflow automation module for FLYN.
+ * Provides the "brain" of the platform - executing workflows
+ * built by the visual builder (FSD2).
+ */
+@Module({
+    imports: [
+        FirebaseModule,
+        HttpModule.register({
+            timeout: 30000,
+            maxRedirects: 5,
+        }),
+    ],
+    controllers: [OrchestratorController, WorkflowController, WebhookController],
+    providers: [
+        // Core services
+        OrchestratorService,
+        WorkflowRuntimeService,
+        WorkflowStorageService,
+        WorkflowValidationService,
+        TimerService,
+        GraphTraversalService,
+        ExecutorRegistryService,
+
+        // Production services
+        FirebaseAuthGuard,
+        TenantGuard,
+        RetryPolicyService,
+        WorkflowLoggerService,
+
+        // Node executors
+        ActionExecutor,
+        ConditionExecutor,
+        WaitExecutor,
+        ApprovalExecutor,
+        TriggerExecutor,
+        SplitExecutor,
+        JoinExecutor,
+        LoopExecutor,
+        EndExecutor,
+    ],
+    exports: [
+        OrchestratorService,
+        ExecutorRegistryService,
+        TimerService,
+        WorkflowValidationService,
+        RetryPolicyService,
+        WorkflowLoggerService,
+    ],
+})
+export class OrchestratorModule { }

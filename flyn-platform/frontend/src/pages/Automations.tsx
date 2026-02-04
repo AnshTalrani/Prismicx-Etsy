@@ -34,6 +34,9 @@ import PropertyPanel from "@/components/panel/PropertyPanel";
 // Compiler
 import { compileAndValidate, CompileResult } from "@/utils/flowCompiler";
 
+// Orchestrator Service
+import { orchestratorService } from "@/services/orchestrator";
+
 // ============================================================================
 // NODE PALETTE COMPONENT
 // ============================================================================
@@ -75,7 +78,7 @@ const NodePalette: React.FC = () => {
     <Card className="h-full border">
       <CardContent className="p-3">
         <p className="text-sm font-semibold text-foreground mb-4">Node Palette</p>
-        
+
         {Object.entries(schemasByCategory).map(([category, schemas]) => (
           schemas.length > 0 && (
             <div key={category} className="mb-4">
@@ -211,7 +214,7 @@ const FlowCanvas: React.FC = () => {
   }, [nodes, edges, toast, setDirty]);
 
   // Handle publish
-  const handlePublish = useCallback(() => {
+  const handlePublish = useCallback(async () => {
     const result: CompileResult = compileAndValidate(nodes, edges);
 
     if (!result.success) {
@@ -223,15 +226,37 @@ const FlowCanvas: React.FC = () => {
       return;
     }
 
-    // Log compiled workflow
-    console.log("📤 Published Workflow:", JSON.stringify(result.workflow, null, 2));
+    if (!result.workflow) {
+      toast({
+        variant: "destructive",
+        title: "Compilation Error",
+        description: "Failed to compile workflow",
+      });
+      return;
+    }
 
-    toast({
-      title: "Workflow Published! 🚀",
-      description: `Published with ${result.workflow?.metadata.node_count} nodes and ${result.workflow?.metadata.edge_count} connections.`,
-    });
+    try {
+      // Execute workflow via backend orchestrator
+      const response = await orchestratorService.executeWorkflow(result.workflow);
 
-    setDirty(false);
+      console.log("📤 Workflow Execution Started:", response);
+
+      toast({
+        title: "Workflow Published & Running! 🚀",
+        description: `Workflow started with ID: ${response.workflowRunId}. Status: ${response.status}`,
+      });
+
+      setDirty(false);
+    } catch (error) {
+      const err = error as Error;
+      console.error("Failed to execute workflow:", err);
+
+      toast({
+        variant: "destructive",
+        title: "Execution Failed",
+        description: err.message || "Failed to execute workflow on backend",
+      });
+    }
   }, [nodes, edges, toast, setDirty]);
 
   return (
