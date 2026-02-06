@@ -36,10 +36,10 @@ const SliderInput: React.FC<SliderInputProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Label htmlFor={name} className="text-sm font-medium">
+        <Label htmlFor={name} className="text-sm font-medium text-slate-300">
           {label}
         </Label>
-        <span className="text-sm font-semibold text-primary">
+        <span className="text-sm font-semibold text-violet-400">
           {currentValue}{showPercentage ? '%' : ''}
         </span>
       </div>
@@ -53,7 +53,7 @@ const SliderInput: React.FC<SliderInputProps> = ({
         disabled={disabled}
         className="w-full"
       />
-      <div className="flex justify-between text-xs text-muted-foreground">
+      <div className="flex justify-between text-xs text-slate-500">
         <span>{min}{showPercentage ? '%' : ''}</span>
         <span>{max}{showPercentage ? '%' : ''}</span>
       </div>

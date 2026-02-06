@@ -3,22 +3,116 @@
  * ----------------------
  * Universal node component that renders based on schema data.
  * Uses React.memo for performance optimization.
+ * Supports execution visualization with status-based styling.
  */
 
 import React, { memo, useCallback } from 'react';
-import { Handle, Position, NodeProps } from '@xyflow/react';
+import { Handle, Position } from '@xyflow/react';
 import { useFlowStore } from '@/hooks/useFlowStore';
 import { NodeData } from '@/hooks/useFlowStore';
+import { useExecutionStore, NodeExecutionStatus } from '@/hooks/useExecutionStore';
+import { Check, Loader2, AlertCircle } from 'lucide-react';
+
+// Props interface for the GenericNode component
+interface GenericNodeProps {
+  id: string;
+  data: NodeData;
+  selected?: boolean;
+}
+
+// ============================================================================
+// EXECUTION STATUS STYLES
+// ============================================================================
+
+const getExecutionStyles = (status: NodeExecutionStatus | undefined) => {
+  switch (status) {
+    case 'running':
+      return {
+        borderClass: 'ring-2 ring-yellow-400 ring-offset-2 ring-offset-transparent animate-pulse',
+        glowClass: 'shadow-[0_0_20px_rgba(250,204,21,0.5)]',
+      };
+    case 'completed':
+      return {
+        borderClass: 'ring-2 ring-green-500 ring-offset-2 ring-offset-transparent',
+        glowClass: 'shadow-[0_0_15px_rgba(34,197,94,0.4)]',
+      };
+    case 'failed':
+      return {
+        borderClass: 'ring-2 ring-red-500 ring-offset-2 ring-offset-transparent',
+        glowClass: 'shadow-[0_0_15px_rgba(239,68,68,0.4)]',
+      };
+    case 'pending':
+      return {
+        borderClass: 'ring-1 ring-gray-400/50',
+        glowClass: '',
+      };
+    default:
+      return {
+        borderClass: '',
+        glowClass: '',
+      };
+  }
+};
+
+// ============================================================================
+// STATUS BADGE COMPONENT
+// ============================================================================
+
+const StatusBadge: React.FC<{ status: NodeExecutionStatus | undefined }> = ({ status }) => {
+  if (!status || status === 'pending') return null;
+
+  const badgeConfig = {
+    running: {
+      bg: 'bg-yellow-500',
+      icon: <Loader2 className="h-3 w-3 animate-spin" />,
+      text: 'Running...',
+    },
+    completed: {
+      bg: 'bg-green-500',
+      icon: <Check className="h-3 w-3" />,
+      text: 'Done',
+    },
+    failed: {
+      bg: 'bg-red-500',
+      icon: <AlertCircle className="h-3 w-3" />,
+      text: 'Failed',
+    },
+  };
+
+  const config = badgeConfig[status];
+  if (!config) return null;
+
+  return (
+    <div
+      className={`
+        absolute -top-2 -right-2 z-10
+        flex items-center gap-1 px-2 py-0.5 rounded-full
+        ${config.bg} text-white text-[10px] font-semibold
+        shadow-lg
+      `}
+    >
+      {config.icon}
+      <span>{config.text}</span>
+    </div>
+  );
+};
 
 // ============================================================================
 // COMPONENT
 // ============================================================================
 
-const GenericNode: React.FC<NodeProps<NodeData>> = ({ id, data, selected }) => {
+const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
   const setSelectedNode = useFlowStore((state) => state.setSelectedNode);
   const selectedNodeId = useFlowStore((state) => state.selectedNodeId);
 
+  // Subscribe to execution store for this node's status
+  const nodeStatus = useExecutionStore((state) => state.nodeStatuses[id]);
+  const isRunning = useExecutionStore((state) => state.isRunning);
+
   const isSelected = selectedNodeId === id || selected;
+
+  // Get execution styling
+  const executionStyles = getExecutionStyles(nodeStatus);
 
   // Get icon component from schema
   const IconComponent = data.schema?.iconComponent;
@@ -74,9 +168,15 @@ const GenericNode: React.FC<NodeProps<NodeData>> = ({ id, data, selected }) => {
         relative px-4 py-3 rounded-xl shadow-lg min-w-[180px] max-w-[220px]
         bg-gradient-to-r ${data.schema?.color || 'from-gray-500 to-gray-600'}
         text-white cursor-pointer transition-all duration-200
-        ${isSelected ? 'ring-2 ring-white ring-offset-2 ring-offset-transparent shadow-xl scale-105' : 'hover:shadow-xl hover:scale-102'}
+        ${isSelected && !isRunning ? 'ring-2 ring-white ring-offset-2 ring-offset-transparent shadow-xl scale-105' : ''}
+        ${!isSelected && !isRunning ? 'hover:shadow-xl hover:scale-102' : ''}
+        ${isRunning ? executionStyles.borderClass : ''}
+        ${isRunning ? executionStyles.glowClass : ''}
       `}
     >
+      {/* Execution Status Badge */}
+      {isRunning && <StatusBadge status={nodeStatus} />}
+
       {/* Input Handle - Top (not for trigger nodes) */}
       {data.nodeType !== 'trigger' && (
         <Handle

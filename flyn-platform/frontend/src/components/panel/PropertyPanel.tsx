@@ -10,7 +10,6 @@ import { useFlowStore, useSelectedNode } from '@/hooks/useFlowStore';
 import { SchemaField } from '@/config/nodeSchemas';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import {
   TextInput,
   SelectInput,
@@ -19,7 +18,21 @@ import {
   NumberInput,
   SliderInput,
   SectionInput,
+  VariableInput,
 } from './inputs';
+
+// Fields that should use VariableInput (support dynamic variables)
+const VARIABLE_ENABLED_FIELDS = [
+  'list_source',
+  'target',
+  'payload',
+  'context_data',
+  'filter_value',
+  'compare_value',
+  'subject',
+  'message',
+  'instruction',
+];
 
 // ============================================================================
 // COMPONENT
@@ -59,9 +72,24 @@ const PropertyPanel: React.FC = () => {
     
     const config = selectedNode.data.config || {};
     const fieldValue = config[field.name];
+    const supportsVariables = VARIABLE_ENABLED_FIELDS.includes(field.name);
 
     switch (field.type) {
       case 'text':
+        // Use VariableInput for fields that support dynamic variables
+        if (supportsVariables) {
+          return (
+            <VariableInput
+              key={field.name}
+              name={field.name}
+              label={field.label}
+              value={fieldValue as string || ''}
+              onChange={handleFieldChange}
+              placeholder={field.placeholder}
+              required={field.required}
+            />
+          );
+        }
         return (
           <TextInput
             key={field.name}
@@ -161,12 +189,12 @@ const PropertyPanel: React.FC = () => {
   // No node selected state
   if (!selectedNode) {
     return (
-      <div className="w-80 border-l bg-card flex flex-col">
-        <div className="p-4 border-b">
-          <h3 className="font-semibold text-sm text-muted-foreground">Properties</h3>
+      <div className="h-full bg-slate-900 flex flex-col">
+        <div className="p-4 border-b border-slate-800">
+          <h3 className="font-semibold text-sm text-slate-400">Properties</h3>
         </div>
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="text-center text-muted-foreground">
+          <div className="text-center text-slate-500">
             <div className="text-4xl mb-3">👆</div>
             <p className="text-sm">Select a node to configure</p>
           </div>
@@ -179,9 +207,9 @@ const PropertyPanel: React.FC = () => {
   const IconComponent = schema?.iconComponent;
 
   return (
-    <div className="w-80 border-l bg-card flex flex-col">
+    <div className="h-full bg-slate-900 flex flex-col">
       {/* Panel Header */}
-      <div className="p-4 border-b">
+      <div className="p-4 border-b border-slate-800">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             {IconComponent && (
@@ -190,14 +218,14 @@ const PropertyPanel: React.FC = () => {
               </div>
             )}
             <div>
-              <h3 className="font-semibold text-sm">{selectedNode.data.label}</h3>
-              <p className="text-xs text-muted-foreground">{schema?.description}</p>
+              <h3 className="font-semibold text-sm text-slate-100">{selectedNode.data.label}</h3>
+              <p className="text-xs text-slate-500">{schema?.description}</p>
             </div>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 text-slate-400 hover:text-white hover:bg-slate-800"
             onClick={clearSelection}
           >
             <X className="h-4 w-4" />
@@ -213,8 +241,7 @@ const PropertyPanel: React.FC = () => {
       </ScrollArea>
 
       {/* Panel Footer - Delete Button */}
-      <div className="p-4 border-t">
-        <Separator className="mb-4" />
+      <div className="p-4 border-t border-slate-800">
         <Button
           variant="destructive"
           size="sm"

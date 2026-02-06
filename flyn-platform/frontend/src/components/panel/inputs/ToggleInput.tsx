@@ -25,7 +25,7 @@ const ToggleInput: React.FC<ToggleInputProps> = ({
 }) => {
   return (
     <div className="flex items-center justify-between py-2">
-      <Label htmlFor={name} className="text-sm font-medium cursor-pointer">
+      <Label htmlFor={name} className="text-sm font-medium text-slate-300 cursor-pointer">
         {label}
       </Label>
       <Switch

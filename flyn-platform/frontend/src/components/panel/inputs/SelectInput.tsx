@@ -42,21 +42,25 @@ const SelectInput: React.FC<SelectInputProps> = ({
 }) => {
   return (
     <div className="space-y-2">
-      <Label htmlFor={name} className="text-sm font-medium">
+      <Label htmlFor={name} className="text-sm font-medium text-slate-300">
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-red-400 ml-1">*</span>}
       </Label>
       <Select
         value={value || ''}
         onValueChange={(val) => onChange(name, val)}
         disabled={disabled}
       >
-        <SelectTrigger className="w-full">
+        <SelectTrigger className="w-full bg-slate-800 border-slate-700 text-slate-100 focus:border-violet-500 focus:ring-violet-500/20">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="bg-slate-800 border-slate-700">
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem 
+              key={option.value} 
+              value={option.value}
+              className="text-slate-100 focus:bg-slate-700 focus:text-slate-100"
+            >
               {option.label}
             </SelectItem>
           ))}

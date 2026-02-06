@@ -31,9 +31,9 @@ const TextareaInput: React.FC<TextareaInputProps> = ({
 }) => {
   return (
     <div className="space-y-2">
-      <Label htmlFor={name} className="text-sm font-medium">
+      <Label htmlFor={name} className="text-sm font-medium text-slate-300">
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-red-400 ml-1">*</span>}
       </Label>
       <Textarea
         id={name}
@@ -42,7 +42,7 @@ const TextareaInput: React.FC<TextareaInputProps> = ({
         placeholder={placeholder}
         rows={rows}
         disabled={disabled}
-        className="w-full resize-none"
+        className="w-full resize-none bg-slate-800 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-violet-500 focus:ring-violet-500/20"
       />
     </div>
   );

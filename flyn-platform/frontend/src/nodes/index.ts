@@ -4,7 +4,7 @@
  * Exports all node components and the nodeTypes configuration.
  */
 
-import GenericNode from './GenericNode';
+import GenericNode from './GenericNodeV2';
 import DecisionNode from './DecisionNode';
 
 // Node types configuration for React Flow

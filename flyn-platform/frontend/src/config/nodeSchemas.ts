@@ -13,7 +13,7 @@
  * - fields: Configuration fields for the PropertyPanel
  */
 
-import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck } from 'lucide-react';
+import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles } from 'lucide-react';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -44,7 +44,7 @@ export interface NodeSchema {
   icon: string;
   iconComponent: LucideIcon;
   color: string;
-  category: 'triggers' | 'actions' | 'logic' | 'ai';
+  category: 'triggers' | 'actions' | 'logic' | 'ai' | 'data';
   description: string;
   fields: SchemaField[];
 }
@@ -444,6 +444,231 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
       },
     ],
   },
+
+  // ---------------------------------------------------------------------------
+  // QUERY RECORDS NODE - Fetch data from Business OS database
+  // ---------------------------------------------------------------------------
+  query_records: {
+    type: 'query_records',
+    label: 'Query Records',
+    icon: 'Database',
+    iconComponent: Database,
+    color: 'from-cyan-500 to-blue-600',
+    category: 'data',
+    description: 'Fetch data from the Business OS database.',
+    fields: [
+      {
+        name: 'resource',
+        label: 'Resource',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'accounts', label: 'Accounts' },
+          { value: 'leads', label: 'Leads' },
+          { value: 'tickets', label: 'Tickets' },
+          { value: 'contacts', label: 'Contacts' },
+          { value: 'deals', label: 'Deals' },
+          { value: 'tasks', label: 'Tasks' },
+        ],
+      },
+      {
+        name: 'operation',
+        label: 'Operation',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'list', label: 'List' },
+          { value: 'get', label: 'Get' },
+          { value: 'create', label: 'Create' },
+          { value: 'update', label: 'Update' },
+          { value: 'delete', label: 'Delete' },
+        ],
+      },
+      {
+        name: 'limit',
+        label: 'Limit',
+        type: 'number',
+        min: 1,
+        max: 1000,
+        default: 10,
+        placeholder: 'Max records to fetch',
+      },
+      {
+        name: 'filter_field',
+        label: 'Filter Field',
+        type: 'text',
+        placeholder: 'e.g., status, owner_id',
+      },
+      {
+        name: 'filter_value',
+        label: 'Filter Value',
+        type: 'text',
+        placeholder: 'Value to filter by',
+      },
+      {
+        name: 'sort_by',
+        label: 'Sort By',
+        type: 'text',
+        placeholder: 'e.g., created_at, name',
+      },
+      {
+        name: 'sort_order',
+        label: 'Sort Order',
+        type: 'select',
+        options: [
+          { value: 'asc', label: 'Ascending' },
+          { value: 'desc', label: 'Descending' },
+        ],
+        default: 'desc',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // ITERATOR NODE - Loop through a list of items
+  // ---------------------------------------------------------------------------
+  iterator: {
+    type: 'iterator',
+    label: 'Iterator',
+    icon: 'Repeat',
+    iconComponent: Repeat,
+    color: 'from-orange-500 to-amber-500',
+    category: 'logic',
+    description: 'Loop through a list of items. Outputs {{item}} for the next steps.',
+    fields: [
+      {
+        name: 'list_source',
+        label: 'List Source',
+        type: 'text',
+        required: true,
+        placeholder: '{{query_node.data}}',
+      },
+      {
+        name: 'item_variable',
+        label: 'Item Variable Name',
+        type: 'text',
+        default: 'item',
+        placeholder: 'Variable name for each item',
+      },
+      {
+        name: 'index_variable',
+        label: 'Index Variable Name',
+        type: 'text',
+        default: 'index',
+        placeholder: 'Variable name for index',
+      },
+      {
+        name: 'max_iterations',
+        label: 'Max Iterations',
+        type: 'number',
+        min: 1,
+        max: 10000,
+        default: 100,
+        placeholder: 'Safety limit for iterations',
+      },
+      {
+        name: 'continue_on_error',
+        label: 'Continue on Item Error',
+        type: 'toggle',
+        default: true,
+      },
+      {
+        name: 'parallel_execution',
+        label: 'Parallel Execution',
+        type: 'toggle',
+        default: false,
+      },
+      {
+        name: 'batch_size',
+        label: 'Batch Size (if parallel)',
+        type: 'number',
+        min: 1,
+        max: 50,
+        default: 5,
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // AI ACTION NODE - AI converts text to plugin actions
+  // ---------------------------------------------------------------------------
+  ai_action: {
+    type: 'ai_action',
+    label: 'AI Action',
+    icon: 'Sparkles',
+    iconComponent: Sparkles,
+    color: 'from-purple-500 to-pink-600',
+    category: 'ai',
+    description: 'AI converts your text into a plugin action.',
+    fields: [
+      {
+        name: 'instruction',
+        label: 'What should AI do?',
+        type: 'textarea',
+        required: true,
+        placeholder: 'Describe the action in natural language...\n\nExample: "Send a follow-up email to this lead with a personalized discount offer based on their browsing history"',
+      },
+      {
+        name: 'target_plugin',
+        label: 'Target Plugin',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'core_crm', label: 'Core CRM' },
+          { value: 'hr_module', label: 'HR Module' },
+          { value: 'gmail_plugin', label: 'Gmail Plugin' },
+          { value: 'slack_plugin', label: 'Slack Plugin' },
+          { value: 'calendar_plugin', label: 'Calendar Plugin' },
+          { value: 'analytics_plugin', label: 'Analytics Plugin' },
+          { value: 'billing_plugin', label: 'Billing Plugin' },
+        ],
+      },
+      {
+        name: 'risk_level',
+        label: 'Permission Level',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'read_only', label: 'Read Only' },
+          { value: 'allow_actions', label: 'Allow Actions' },
+          { value: 'full_access', label: 'Full Access (Admin)' },
+        ],
+        default: 'read_only',
+      },
+      {
+        name: 'context_data',
+        label: 'Context Data',
+        type: 'textarea',
+        placeholder: 'Additional context or variables to pass to AI...\n\nExample: {{lead.name}}, {{lead.email}}, {{previous_interactions}}',
+      },
+      {
+        name: 'require_confirmation',
+        label: 'Require Human Confirmation',
+        type: 'toggle',
+        default: true,
+      },
+      {
+        name: 'fallback_behavior',
+        label: 'On AI Uncertainty',
+        type: 'select',
+        options: [
+          { value: 'ask_human', label: 'Ask Human for Help' },
+          { value: 'skip', label: 'Skip Action' },
+          { value: 'use_default', label: 'Use Default Action' },
+          { value: 'retry', label: 'Retry with Clarification' },
+        ],
+        default: 'ask_human',
+      },
+      {
+        name: 'max_retries',
+        label: 'Max Retries',
+        type: 'number',
+        min: 0,
+        max: 5,
+        default: 2,
+      },
+    ],
+  },
 };
 
 // ============================================================================
@@ -466,6 +691,7 @@ export const getNodeSchemasByCategory = (): Record<string, NodeSchema[]> => {
     actions: [],
     logic: [],
     ai: [],
+    data: [],
   };
 
   Object.values(NODE_SCHEMAS).forEach((schema) => {
@@ -497,6 +723,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   actions: 'Actions',
   logic: 'Logic & Flow',
   ai: 'AI & Intelligence',
+  data: 'Data & Integration',
 };
 
 export default NODE_SCHEMAS;

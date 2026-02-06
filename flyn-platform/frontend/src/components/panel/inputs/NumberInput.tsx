@@ -48,11 +48,11 @@ const NumberInput: React.FC<NumberInputProps> = ({
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={name} className="text-sm font-medium">
+      <Label htmlFor={name} className="text-sm font-medium text-slate-300">
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-red-400 ml-1">*</span>}
         {min !== undefined && max !== undefined && (
-          <span className="text-xs text-muted-foreground ml-2">
+          <span className="text-xs text-slate-500 ml-2">
             ({min} - {max})
           </span>
         )}
@@ -67,7 +67,7 @@ const NumberInput: React.FC<NumberInputProps> = ({
         step={step}
         placeholder={placeholder}
         disabled={disabled}
-        className="w-full"
+        className="w-full bg-slate-800 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-violet-500 focus:ring-violet-500/20"
       />
     </div>
   );

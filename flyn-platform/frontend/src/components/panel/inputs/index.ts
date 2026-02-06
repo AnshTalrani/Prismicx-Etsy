@@ -11,3 +11,4 @@ export { default as ToggleInput } from './ToggleInput';
 export { default as NumberInput } from './NumberInput';
 export { default as SliderInput } from './SliderInput';
 export { default as SectionInput } from './SectionInput';
+export { default as VariableInput } from './VariableInput';
