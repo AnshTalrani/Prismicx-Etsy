@@ -48,64 +48,64 @@ interface GenericNodeProps {
 
 const NODE_COLORS: Record<string, { bg: string; border: string; accent: string; icon: string }> = {
   trigger: {
-    bg: 'bg-slate-900',
+    bg: 'bg-card',
     border: 'border-emerald-500/40',
     accent: 'bg-emerald-500',
     icon: 'text-emerald-400',
   },
   action: {
-    bg: 'bg-slate-900',
+    bg: 'bg-card',
     border: 'border-violet-500/40',
     accent: 'bg-violet-500',
     icon: 'text-violet-400',
   },
   wait: {
-    bg: 'bg-slate-900',
+    bg: 'bg-card',
     border: 'border-blue-500/40',
     accent: 'bg-blue-500',
     icon: 'text-blue-400',
   },
   decision: {
-    bg: 'bg-slate-900',
+    bg: 'bg-card',
     border: 'border-amber-500/40',
     accent: 'bg-amber-500',
     icon: 'text-amber-400',
   },
   ai_decision: {
-    bg: 'bg-slate-900',
+    bg: 'bg-card',
     border: 'border-pink-500/40',
     accent: 'bg-pink-500',
     icon: 'text-pink-400',
   },
   ai_action: {
-    bg: 'bg-slate-900',
+    bg: 'bg-card',
     border: 'border-purple-500/40',
     accent: 'bg-purple-500',
     icon: 'text-purple-400',
   },
   approval: {
-    bg: 'bg-slate-900',
+    bg: 'bg-card',
     border: 'border-indigo-500/40',
     accent: 'bg-indigo-500',
     icon: 'text-indigo-400',
   },
   query_records: {
-    bg: 'bg-slate-900',
+    bg: 'bg-card',
     border: 'border-cyan-500/40',
     accent: 'bg-cyan-500',
     icon: 'text-cyan-400',
   },
   iterator: {
-    bg: 'bg-slate-900',
+    bg: 'bg-card',
     border: 'border-orange-500/40',
     accent: 'bg-orange-500',
     icon: 'text-orange-400',
   },
   default: {
-    bg: 'bg-slate-900',
-    border: 'border-slate-500/40',
-    accent: 'bg-slate-500',
-    icon: 'text-slate-400',
+    bg: 'bg-card',
+    border: 'border-muted-foreground/40',
+    accent: 'bg-muted-foreground',
+    icon: 'text-muted-foreground',
   },
 };
 
@@ -122,7 +122,7 @@ const getExecutionStyles = (status: NodeExecutionStatus | undefined) => {
     case 'failed':
       return 'ring-2 ring-red-400/70 shadow-[0_0_15px_rgba(248,113,113,0.3)]';
     case 'pending':
-      return 'ring-1 ring-slate-600/50';
+      return 'ring-1 ring-border/50';
     default:
       return '';
   }
@@ -135,7 +135,7 @@ const StatusIndicator: React.FC<{ status: NodeExecutionStatus | undefined }> = (
     running: { color: 'bg-yellow-400', icon: <Loader2 className="h-3 w-3 animate-spin" /> },
     completed: { color: 'bg-emerald-400', icon: <Check className="h-3 w-3" /> },
     failed: { color: 'bg-red-400', icon: <AlertCircle className="h-3 w-3" /> },
-    pending: { color: 'bg-slate-500', icon: null },
+    pending: { color: 'bg-muted-foreground', icon: null },
   };
 
   const { color, icon } = config[status] || config.pending;
@@ -166,14 +166,14 @@ const InlineField: React.FC<InlineFieldProps> = ({ field, value, onChange }) => 
     case 'text':
       return (
         <div className="space-y-1.5">
-          <Label className="text-[11px] text-slate-300 font-medium">
+          <Label className="text-[11px] text-muted-foreground font-medium">
             {field.label}
           </Label>
           <Input
             value={(value as string) || ''}
             onChange={(e) => handleChange(e.target.value)}
             placeholder={field.placeholder}
-            className="h-8 text-xs bg-slate-800 border-slate-600 text-white placeholder:text-slate-500 focus:border-slate-500"
+            className="h-8 text-xs bg-secondary border-border text-foreground placeholder:text-muted-foreground/50 focus:border-border"
           />
         </div>
       );
@@ -181,14 +181,14 @@ const InlineField: React.FC<InlineFieldProps> = ({ field, value, onChange }) => 
     case 'textarea':
       return (
         <div className="space-y-1.5">
-          <Label className="text-[11px] text-slate-300 font-medium">
+          <Label className="text-[11px] text-muted-foreground font-medium">
             {field.label}
           </Label>
           <Textarea
             value={(value as string) || ''}
             onChange={(e) => handleChange(e.target.value)}
             placeholder={field.placeholder}
-            className="min-h-[60px] text-xs bg-slate-800 border-slate-600 text-white placeholder:text-slate-500 resize-none focus:border-slate-500"
+            className="min-h-[60px] text-xs bg-secondary border-border text-foreground placeholder:text-muted-foreground/50 resize-none focus:border-border"
           />
         </div>
       );
@@ -196,14 +196,14 @@ const InlineField: React.FC<InlineFieldProps> = ({ field, value, onChange }) => 
     case 'select':
       return (
         <div className="space-y-1.5">
-          <Label className="text-[11px] text-slate-300 font-medium">
+          <Label className="text-[11px] text-muted-foreground font-medium">
             {field.label}
           </Label>
           <Select
             value={(value as string) || (field.default as string) || ''}
             onValueChange={handleChange}
           >
-            <SelectTrigger className="h-8 text-xs bg-slate-800 border-slate-600 text-white">
+            <SelectTrigger className="h-8 text-xs bg-secondary border-border text-foreground">
               <SelectValue placeholder="Select..." />
             </SelectTrigger>
             <SelectContent>
@@ -220,7 +220,7 @@ const InlineField: React.FC<InlineFieldProps> = ({ field, value, onChange }) => 
     case 'number':
       return (
         <div className="space-y-1.5">
-          <Label className="text-[11px] text-slate-300 font-medium">
+          <Label className="text-[11px] text-muted-foreground font-medium">
             {field.label}
           </Label>
           <Input
@@ -229,7 +229,7 @@ const InlineField: React.FC<InlineFieldProps> = ({ field, value, onChange }) => 
             onChange={(e) => handleChange(Number(e.target.value))}
             min={field.min}
             max={field.max}
-            className="h-8 text-xs bg-slate-800 border-slate-600 text-white focus:border-slate-500"
+            className="h-8 text-xs bg-secondary border-border text-foreground focus:border-border"
           />
         </div>
       );
@@ -237,8 +237,8 @@ const InlineField: React.FC<InlineFieldProps> = ({ field, value, onChange }) => 
     case 'toggle':
     case 'checkbox':
       return (
-        <div className="flex items-center justify-between py-1.5 px-1 rounded-md bg-slate-800/50">
-          <Label className="text-[11px] text-slate-300 font-medium">
+        <div className="flex items-center justify-between py-1.5 px-1 rounded-md bg-secondary/50">
+          <Label className="text-[11px] text-muted-foreground font-medium">
             {field.label}
           </Label>
           <Switch
@@ -253,10 +253,10 @@ const InlineField: React.FC<InlineFieldProps> = ({ field, value, onChange }) => 
       return (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label className="text-[11px] text-slate-300 font-medium">
+            <Label className="text-[11px] text-muted-foreground font-medium">
               {field.label}
             </Label>
-            <span className="text-[11px] text-white font-mono bg-slate-700 px-2 py-0.5 rounded">
+            <span className="text-[11px] text-foreground font-mono bg-secondary px-2 py-0.5 rounded">
               {String((value as number) ?? (field.default as number) ?? field.min)}
             </span>
           </div>
@@ -353,7 +353,7 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
       className={`
         relative rounded-lg border-2 shadow-xl cursor-pointer
         ${colors.bg} ${colors.border}
-        ${isSelected && !isRunning ? 'ring-2 ring-white/30' : ''}
+        ${isSelected && !isRunning ? 'ring-2 ring-foreground/30' : ''}
         ${isRunning ? getExecutionStyles(nodeStatus) : ''}
         transition-all duration-200
       `}
@@ -368,7 +368,7 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
           type="target"
           position={Position.Left}
           id="target"
-          className="!w-3 !h-3 !bg-slate-400 !border-2 !border-slate-600 hover:!bg-white transition-colors"
+          className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-border hover:!bg-foreground transition-colors"
         />
       )}
 
@@ -386,10 +386,10 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
             
             {/* Title */}
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-white truncate">
+              <h3 className="text-sm font-semibold text-foreground truncate">
                 {data.label}
               </h3>
-              <p className="text-[11px] text-slate-300 truncate">
+              <p className="text-[11px] text-muted-foreground truncate">
                 {getSummaryText()}
               </p>
             </div>
@@ -398,10 +398,10 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
           {/* Expand Button */}
           <button
             onClick={handleToggleExpand}
-            className="p-1.5 rounded-md hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-md hover:bg-secondary transition-colors"
           >
             <ChevronDown 
-              className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} 
+              className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} 
             />
           </button>
         </div>
@@ -415,7 +415,7 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="overflow-hidden border-t border-slate-700/50"
+            className="overflow-hidden border-t border-border/50"
           >
             <div 
               className="p-3 space-y-3 max-h-[300px] overflow-y-auto custom-scrollbar nowheel"
@@ -426,8 +426,8 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
             >
               {/* Config Badge */}
               <div className="flex items-center gap-2">
-                <Settings2 className="h-3 w-3 text-slate-400" />
-                <Badge variant="secondary" className="text-[10px] bg-slate-700 text-slate-200 font-medium">
+                <Settings2 className="h-3 w-3 text-muted-foreground" />
+                <Badge variant="secondary" className="text-[10px] bg-secondary text-foreground/80 font-medium">
                   Configuration
                 </Badge>
               </div>
@@ -444,7 +444,7 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
 
               {/* More fields indicator */}
               {fields.length > 5 && (
-                <p className="text-[10px] text-slate-500 text-center">
+                <p className="text-[10px] text-muted-foreground/60 text-center">
                   +{fields.length - 5} more options in side panel
                 </p>
               )}
@@ -454,7 +454,7 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
                 variant="ghost"
                 size="sm"
                 onClick={handleDelete}
-                className="w-full h-7 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                className="w-full h-7 text-xs text-destructive hover:text-destructive/80 hover:bg-destructive/10"
               >
                 <Trash2 className="h-3 w-3 mr-1" />
                 Delete Node
@@ -469,7 +469,7 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
         type="source"
         position={Position.Right}
         id="source"
-        className="!w-3 !h-3 !bg-slate-400 !border-2 !border-slate-600 hover:!bg-white transition-colors"
+        className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-border hover:!bg-foreground transition-colors"
       />
     </motion.div>
   );

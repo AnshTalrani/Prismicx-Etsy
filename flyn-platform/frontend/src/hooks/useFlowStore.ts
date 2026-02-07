@@ -21,12 +21,14 @@ import {
   EdgeChange,
 } from '@xyflow/react';
 import { NodeSchema } from '@/config/nodeSchemas';
+import { getNodeColor } from '@/config/nodeColors';
 
 // ============================================================================
 // TYPE DEFINITIONS
 // ============================================================================
 
 export interface NodeData {
+  [key: string]: unknown;
   label: string;
   nodeType: string;
   schema: NodeSchema;
@@ -262,13 +264,28 @@ export const useFlowStore = create<FlowState>()(
       },
 
       onConnect: (connection: Connection) => {
+        const state = get();
+        // Find the source node to get its type and color
+        const sourceNode = state.nodes.find((n) => n.id === connection.source);
+        const sourceNodeType = sourceNode?.data?.nodeType || '';
+        const edgeColor = getNodeColor(sourceNodeType);
+        
         set(
           (state) => ({
             edges: addEdge(
               {
                 ...connection,
                 id: `edge_${Date.now()}`,
-                animated: connection.sourceHandle === 'source', // Animate from trigger
+                type: 'colored', // Use our custom colored edge
+                animated: false, // We handle animation in the edge component
+                data: {
+                  sourceNodeType,
+                  animated: true,
+                },
+                style: {
+                  stroke: edgeColor,
+                  strokeWidth: 2,
+                },
               },
               state.edges
             ),

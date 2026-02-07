@@ -2,6 +2,7 @@ import { useState, ReactNode, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import AppSidebar from "@/components/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { SandboxBanner, OccasionBanner } from "@/components/Banners";
 import { UsageMeter } from "@/components/UsageMeter";
 import { usePlan } from "@/contexts/PlanContext";
@@ -125,6 +126,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                   </PopoverContent>
                 </Popover>
               )}
+              
+              {/* Theme Toggle */}
+              <ThemeToggle />
               
               {/* Notifications */}
               <NotificationBell />

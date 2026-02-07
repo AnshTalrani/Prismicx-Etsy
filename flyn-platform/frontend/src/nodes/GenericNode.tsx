@@ -43,7 +43,7 @@ const getExecutionStyles = (status: NodeExecutionStatus | undefined) => {
       };
     case 'pending':
       return {
-        borderClass: 'ring-1 ring-gray-400/50',
+        borderClass: 'ring-1 ring-muted-foreground/50',
         glowClass: '',
       };
     default:
@@ -166,7 +166,7 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
       onClick={handleClick}
       className={`
         relative px-4 py-3 rounded-xl shadow-lg min-w-[180px] max-w-[220px]
-        bg-gradient-to-r ${data.schema?.color || 'from-gray-500 to-gray-600'}
+        bg-gradient-to-r ${data.schema?.color || 'from-muted to-muted/80'}
         text-white cursor-pointer transition-all duration-200
         ${isSelected && !isRunning ? 'ring-2 ring-white ring-offset-2 ring-offset-transparent shadow-xl scale-105' : ''}
         ${!isSelected && !isRunning ? 'hover:shadow-xl hover:scale-102' : ''}

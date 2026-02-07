@@ -133,25 +133,25 @@ const SectionInput: React.FC<SectionInputProps> = ({
   };
 
   return (
-    <div className="border border-slate-700 rounded-lg overflow-hidden">
+    <div className="border border-border rounded-lg overflow-hidden">
       {/* Section Header */}
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between p-3 bg-slate-800/50 hover:bg-slate-800 transition-colors"
+        className="w-full flex items-center justify-between p-3 bg-secondary/50 hover:bg-secondary transition-colors"
         disabled={disabled}
       >
-        <Label className="text-sm font-medium text-slate-300 cursor-pointer">{label}</Label>
+        <Label className="text-sm font-medium text-muted-foreground cursor-pointer">{label}</Label>
         {isExpanded ? (
-          <ChevronDown className="h-4 w-4 text-slate-500" />
+          <ChevronDown className="h-4 w-4 text-muted-foreground/60" />
         ) : (
-          <ChevronRight className="h-4 w-4 text-slate-500" />
+          <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
         )}
       </button>
 
       {/* Section Content */}
       {isExpanded && (
-        <div className="p-3 space-y-4 bg-slate-900">
+        <div className="p-3 space-y-4 bg-card">
           {fields.map((field) => renderField(field))}
         </div>
       )}

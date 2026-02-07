@@ -6,7 +6,7 @@
  */
 
 import React, { memo, useCallback } from 'react';
-import { Handle, Position, NodeProps } from '@xyflow/react';
+import { Handle, Position } from '@xyflow/react';
 import { GitBranch } from 'lucide-react';
 import { useFlowStore } from '@/hooks/useFlowStore';
 import { NodeData } from '@/hooks/useFlowStore';
@@ -15,7 +15,13 @@ import { NodeData } from '@/hooks/useFlowStore';
 // COMPONENT
 // ============================================================================
 
-const DecisionNode: React.FC<NodeProps<NodeData>> = ({ id, data, selected }) => {
+interface DecisionNodeProps {
+  id: string;
+  data: NodeData;
+  selected?: boolean;
+}
+
+const DecisionNode: React.FC<DecisionNodeProps> = ({ id, data, selected }) => {
   const setSelectedNode = useFlowStore((state) => state.setSelectedNode);
   const selectedNodeId = useFlowStore((state) => state.selectedNodeId);
 

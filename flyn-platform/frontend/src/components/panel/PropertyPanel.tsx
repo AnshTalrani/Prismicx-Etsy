@@ -189,12 +189,12 @@ const PropertyPanel: React.FC = () => {
   // No node selected state
   if (!selectedNode) {
     return (
-      <div className="h-full bg-slate-900 flex flex-col">
-        <div className="p-4 border-b border-slate-800">
-          <h3 className="font-semibold text-sm text-slate-400">Properties</h3>
+      <div className="h-full bg-card flex flex-col">
+        <div className="p-4 border-b border-border">
+          <h3 className="font-semibold text-sm text-muted-foreground">Properties</h3>
         </div>
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="text-center text-slate-500">
+          <div className="text-center text-muted-foreground/60">
             <div className="text-4xl mb-3">👆</div>
             <p className="text-sm">Select a node to configure</p>
           </div>
@@ -207,9 +207,9 @@ const PropertyPanel: React.FC = () => {
   const IconComponent = schema?.iconComponent;
 
   return (
-    <div className="h-full bg-slate-900 flex flex-col">
+    <div className="h-full bg-card flex flex-col">
       {/* Panel Header */}
-      <div className="p-4 border-b border-slate-800">
+      <div className="p-4 border-b border-border">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             {IconComponent && (
@@ -218,14 +218,14 @@ const PropertyPanel: React.FC = () => {
               </div>
             )}
             <div>
-              <h3 className="font-semibold text-sm text-slate-100">{selectedNode.data.label}</h3>
-              <p className="text-xs text-slate-500">{schema?.description}</p>
+              <h3 className="font-semibold text-sm text-foreground">{selectedNode.data.label}</h3>
+              <p className="text-xs text-muted-foreground">{schema?.description}</p>
             </div>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-slate-400 hover:text-white hover:bg-slate-800"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-secondary"
             onClick={clearSelection}
           >
             <X className="h-4 w-4" />
@@ -241,7 +241,7 @@ const PropertyPanel: React.FC = () => {
       </ScrollArea>
 
       {/* Panel Footer - Delete Button */}
-      <div className="p-4 border-t border-slate-800">
+      <div className="p-4 border-t border-border">
         <Button
           variant="destructive"
           size="sm"

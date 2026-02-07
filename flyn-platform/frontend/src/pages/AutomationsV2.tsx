@@ -16,6 +16,7 @@ import {
   BackgroundVariant,
   Node,
 } from "@xyflow/react";
+import { useTheme } from "next-themes";
 import "@xyflow/react/dist/style.css";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ import {
 
 // Schema & Store
 import { NODE_SCHEMAS, getNodeSchemasByCategory, CATEGORY_LABELS, NodeSchema } from "@/config/nodeSchemas";
+import { NODE_TYPE_COLORS } from "@/config/nodeColors";
 import { useFlowStore, FlowNode } from "@/hooks/useFlowStore";
 import { useExecutionStore } from "@/hooks/useExecutionStore";
 
@@ -47,6 +49,9 @@ import AppSidebar from "@/components/AppSidebar";
 
 // Node Components
 import { nodeTypes } from "@/nodes";
+
+// Edge Components
+import { edgeTypes } from "@/edges";
 
 // Property Panel
 import PropertyPanel from "@/components/panel/PropertyPanel";
@@ -84,8 +89,8 @@ interface NodePaletteItemProps {
 const NodePaletteItem: React.FC<NodePaletteItemProps> = ({ schema }) => {
   const IconComponent = schema.iconComponent;
   const colors = PALETTE_COLORS[schema.type] || {
-    accent: 'border-l-slate-500',
-    icon: 'text-slate-400',
+    accent: 'border-l-muted-foreground',
+    icon: 'text-muted-foreground',
   };
 
   const onDragStart = (event: DragEvent<HTMLDivElement>) => {
@@ -101,31 +106,31 @@ const NodePaletteItem: React.FC<NodePaletteItemProps> = ({ schema }) => {
           onDragStart={onDragStart}
           className={`
             flex items-center gap-3 px-3 py-2 rounded-lg 
-            bg-slate-800/60 border-l-4 ${colors.accent}
+            bg-secondary/60 border-l-4 ${colors.accent}
             cursor-grab active:cursor-grabbing 
-            hover:bg-slate-700/80 transition-all duration-150
+            hover:bg-secondary transition-all duration-150
             hover:translate-x-0.5 group
           `}
         >
           <IconComponent className={`h-4 w-4 ${colors.icon} transition-transform group-hover:scale-110`} />
-          <span className="text-sm font-medium text-slate-200">{schema.label}</span>
+          <span className="text-sm font-medium text-foreground/80">{schema.label}</span>
         </div>
       </TooltipTrigger>
       <TooltipContent 
         side="right" 
         sideOffset={8}
-        className="max-w-[280px] bg-slate-900 border-slate-700 shadow-xl"
+        className="max-w-[280px] bg-popover border-border shadow-xl"
       >
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <IconComponent className={`h-4 w-4 ${colors.icon}`} />
-            <span className="font-semibold text-slate-100">{schema.label}</span>
+            <span className="font-semibold text-popover-foreground">{schema.label}</span>
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             {schema.description}
           </p>
-          <div className="pt-1 border-t border-slate-700/50">
-            <span className="text-[10px] text-slate-500 uppercase tracking-wider">
+          <div className="pt-1 border-t border-border/50">
+            <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">
               {CATEGORY_LABELS[schema.category]}
             </span>
           </div>
@@ -184,14 +189,14 @@ const NodePalette: React.FC = () => {
   const schemasByCategory = getNodeSchemasByCategory();
 
   return (
-    <div className="h-full flex flex-col bg-slate-900 border-r border-slate-800">
+    <div className="h-full flex flex-col bg-card border-r border-border">
       {/* Palette Header */}
-      <div className="p-4 border-b border-slate-800">
+      <div className="p-4 border-b border-border">
         <div className="flex items-center gap-2">
-          <Layers className="h-5 w-5 text-slate-400" />
-          <h3 className="text-sm font-semibold text-slate-200">Components</h3>
+          <Layers className="h-5 w-5 text-muted-foreground" />
+          <h3 className="text-sm font-semibold text-foreground/80">Components</h3>
         </div>
-        <p className="text-xs text-slate-500 mt-1">Drag to canvas</p>
+        <p className="text-xs text-muted-foreground/60 mt-1">Drag to canvas</p>
       </div>
 
       {/* Palette Items */}
@@ -199,7 +204,7 @@ const NodePalette: React.FC = () => {
         {Object.entries(schemasByCategory).map(([category, schemas]) => (
           schemas.length > 0 && (
             <div key={category}>
-              <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-2 px-1">
+              <p className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-wider mb-2 px-1">
                 {CATEGORY_LABELS[category]}
               </p>
               <div className="space-y-1.5">
@@ -223,6 +228,9 @@ const FlowCanvas: React.FC = () => {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
   const { toast } = useToast();
+
+  // Theme
+  const { resolvedTheme } = useTheme();
 
   // Navigation hover state
   const [showNav, setShowNav] = useState(false);
@@ -398,7 +406,7 @@ const FlowCanvas: React.FC = () => {
   }, [nodes, edges, isExecutionRunning, startSimulation, stopSimulation, resetExecution, toast]);
 
   return (
-    <div className="h-screen flex bg-slate-950 relative overflow-hidden">
+    <div className="h-screen flex bg-background relative overflow-hidden">
       {/* Hover Navigation Sidebar */}
       <HoverNav isVisible={showNav} onClose={() => setShowNav(false)} />
 
@@ -408,7 +416,7 @@ const FlowCanvas: React.FC = () => {
         onMouseEnter={() => setShowNav(true)}
       >
         {/* Visual indicator line */}
-        <div className="h-full w-0.5 bg-gradient-to-b from-violet-500/0 via-violet-500/30 to-violet-500/0 opacity-0 hover:opacity-100 transition-opacity" />
+        <div className="h-full w-0.5 bg-gradient-to-b from-primary/0 via-primary/30 to-primary/0 opacity-0 hover:opacity-100 transition-opacity" />
       </div>
 
       {/* Node Palette - Left Sidebar */}
@@ -428,36 +436,36 @@ const FlowCanvas: React.FC = () => {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.1 }}
-          className="h-14 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4"
+          className="h-14 bg-card border-b border-border flex items-center justify-between px-4"
         >
           {/* Left - Title */}
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-gradient-to-br from-violet-500/20 to-purple-500/20 border border-violet-500/30">
-              <Workflow className="h-5 w-5 text-violet-400" />
+            <div className="p-2 rounded-lg bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/30">
+              <Workflow className="h-5 w-5 text-primary" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-semibold text-white">Workflow Builder</h1>
+                <h1 className="text-lg font-semibold text-foreground">Workflow Builder</h1>
                 {isDirty && (
                   <Badge variant="secondary" className="text-[10px] bg-amber-500/20 text-amber-400 border-amber-500/30">
                     Unsaved
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-slate-500">Visual automation designer</p>
+              <p className="text-xs text-muted-foreground">Visual automation designer</p>
             </div>
           </div>
 
           {/* Center - Stats */}
           <div className="hidden md:flex items-center gap-6">
             <div className="text-center">
-              <p className="text-lg font-semibold text-white">{nodes.length}</p>
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Nodes</p>
+              <p className="text-lg font-semibold text-foreground">{nodes.length}</p>
+              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">Nodes</p>
             </div>
-            <div className="w-px h-8 bg-slate-700" />
+            <div className="w-px h-8 bg-border" />
             <div className="text-center">
-              <p className="text-lg font-semibold text-white">{edges.length}</p>
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Connections</p>
+              <p className="text-lg font-semibold text-foreground">{edges.length}</p>
+              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">Connections</p>
             </div>
           </div>
 
@@ -494,7 +502,7 @@ const FlowCanvas: React.FC = () => {
               size="sm"
               variant="ghost"
               onClick={handleSave}
-              className="h-9 px-3 gap-2 bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white"
+              className="h-9 px-3 gap-2 bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
             >
               <Save className="h-4 w-4" />
               <span className="hidden sm:inline">Save</span>
@@ -504,7 +512,7 @@ const FlowCanvas: React.FC = () => {
             <Button
               size="sm"
               onClick={handlePublish}
-              className="h-9 px-4 gap-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white border-0"
+              className="h-9 px-4 gap-2 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-white border-0"
             >
               <Rocket className="h-4 w-4" />
               <span className="hidden sm:inline">Publish</span>
@@ -532,42 +540,33 @@ const FlowCanvas: React.FC = () => {
             onPaneClick={onPaneClick}
             onNodeClick={onNodeClick}
             nodeTypes={nodeTypes as any}
+            edgeTypes={edgeTypes as any}
             fitView
             deleteKeyCode={["Backspace", "Delete"]}
             proOptions={{ hideAttribution: true }}
-            className="bg-slate-950"
+            colorMode={resolvedTheme === 'light' ? 'light' : 'dark'}
+            className="bg-background"
             defaultEdgeOptions={{
-              style: { stroke: '#475569', strokeWidth: 2 },
-              type: 'smoothstep',
+              style: { stroke: 'hsl(var(--border))', strokeWidth: 2 },
+              type: 'colored',
             }}
           >
             <Background 
               variant={BackgroundVariant.Dots}
-              color="#334155" 
+              color="hsl(var(--border))" 
               gap={24} 
               size={1.5}
-              className="bg-slate-950"
+              className="bg-background"
             />
             <Controls 
               className="react-flow-controls-dark"
             />
             <MiniMap
-              className="!bg-slate-900 !border-slate-700 !rounded-lg"
+              className="!bg-card !border-border !rounded-lg"
               maskColor="rgba(15, 23, 42, 0.8)"
               nodeColor={(node) => {
                 const nodeType = (node.data as { nodeType?: string })?.nodeType;
-                const colorMap: Record<string, string> = {
-                  trigger: "#10b981",
-                  action: "#8b5cf6",
-                  wait: "#3b82f6",
-                  decision: "#f59e0b",
-                  ai_decision: "#ec4899",
-                  ai_action: "#a855f7",
-                  approval: "#6366f1",
-                  query_records: "#06b6d4",
-                  iterator: "#f97316",
-                };
-                return colorMap[nodeType || ''] || "#64748b";
+                return NODE_TYPE_COLORS[nodeType || ''] || "#64748b";
               }}
             />
           </ReactFlow>
@@ -581,11 +580,11 @@ const FlowCanvas: React.FC = () => {
                 transition={{ delay: 0.5 }}
                 className="text-center"
               >
-                <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 border border-violet-500/30 flex items-center justify-center">
-                  <Sparkles className="h-8 w-8 text-violet-400" />
+                <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/30 flex items-center justify-center">
+                  <Sparkles className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="text-lg font-medium text-slate-300 mb-2">Start Building</h3>
-                <p className="text-sm text-slate-500 max-w-xs">
+                <h3 className="text-lg font-medium text-muted-foreground mb-2">Start Building</h3>
+                <p className="text-sm text-muted-foreground/60 max-w-xs">
                   Drag components from the left panel to create your automation workflow
                 </p>
               </motion.div>
@@ -603,7 +602,7 @@ const FlowCanvas: React.FC = () => {
               animate={{ width: 360, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-              className="h-full border-l border-slate-800 bg-slate-900 overflow-hidden"
+              className="h-full border-l border-border bg-card overflow-hidden"
             >
               <div className="w-[360px] h-full">
                 <PropertyPanel />
@@ -619,8 +618,8 @@ const FlowCanvas: React.FC = () => {
             absolute top-1/2 -translate-y-1/2 -left-6
             flex items-center justify-center
             w-6 h-16 rounded-l-lg
-            bg-slate-800 hover:bg-slate-700 border border-r-0 border-slate-700
-            text-slate-400 hover:text-white
+            bg-secondary hover:bg-secondary/80 border border-r-0 border-border
+            text-muted-foreground hover:text-foreground
             transition-colors duration-150
             shadow-lg z-10
           `}

@@ -26,8 +26,8 @@ export const UsageMeter = ({ metricKey, label, showValue = true, compact = false
   const getThresholdColor = () => {
     switch (threshold) {
       case "LIMIT": return "bg-destructive";
-      case "CRITICAL": return "bg-red-500";
-      case "WARNING": return "bg-amber-500";
+      case "CRITICAL": return "bg-destructive";
+      case "WARNING": return "bg-status-pending";
       default: return "bg-primary";
     }
   };
@@ -40,8 +40,8 @@ export const UsageMeter = ({ metricKey, label, showValue = true, compact = false
           <span className={cn(
             "font-medium",
             threshold === "LIMIT" && "text-destructive",
-            threshold === "CRITICAL" && "text-red-500",
-            threshold === "WARNING" && "text-amber-500"
+            threshold === "CRITICAL" && "text-destructive",
+            threshold === "WARNING" && "text-status-pending"
           )}>
             {percentage}%
           </span>
@@ -71,16 +71,16 @@ export const UsageMeter = ({ metricKey, label, showValue = true, compact = false
         className={cn(
           "h-2",
           threshold === "LIMIT" && "[&>div]:bg-destructive",
-          threshold === "CRITICAL" && "[&>div]:bg-red-500",
-          threshold === "WARNING" && "[&>div]:bg-amber-500"
+          threshold === "CRITICAL" && "[&>div]:bg-destructive",
+          threshold === "WARNING" && "[&>div]:bg-status-pending"
         )}
       />
       {threshold && (
         <p className={cn(
           "text-xs",
           threshold === "LIMIT" && "text-destructive",
-          threshold === "CRITICAL" && "text-red-500",
-          threshold === "WARNING" && "text-amber-500",
+          threshold === "CRITICAL" && "text-destructive",
+          threshold === "WARNING" && "text-status-pending",
           threshold === "INFO" && "text-muted-foreground"
         )}>
           {threshold === "LIMIT" && "Limit reached — actions paused"}

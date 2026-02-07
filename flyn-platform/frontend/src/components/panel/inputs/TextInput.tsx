@@ -29,9 +29,9 @@ const TextInput: React.FC<TextInputProps> = ({
 }) => {
   return (
     <div className="space-y-2">
-      <Label htmlFor={name} className="text-sm font-medium text-slate-300">
+      <Label htmlFor={name} className="text-sm font-medium text-muted-foreground">
         {label}
-        {required && <span className="text-red-400 ml-1">*</span>}
+        {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Input
         id={name}
@@ -40,7 +40,7 @@ const TextInput: React.FC<TextInputProps> = ({
         onChange={(e) => onChange(name, e.target.value)}
         placeholder={placeholder}
         disabled={disabled}
-        className="w-full bg-slate-800 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-violet-500 focus:ring-violet-500/20"
+        className="w-full bg-secondary border-border text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:ring-primary/20"
       />
     </div>
   );
