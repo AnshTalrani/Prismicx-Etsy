@@ -11,3 +11,6 @@ export { SplitExecutor } from './split.executor';
 export { JoinExecutor } from './join.executor';
 export { LoopExecutor } from './loop.executor';
 export { EndExecutor } from './end.executor';
+export { AIRouterExecutor } from './ai-router.executor';
+export { MongoDBExecutor } from './mongodb.executor';
+

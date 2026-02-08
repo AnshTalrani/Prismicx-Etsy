@@ -54,6 +54,9 @@ export enum NodeType {
     // Control nodes
     LOOP = 'loop',
     END = 'end',
+
+    // Data nodes
+    MONGODB = 'mongodb',
 }
 
 /**

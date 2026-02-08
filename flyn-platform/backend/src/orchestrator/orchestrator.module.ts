@@ -13,6 +13,7 @@ import { GraphTraversalService } from './graph-traversal';
 import { FirebaseAuthGuard, TenantGuard } from './guards';
 import { RetryPolicyService } from './retry';
 import { WorkflowLoggerService } from './logging';
+import { AIProviderService } from './ai-provider';
 import {
     ExecutorRegistryService,
     ActionExecutor,
@@ -24,6 +25,8 @@ import {
     JoinExecutor,
     LoopExecutor,
     EndExecutor,
+    AIRouterExecutor,
+    MongoDBExecutor,
 } from './node-executor';
 
 /**
@@ -52,6 +55,9 @@ import {
         GraphTraversalService,
         ExecutorRegistryService,
 
+        // AI Provider
+        AIProviderService,
+
         // Production services
         FirebaseAuthGuard,
         TenantGuard,
@@ -68,6 +74,8 @@ import {
         JoinExecutor,
         LoopExecutor,
         EndExecutor,
+        AIRouterExecutor,
+        MongoDBExecutor,
     ],
     exports: [
         OrchestratorService,
@@ -76,6 +84,8 @@ import {
         WorkflowValidationService,
         RetryPolicyService,
         WorkflowLoggerService,
+        AIProviderService,
     ],
 })
 export class OrchestratorModule { }
+

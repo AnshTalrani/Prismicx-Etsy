@@ -669,6 +669,154 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
       },
     ],
   },
+
+  // ---------------------------------------------------------------------------
+  // MONGODB QUERY NODE - Execute MongoDB queries in workflows
+  // ---------------------------------------------------------------------------
+  mongodb: {
+    type: 'mongodb',
+    label: 'MongoDB Query',
+    icon: 'Database',
+    iconComponent: Database,
+    color: 'from-green-500 to-emerald-600',
+    category: 'data',
+    description: 'Execute MongoDB queries and retrieve data for workflow processing.',
+    fields: [
+      {
+        name: 'database',
+        label: 'Database Name',
+        type: 'text',
+        required: true,
+        placeholder: 'e.g., my_database',
+      },
+      {
+        name: 'collection',
+        label: 'Collection',
+        type: 'text',
+        required: true,
+        placeholder: 'e.g., users, orders',
+      },
+      {
+        name: 'operation',
+        label: 'Operation',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'find', label: 'Find (Multiple Documents)' },
+          { value: 'findOne', label: 'Find One (Single Document)' },
+          { value: 'aggregate', label: 'Aggregate Pipeline' },
+          { value: 'count', label: 'Count Documents' },
+        ],
+        default: 'find',
+      },
+      {
+        name: 'use_ai_query',
+        label: 'Use AI-Generated Query',
+        type: 'toggle',
+        default: false,
+      },
+      {
+        name: 'ai_query_source',
+        label: 'AI Query Source',
+        type: 'text',
+        placeholder: '{{ai_router_node.mongoQuery}}',
+      },
+      {
+        name: 'query',
+        label: 'Query Filter (JSON)',
+        type: 'textarea',
+        placeholder: '{ "country": "India", "age": { "$gt": 20 } }',
+      },
+      {
+        name: 'projection',
+        label: 'Projection (JSON)',
+        type: 'textarea',
+        placeholder: '{ "email": 1, "name": 1, "_id": 0 }',
+      },
+      {
+        name: 'sort',
+        label: 'Sort (JSON)',
+        type: 'textarea',
+        placeholder: '{ "createdAt": -1 }',
+      },
+      {
+        name: 'limit',
+        label: 'Limit',
+        type: 'number',
+        min: 1,
+        max: 10000,
+        default: 100,
+        placeholder: 'Max documents to return',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // AI ROUTER NODE - Natural language to MongoDB query + routing
+  // ---------------------------------------------------------------------------
+  ai_router: {
+    type: 'ai_router',
+    label: 'AI Router',
+    icon: 'Bot',
+    iconComponent: Bot,
+    color: 'from-rose-500 to-pink-600',
+    category: 'ai',
+    description: 'Use AI to understand natural language and generate database queries or route workflows.',
+    fields: [
+      {
+        name: 'prompt',
+        label: 'Natural Language Query',
+        type: 'textarea',
+        required: true,
+        placeholder: 'e.g., "Find all users in India above age 20 and get their emails"',
+      },
+      {
+        name: 'task',
+        label: 'AI Task',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'generate_mongo_query', label: 'Generate MongoDB Query' },
+          { value: 'classify_intent', label: 'Classify Intent' },
+          { value: 'extract_data', label: 'Extract Data' },
+          { value: 'custom', label: 'Custom Prompt' },
+        ],
+        default: 'generate_mongo_query',
+      },
+      {
+        name: 'confidence_threshold',
+        label: 'Confidence Threshold',
+        type: 'slider',
+        min: 0,
+        max: 100,
+        step: 5,
+        default: 80,
+      },
+      {
+        name: 'fallback_action',
+        label: 'Low Confidence Action',
+        type: 'select',
+        options: [
+          { value: 'human_review', label: 'Route to Human Review' },
+          { value: 'default_path', label: 'Use Default Path' },
+          { value: 'error', label: 'Fail with Error' },
+        ],
+        default: 'human_review',
+      },
+      {
+        name: 'system_prompt',
+        label: 'System Prompt (Optional)',
+        type: 'textarea',
+        placeholder: 'Custom instructions for the AI model...',
+      },
+      {
+        name: 'context_collections',
+        label: 'Available Collections',
+        type: 'text',
+        placeholder: 'users, orders, products (comma-separated)',
+      },
+    ],
+  },
 };
 
 // ============================================================================

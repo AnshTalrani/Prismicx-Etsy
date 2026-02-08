@@ -23,6 +23,8 @@ import {
     JoinExecutor,
     LoopExecutor,
     EndExecutor,
+    AIRouterExecutor,
+    MongoDBExecutor,
 } from './node-executor/executors';
 
 /**
@@ -52,6 +54,8 @@ export class OrchestratorService implements OnModuleInit {
         private readonly joinExecutor: JoinExecutor,
         private readonly loopExecutor: LoopExecutor,
         private readonly endExecutor: EndExecutor,
+        private readonly aiRouterExecutor: AIRouterExecutor,
+        private readonly mongoDBExecutor: MongoDBExecutor,
     ) { }
 
     onModuleInit() {
@@ -70,6 +74,8 @@ export class OrchestratorService implements OnModuleInit {
         this.executorRegistry.register(this.joinExecutor);
         this.executorRegistry.register(this.loopExecutor);
         this.executorRegistry.register(this.endExecutor);
+        this.executorRegistry.register(this.aiRouterExecutor);
+        this.executorRegistry.register(this.mongoDBExecutor);
     }
 
     /**
