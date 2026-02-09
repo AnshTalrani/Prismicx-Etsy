@@ -12,7 +12,6 @@ import {
   Zap,
   TrendingUp,
   Clock,
-  UserPlus,
   Send,
   ArrowUpRight,
   Sparkles,

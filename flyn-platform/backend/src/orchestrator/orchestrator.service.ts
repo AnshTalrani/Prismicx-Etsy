@@ -1,0 +1,471 @@
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+    CompiledWorkflow,
+    WorkflowRun,
+    WorkflowRunStatus,
+    NodeResult,
+    NodeExecutionContext,
+    TokenStatus,
+    NodeRunStatus,
+    TriggerSource,
+    ExecutionToken,
+} from './types';
+import { WorkflowRuntimeService } from './workflow-runtime';
+import { GraphTraversalService } from './graph-traversal';
+import { ExecutorRegistryService, BaseExecutor } from './node-executor';
+import {
+    ActionExecutor,
+    ConditionExecutor,
+    WaitExecutor,
+    ApprovalExecutor,
+    TriggerExecutor,
+    SplitExecutor,
+    JoinExecutor,
+    LoopExecutor,
+    EndExecutor,
+    AIRouterExecutor,
+    MongoDBExecutor,
+} from './node-executor/executors';
+
+/**
+ * Main Orchestrator Service
+ * 
+ * THE BRAIN of the FLYN platform.
+ * Coordinates workflow execution by combining:
+ * - Workflow Runtime (lifecycle management)
+ * - Graph Traversal (token routing)
+ * - Node Executors (pluggable node logic)
+ */
+@Injectable()
+export class OrchestratorService implements OnModuleInit {
+    private readonly logger = new Logger(OrchestratorService.name);
+
+    constructor(
+        private readonly runtime: WorkflowRuntimeService,
+        private readonly traversal: GraphTraversalService,
+        private readonly executorRegistry: ExecutorRegistryService,
+        // Inject executors for registration
+        private readonly actionExecutor: ActionExecutor,
+        private readonly conditionExecutor: ConditionExecutor,
+        private readonly waitExecutor: WaitExecutor,
+        private readonly approvalExecutor: ApprovalExecutor,
+        private readonly triggerExecutor: TriggerExecutor,
+        private readonly splitExecutor: SplitExecutor,
+        private readonly joinExecutor: JoinExecutor,
+        private readonly loopExecutor: LoopExecutor,
+        private readonly endExecutor: EndExecutor,
+        private readonly aiRouterExecutor: AIRouterExecutor,
+        private readonly mongoDBExecutor: MongoDBExecutor,
+    ) { }
+
+    onModuleInit() {
+        // Register all executors
+        this.registerExecutors();
+        this.logger.log('Orchestrator initialized');
+    }
+
+    private registerExecutors() {
+        this.executorRegistry.register(this.actionExecutor);
+        this.executorRegistry.register(this.conditionExecutor);
+        this.executorRegistry.register(this.waitExecutor);
+        this.executorRegistry.register(this.approvalExecutor);
+        this.executorRegistry.register(this.triggerExecutor);
+        this.executorRegistry.register(this.splitExecutor);
+        this.executorRegistry.register(this.joinExecutor);
+        this.executorRegistry.register(this.loopExecutor);
+        this.executorRegistry.register(this.endExecutor);
+        this.executorRegistry.register(this.aiRouterExecutor);
+        this.executorRegistry.register(this.mongoDBExecutor);
+    }
+
+    /**
+     * Start executing a compiled workflow
+     */
+    async executeWorkflow(
+        workflow: CompiledWorkflow,
+        triggerSource: TriggerSource,
+        triggerData: Record<string, unknown>,
+    ): Promise<WorkflowRun> {
+        this.logger.log(`Starting workflow execution: ${workflow.id}`);
+
+        // Create the workflow run
+        const workflowRun = await this.runtime.startWorkflow(
+            workflow,
+            triggerSource,
+            triggerData,
+        );
+
+        // Update status to running
+        await this.runtime.updateStatus(workflowRun.id, WorkflowRunStatus.RUNNING);
+
+        // Start execution from the initial token
+        const tokens = await this.runtime.getActiveTokens(workflowRun.id);
+
+        for (const token of tokens) {
+            await this.executeFromToken(workflow, workflowRun, token);
+        }
+
+        return this.runtime.getWorkflowRun(workflowRun.id) as Promise<WorkflowRun>;
+    }
+
+    /**
+     * Execute workflow from a specific token
+     */
+    private async executeFromToken(
+        workflow: CompiledWorkflow,
+        workflowRun: WorkflowRun,
+        token: ExecutionToken,
+    ): Promise<void> {
+        let currentToken = token;
+
+        while (currentToken.status === TokenStatus.ACTIVE) {
+            const nodeId = currentToken.currentNodeId;
+            this.logger.debug(`Token ${currentToken.id.substring(0, 8)} executing node: ${nodeId} (visited: ${currentToken.visitedNodes.join(', ')})`);
+            const node = this.traversal.getNode(workflow, nodeId);
+
+            if (!node) {
+                this.logger.error(`Node not found: ${nodeId}`);
+                await this.handleExecutionFailure(workflowRun.id, nodeId, {
+                    code: 'NODE_NOT_FOUND',
+                    message: `Node ${nodeId} not found in workflow`,
+                });
+                return;
+            }
+
+            // Execute the node
+            const result = await this.executeNode(workflow, workflowRun, currentToken, node);
+
+            // Handle the result
+            if (result.status === 'COMPLETED') {
+                // Record the output
+                await this.runtime.updateContext(workflowRun.id, {
+                    nodeOutputs: { [nodeId]: result.output },
+                });
+
+                // Get next nodes (use enriched outputs so edge conditions can resolve type aliases)
+                const outputsWithCurrent = { ...workflowRun.context.nodeOutputs, [nodeId]: result.output };
+                const enrichedForTraversal = this.buildEnrichedOutputs(workflow, outputsWithCurrent);
+                const nextNodeIds = this.traversal.getNextNodes(
+                    workflow,
+                    nodeId,
+                    result,
+                    enrichedForTraversal,
+                );
+
+                this.logger.debug(`Node ${nodeId} → next: [${nextNodeIds.join(', ')}] (result.nextNodeIds: ${result.nextNodeIds?.join(', ') || 'none'})`);
+
+                // Mark token visited
+                currentToken.visitedNodes.push(nodeId);
+
+                if (nextNodeIds.length === 0) {
+                    // End of workflow path
+                    await this.runtime.updateToken(workflowRun.id, currentToken.id, {
+                        status: TokenStatus.COMPLETED,
+                    });
+                    await this.checkWorkflowCompletion(workflowRun.id);
+                    return;
+                }
+
+                if (nextNodeIds.length === 1) {
+                    // Simple forward - update token
+                    currentToken.currentNodeId = nextNodeIds[0];
+                    currentToken.data = result.output;
+                    await this.runtime.updateToken(workflowRun.id, currentToken.id, currentToken);
+                } else {
+                    // Parallel execution - create new tokens
+                    await this.handleParallelExecution(
+                        workflow,
+                        workflowRun,
+                        currentToken,
+                        nextNodeIds,
+                        result.output,
+                    );
+                    return;
+                }
+            } else if (result.status === 'WAIT') {
+                // Pause execution
+                await this.runtime.updateToken(workflowRun.id, currentToken.id, {
+                    status: TokenStatus.WAITING,
+                });
+                await this.runtime.updateStatus(workflowRun.id, WorkflowRunStatus.WAITING);
+
+                // Store resume condition (would trigger event bus registration in production)
+                this.logger.log(`Workflow paused at node ${nodeId}`, {
+                    resumeCondition: result.resumeCondition,
+                });
+                return;
+            } else if (result.status === 'FAILED') {
+                // Handle failure
+                if (result.error.retryable) {
+                    // TODO: Implement retry logic
+                    this.logger.warn(`Retryable error at node ${nodeId}: ${result.error.message}`);
+                }
+
+                await this.handleExecutionFailure(workflowRun.id, nodeId, result.error);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Execute a single node
+     */
+    private async executeNode(
+        workflow: CompiledWorkflow,
+        workflowRun: WorkflowRun,
+        token: ExecutionToken,
+        node: { id: string; type: string; name: string; config: Record<string, unknown> },
+    ): Promise<NodeResult> {
+        this.logger.debug(`Executing node: ${node.id} (${node.type})`);
+
+        // Record node run start
+        const nodeRun = await this.runtime.recordNodeRun({
+            workflowRunId: workflowRun.id,
+            nodeId: node.id,
+            tokenId: token.id,
+            status: NodeRunStatus.RUNNING,
+            input: token.data,
+            startedAt: new Date(),
+            attemptNumber: 1,
+            maxAttempts: 3,
+        });
+
+        try {
+            // Get executor
+            const executor = this.executorRegistry.get(node.type);
+
+            // Build enriched previousOutputs with type-based aliases
+            // This allows expressions like "trigger.data.lead_score" to resolve
+            // by mapping node types (trigger, action, etc.) to their outputs
+            const enrichedOutputs = this.buildEnrichedOutputs(
+                workflow,
+                workflowRun.context.nodeOutputs,
+            );
+
+            // Build execution context
+            const context: NodeExecutionContext = {
+                workflowRunId: workflowRun.id,
+                workflowId: workflow.id,
+                tenantId: workflowRun.tenantId,
+                token,
+                nodeConfig: node.config,
+                previousOutputs: enrichedOutputs,
+                variables: workflowRun.context.variables,
+                services: {
+                    emit: async (event, data) => {
+                        this.logger.debug(`Event emitted: ${event}`, data);
+                        // In production, this would publish to event bus
+                    },
+                    log: (level, message, data) => {
+                        this.logger.log(`[${node.id}] ${message}`, data);
+                    },
+                    getSecret: async (key) => {
+                        // In production, this would fetch from secret manager
+                        return undefined;
+                    },
+                },
+            };
+
+            // Execute
+            const result = await executor.execute(node as any, context);
+
+            // Update node run record
+            const now = new Date();
+            await this.runtime.updateNodeRun(workflowRun.id, nodeRun.id, {
+                status: result.status === 'COMPLETED' ? NodeRunStatus.COMPLETED :
+                    result.status === 'WAIT' ? NodeRunStatus.WAITING :
+                        NodeRunStatus.FAILED,
+                output: result.status === 'COMPLETED' ? result.output :
+                    result.status === 'WAIT' ? result.partialOutput : undefined,
+                completedAt: now,
+                durationMs: now.getTime() - nodeRun.startedAt.getTime(),
+                resumeCondition: result.status === 'WAIT' ? result.resumeCondition : undefined,
+                error: result.status === 'FAILED' ? {
+                    code: result.error.code,
+                    message: result.error.message,
+                } : undefined,
+            });
+
+            return result;
+        } catch (error) {
+            const err = error as Error;
+            this.logger.error(`Node execution error: ${err.message}`, err.stack);
+
+            await this.runtime.updateNodeRun(workflowRun.id, nodeRun.id, {
+                status: NodeRunStatus.FAILED,
+                error: {
+                    code: 'EXECUTION_ERROR',
+                    message: err.message,
+                    stack: err.stack,
+                },
+                completedAt: new Date(),
+            });
+
+            return {
+                status: 'FAILED',
+                error: {
+                    code: 'EXECUTION_ERROR',
+                    message: err.message,
+                    retryable: true,
+                },
+            };
+        }
+    }
+
+    /**
+     * Build enriched outputs that include type-based aliases
+     * Maps node types (trigger, action, etc.) to their outputs
+     * so expressions like "trigger.data.lead_score" resolve correctly.
+     * 
+     * Creates aliases like:
+     *   - "trigger" → output of the trigger node
+     *   - "trigger_0" → output of the first trigger node (if multiple)
+     *   - keeps original nodeId keys intact
+     */
+    private buildEnrichedOutputs(
+        workflow: CompiledWorkflow,
+        nodeOutputs: Record<string, unknown>,
+    ): Record<string, unknown> {
+        const enriched: Record<string, unknown> = { ...nodeOutputs };
+
+        // Track type counts for disambiguation (trigger_0, action_0, action_1, etc.)
+        const typeCounts: Record<string, number> = {};
+
+        for (const node of workflow.compiled_nodes) {
+            const output = nodeOutputs[node.id];
+            if (output === undefined) continue;
+
+            const nodeType = node.type;
+            const count = typeCounts[nodeType] || 0;
+            typeCounts[nodeType] = count + 1;
+
+            // Always add indexed alias: trigger_0, action_0, action_1, etc.
+            enriched[`${nodeType}_${count}`] = output;
+
+            // For the FIRST node of each type, also add the plain type alias
+            // e.g., "trigger" → first trigger node's output
+            if (count === 0) {
+                enriched[nodeType] = output;
+            }
+
+            // Also add by node name (sanitized) for human-readable references
+            if (node.name) {
+                const safeName = node.name.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+                if (!enriched[safeName]) {
+                    enriched[safeName] = output;
+                }
+            }
+        }
+
+        return enriched;
+    }
+
+    /**
+     * Handle parallel execution paths
+     */
+    private async handleParallelExecution(
+        workflow: CompiledWorkflow,
+        workflowRun: WorkflowRun,
+        parentToken: ExecutionToken,
+        nextNodeIds: string[],
+        data: Record<string, unknown>,
+    ): Promise<void> {
+        this.logger.debug(`Creating ${nextNodeIds.length} parallel tokens`);
+
+        // Complete the parent token
+        await this.runtime.updateToken(workflowRun.id, parentToken.id, {
+            status: TokenStatus.MERGED,
+        });
+
+        // Create child tokens for each path
+        for (const nodeId of nextNodeIds) {
+            const newToken = await this.runtime.createToken(
+                workflowRun.id,
+                nodeId,
+                parentToken.id,
+                data,
+            );
+
+            // Execute each parallel path
+            await this.executeFromToken(workflow, workflowRun, newToken);
+        }
+    }
+
+    /**
+     * Check if the workflow has completed
+     */
+    private async checkWorkflowCompletion(runId: string): Promise<void> {
+        const activeTokens = await this.runtime.getActiveTokens(runId);
+
+        if (activeTokens.length === 0) {
+            await this.runtime.updateStatus(runId, WorkflowRunStatus.COMPLETED);
+            this.logger.log(`Workflow completed: ${runId}`);
+        }
+    }
+
+    /**
+     * Handle execution failure
+     */
+    private async handleExecutionFailure(
+        runId: string,
+        nodeId: string,
+        error: { code: string; message: string },
+    ): Promise<void> {
+        this.logger.error(`Workflow failed at node ${nodeId}: ${error.message}`);
+
+        const workflowRun = await this.runtime.getWorkflowRun(runId);
+        if (workflowRun) {
+            workflowRun.error = {
+                nodeId,
+                message: error.message,
+                code: error.code,
+                timestamp: new Date(),
+            };
+        }
+
+        await this.runtime.updateStatus(runId, WorkflowRunStatus.FAILED);
+    }
+
+    /**
+     * Resume a waiting workflow
+     */
+    async resumeWorkflow(
+        runId: string,
+        resumeData: Record<string, unknown>,
+    ): Promise<WorkflowRun | undefined> {
+        const workflowRun = await this.runtime.getWorkflowRun(runId);
+        if (!workflowRun || workflowRun.status !== WorkflowRunStatus.WAITING) {
+            this.logger.warn(`Cannot resume workflow ${runId}: not in WAITING state`);
+            return undefined;
+        }
+
+        this.logger.log(`Resuming workflow: ${runId}`);
+
+        // Update context with resume data
+        await this.runtime.updateContext(runId, { resumeData });
+        await this.runtime.updateStatus(runId, WorkflowRunStatus.RUNNING);
+
+        // Get waiting tokens and resume execution
+        const tokens = await this.runtime.getActiveTokens(runId);
+        const waitingTokens = tokens.filter(t => t.status === TokenStatus.WAITING);
+
+        // TODO: Load workflow definition and continue execution
+        // This requires storing the workflow definition or fetching it
+
+        return this.runtime.getWorkflowRun(runId);
+    }
+
+    /**
+     * Get workflow run status
+     */
+    async getWorkflowRun(runId: string): Promise<WorkflowRun | undefined> {
+        return this.runtime.getWorkflowRun(runId);
+    }
+
+    /**
+     * Get execution history
+     */
+    async getExecutionHistory(runId: string) {
+        return this.runtime.getExecutionHistory(runId);
+    }
+}

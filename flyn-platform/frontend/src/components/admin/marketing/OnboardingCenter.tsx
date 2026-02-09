@@ -9,10 +9,8 @@ import {
   Rocket,
   CheckCircle,
   Circle,
-  Send,
   MessageSquare,
   Mail,
-  ArrowRight,
 } from "lucide-react";
 
 export function OnboardingCenter() {
@@ -140,7 +138,7 @@ export function OnboardingCenter() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Send className="w-5 h-5 text-primary" />
+            <Rocket className="w-5 h-5 text-primary" />
             Activation Nudges
           </CardTitle>
           <CardDescription>Send targeted messages to help users complete onboarding</CardDescription>

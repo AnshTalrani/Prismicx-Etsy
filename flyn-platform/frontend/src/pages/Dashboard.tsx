@@ -152,10 +152,10 @@ const Dashboard = () => {
             const Icon = stat.icon;
             const isPositive = stat.trend.startsWith("+") || stat.trend.startsWith("-");
             const trendColor = stat.trend.startsWith("+") 
-              ? "text-emerald-600" 
+              ? "text-status-active" 
               : stat.trend.startsWith("-") && stat.label === "Response Time"
-              ? "text-emerald-600"
-              : "text-red-500";
+              ? "text-status-active"
+              : "text-destructive";
 
             return (
               <motion.div

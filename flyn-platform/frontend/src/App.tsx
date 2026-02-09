@@ -8,6 +8,8 @@ import { BrandingProvider } from "@/contexts/BrandingContext";
 import { PlanProvider } from "@/contexts/PlanContext";
 import { UsageProvider } from "@/contexts/UsageContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 
 // Pages
 import Index from "./pages/Index";
@@ -27,6 +29,7 @@ import WhiteLabel from "./pages/WhiteLabel";
 import ChannelSettings from "./pages/ChannelSettings";
 import LandingAdmin from "./pages/admin/LandingAdmin";
 import AdminLogin from "./pages/admin/AdminLogin";
+import ExecutionViewer from "./pages/ExecutionViewer";
 import NotFound from "./pages/NotFound";
 
 // Product Pages (Public Landing)
@@ -64,6 +67,8 @@ const OwnerRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 const AppRoutes = () => {
+  useSmoothScroll();
+
   return (
     <Routes>
       <Route path="/" element={<Index />} />
@@ -95,6 +100,7 @@ const AppRoutes = () => {
       <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
       <Route path="/settings/channels" element={<ProtectedRoute><ChannelSettings /></ProtectedRoute>} />
+      <Route path="/execution-viewer" element={<ExecutionViewer />} />
       
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -102,25 +108,32 @@ const AppRoutes = () => {
 };
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <PlanProvider>
-        <UsageProvider>
-          <NotificationProvider>
-            <BrandingProvider>
-              <TooltipProvider delayDuration={300}>
-                <Toaster />
-                <Sonner />
-                <BrowserRouter>
-                  <AppRoutes />
-                </BrowserRouter>
-              </TooltipProvider>
-            </BrandingProvider>
-          </NotificationProvider>
-        </UsageProvider>
-      </PlanProvider>
-    </AuthProvider>
-  </QueryClientProvider>
+  <ThemeProvider defaultTheme="dark" attribute="class">
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <PlanProvider>
+          <UsageProvider>
+            <NotificationProvider>
+              <BrandingProvider>
+                <TooltipProvider delayDuration={300}>
+                  <Toaster />
+                  <Sonner />
+                  <BrowserRouter
+                    future={{
+                      v7_startTransition: true,
+                      v7_relativeSplatPath: true,
+                    }}
+                  >
+                    <AppRoutes />
+                  </BrowserRouter>
+                </TooltipProvider>
+              </BrandingProvider>
+            </NotificationProvider>
+          </UsageProvider>
+        </PlanProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  </ThemeProvider>
 );
 
 export default App;

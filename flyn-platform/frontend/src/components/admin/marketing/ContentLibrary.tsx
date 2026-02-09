@@ -18,7 +18,6 @@ import {
   Plus,
   Download,
   Link,
-  Copy,
   Search,
   ExternalLink,
 } from "lucide-react";
