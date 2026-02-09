@@ -82,9 +82,12 @@ export class ActionExecutor extends BaseExecutor {
             case 'slack':
                 return this.executeSlack(config, context);
 
-            case 'log':
-                context.services.log('info', config.message as string || 'Log action executed');
-                return { logged: true, message: config.message };
+            case 'log': {
+                const rawMessage = config.message as string || 'Log action executed';
+                const resolvedMessage = this.interpolateString(rawMessage, context.previousOutputs);
+                context.services.log('info', resolvedMessage);
+                return { logged: true, message: resolvedMessage };
+            }
 
             case 'transform':
                 return this.executeTransform(config, context);
@@ -299,7 +302,11 @@ export class ActionExecutor extends BaseExecutor {
     private interpolateString(template: string, data: Record<string, unknown>): string {
         return template.replace(/\{\{([^}]+)\}\}/g, (_, path) => {
             const value = this.getNestedValue(data, path.trim());
-            return value !== undefined ? String(value) : `{{${path}}}`;
+            if (value === undefined) return `{{${path}}}`;
+            if (typeof value === 'object' && value !== null) {
+                return JSON.stringify(value);
+            }
+            return String(value);
         });
     }
 
@@ -324,15 +331,34 @@ export class ActionExecutor extends BaseExecutor {
     }
 
     /**
-     * Get a nested value from an object using dot notation
+     * Get a nested value from an object using dot notation and bracket syntax.
+     * Supports paths like: "result[0].city", "data.items[2].name", "trigger.payload"
      */
     private getNestedValue(obj: Record<string, unknown>, path: string): unknown {
-        return path.split('.').reduce((current, key) => {
-            if (current && typeof current === 'object' && key in current) {
-                return (current as Record<string, unknown>)[key];
+        // Parse the path into segments, handling both dot and bracket notation
+        // e.g. "result[0].city" → ['result', '0', 'city']
+        const segments = path
+            .replace(/\[(\d+)\]/g, '.$1') // result[0] → result.0
+            .split('.')
+            .filter(Boolean);
+
+        let current: unknown = obj;
+
+        for (const segment of segments) {
+            if (current === null || current === undefined) return undefined;
+
+            if (Array.isArray(current)) {
+                const index = Number(segment);
+                if (Number.isNaN(index)) return undefined;
+                current = current[index];
+            } else if (typeof current === 'object') {
+                current = (current as Record<string, unknown>)[segment];
+            } else {
+                return undefined;
             }
-            return undefined;
-        }, obj as unknown);
+        }
+
+        return current;
     }
 
     /**

@@ -64,6 +64,19 @@ export class AIRouterExecutor extends BaseExecutor {
     ): Promise<NodeResult> {
         const config = node.config as unknown as AIRouterConfig;
 
+        // ── Mock mode: return pre-computed result for demos / tests ──
+        const mockResult = (node.config as any)._mockResult;
+        if (mockResult) {
+            context.services.log('info', `AI Router returning mock result`, {
+                nodeId: node.id,
+                mock: true,
+            });
+            return this.completed({
+                ...mockResult,
+                executedAt: new Date().toISOString(),
+            });
+        }
+
         // Validate configuration
         if (!config.prompt) {
             return this.failed(

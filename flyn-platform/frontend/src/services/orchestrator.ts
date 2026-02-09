@@ -185,7 +185,7 @@ class OrchestratorApiClient {
                 id: node.id,
                 type: this.mapNodeType(node.type),
                 name: node.type.charAt(0).toUpperCase() + node.type.slice(1),
-                config: this.transformNodeConfig(node.type, node.config),
+                config: this.transformNodeConfig(node.type, node.config, node.id, frontendWorkflow.edges),
                 position: node.position,
             })),
             compiled_edges: frontendWorkflow.edges.map(edge => ({
@@ -214,8 +214,9 @@ class OrchestratorApiClient {
      */
     private mapNodeType(frontendType: string): string {
         const typeMap: Record<string, string> = {
-            'ai_decision': 'condition', // Map AI decision to condition for now
+            'ai_decision': 'condition',
             'decision': 'condition',
+            'iterator': 'loop',
         };
         return typeMap[frontendType] || frontendType;
     }
@@ -223,7 +224,12 @@ class OrchestratorApiClient {
     /**
      * Transform node config from frontend snake_case to backend camelCase
      */
-    private transformNodeConfig(nodeType: string, config: Record<string, unknown>): Record<string, unknown> {
+    private transformNodeConfig(
+        nodeType: string,
+        config: Record<string, unknown>,
+        nodeId?: string,
+        edges?: Array<{ source: string; target: string; sourceHandle: string | null }>
+    ): Record<string, unknown> {
         switch (nodeType) {
             case 'trigger':
                 return {
@@ -241,11 +247,40 @@ class OrchestratorApiClient {
 
                 // For HTTP requests, map 'target' to 'url' and 'payload' to 'body'
                 if (actionType === 'http_request') {
+                    let body: unknown = undefined;
+                    if (config.payload) {
+                        try {
+                            body = JSON.parse(config.payload as string);
+                        } catch {
+                            body = { message: config.payload };
+                        }
+                    }
+
+                    let headers: Record<string, string> = {};
+                    if (config.headers) {
+                        try {
+                            headers = JSON.parse(config.headers as string);
+                        } catch {
+                            console.warn('Invalid headers JSON, ignoring');
+                        }
+                    }
+
+                    let queryParams: Record<string, string> = {};
+                    if (config.query_params) {
+                        try {
+                            queryParams = JSON.parse(config.query_params as string);
+                        } catch {
+                            console.warn('Invalid query params JSON, ignoring');
+                        }
+                    }
+
                     return {
                         actionType,
-                        url: config.target, // Backend expects 'url', frontend uses 'target'
-                        method: 'POST', // Default to POST for HTTP requests
-                        body: config.payload ? JSON.parse(config.payload as string) : undefined, // Backend expects 'body' as object
+                        url: config.target,
+                        method: config.method || 'GET',
+                        body,
+                        headers,
+                        queryParams,
                         subject: config.subject,
                         retryPolicy: config.retry_policy,
                     };
@@ -253,34 +288,75 @@ class OrchestratorApiClient {
 
                 return {
                     actionType,
-                    target: config.target,
+                    to: config.target,        // Backend expects 'to', frontend uses 'target'
                     subject: config.subject,
-                    payload: config.payload,
+                    body: config.payload,      // Backend expects 'body', frontend uses 'payload'
+                    message: config.payload,   // Slack uses 'message'
+                    channel: config.target,    // Slack uses 'channel'
                     retryPolicy: config.retry_policy,
                 };
 
-            case 'wait':
+            case 'wait': {
+                // Map frontend 'signal' to backend 'event'
+                let waitType = (config.wait_type as string) || 'duration';
+                if (waitType === 'signal') {
+                    waitType = 'event';
+                }
+
                 return {
-                    waitType: config.wait_type || 'duration',
+                    waitType,
                     duration: config.duration_value || 5,
                     unit: config.duration_unit || 'seconds',
-                    signalName: config.signal_name,
-                    timeout: config.timeout_enabled ? (config.timeout_hours as number) * 60 * 60 * 1000 : undefined,
+                    eventType: config.signal_name,
+                    datetime: config.datetime,
+                    conversationId: config.conversation_id,
+                    callId: config.call_id,
+                    timeout: config.timeout_enabled ? ((config.timeout_hours as number) || 24) * 60 * 60 * 1000 : undefined,
+                    onTimeout: config.timeout_enabled ? 'fail' : undefined,
                 };
+            }
 
             case 'decision':
-            case 'ai_decision':
+            case 'ai_decision': {
+                // Map frontend operator names to backend symbols
+                const operatorMap: Record<string, string> = {
+                    'equals': '==',
+                    'not_equals': '!=',
+                    'greater_than': '>',
+                    'less_than': '<',
+                    'greater_or_equal': '>=',
+                    'less_or_equal': '<=',
+                    'contains': 'contains',
+                    'starts_with': 'startsWith',
+                };
+                const backendOperator = operatorMap[config.operator as string] || config.operator || '==';
+
+                // Resolve targetNodeId from edges:
+                // The 'true' sourceHandle edge target = where the condition routes on match
+                // The 'false' sourceHandle edge target = defaultPath (fallback)
+                let trueTargetNodeId: string | undefined;
+                let falseTargetNodeId: string | null = null;
+
+                if (nodeId && edges) {
+                    const nodeEdges = edges.filter(e => e.source === nodeId);
+                    const trueEdge = nodeEdges.find(e => e.sourceHandle === 'true');
+                    const falseEdge = nodeEdges.find(e => e.sourceHandle === 'false');
+                    trueTargetNodeId = trueEdge?.target;
+                    falseTargetNodeId = falseEdge?.target || null;
+                }
+
                 return {
                     conditionType: config.condition_type || 'expression',
                     conditions: [
                         {
                             type: config.condition_type === 'field_exists' ? 'field_exists' : 'field_comparison',
                             field: config.field_name,
-                            operator: config.operator || '==',
+                            operator: backendOperator,
                             value: config.compare_value,
+                            targetNodeId: trueTargetNodeId,
                         },
                     ],
-                    defaultPath: null,
+                    defaultPath: falseTargetNodeId,
                     // AI-specific fields
                     aiTask: config.ai_task,
                     prompt: config.prompt,
@@ -288,17 +364,175 @@ class OrchestratorApiClient {
                     fallbackAction: config.fallback_action,
                     model: config.model,
                 };
+            }
 
-            case 'approval':
+            case 'approval': {
+                // Backend reads config.assignedTo as a flat string[]
+                let assignedTo: string[] = [];
+
+                if (config.approvers) {
+                    assignedTo = typeof config.approvers === 'string'
+                        ? (config.approvers as string).split(',').map((s: string) => s.trim())
+                        : (config.approvers as string[]);
+                }
+
+                // Add roles to assignedTo as well (backend treats them all the same)
+                if (config.approver_roles) {
+                    const roles = typeof config.approver_roles === 'string'
+                        ? (config.approver_roles as string).split(',').map((s: string) => s.trim())
+                        : (config.approver_roles as string[]);
+                    assignedTo = [...assignedTo, ...roles];
+                }
+
+                // Map approval_type to requiredApprovals number
+                let requiredApprovals = 1;
+                if (config.approval_type === 'all') {
+                    requiredApprovals = assignedTo.length || 1;
+                } else if (config.approval_type === 'majority') {
+                    requiredApprovals = Math.ceil((assignedTo.length || 1) / 2);
+                } else if (config.approval_type === 'any') {
+                    requiredApprovals = 1;
+                }
+
+                // Parse timeout from hours to milliseconds
+                const timeoutConfig = config.timeout_config as Record<string, unknown> | undefined;
+                let timeout: number | undefined;
+                let timeoutAction: string | undefined;
+                if (timeoutConfig?.timeout_enabled) {
+                    timeout = ((timeoutConfig.timeout_hours as number) || 24) * 60 * 60 * 1000;
+                    timeoutAction = (timeoutConfig.timeout_action as string) || 'escalate';
+                }
+
                 return {
-                    approvalType: config.approval_type || 'single',
-                    approvers: typeof config.approvers === 'string'
-                        ? config.approvers.split(',').map((s: string) => s.trim())
-                        : config.approvers || [],
                     title: config.title,
-                    message: config.message,
-                    timeout: config.timeout_config,
+                    description: config.message,
+                    assignedTo,
+                    requiredApprovals,
+                    timeout,
+                    timeoutAction,
                 };
+            }
+
+            case 'ai_router': {
+                // Parse JSON fields
+                let outputSchema;
+                if (config.output_schema) {
+                    try {
+                        outputSchema = JSON.parse(config.output_schema as string);
+                    } catch {
+                        console.warn('Invalid output_schema JSON');
+                    }
+                }
+
+                let nextNodeMapping;
+                if (config.routing_map) {
+                    try {
+                        nextNodeMapping = JSON.parse(config.routing_map as string);
+                    } catch {
+                        console.warn('Invalid routing_map JSON');
+                    }
+                }
+
+                return {
+                    task: config.task || config.ai_task || 'custom',
+                    prompt: config.prompt,
+                    confidenceThreshold: (config.confidence_threshold as number) / 100,
+                    outputSchema,
+                    fallbackAction: config.fallback_action || 'ask_human',
+                    nextNodeMapping,
+                    systemPrompt: config.system_prompt,
+                    contextCollections: config.context_collections,
+                };
+            }
+
+            case 'mongodb': {
+                // Parse JSON string fields into objects
+                let query, projection, sort;
+
+                if (config.query) {
+                    try {
+                        query = JSON.parse(config.query as string);
+                    } catch {
+                        console.warn('Invalid MongoDB query JSON');
+                    }
+                }
+
+                if (config.projection) {
+                    try {
+                        projection = JSON.parse(config.projection as string);
+                    } catch {
+                        console.warn('Invalid projection JSON');
+                    }
+                }
+
+                if (config.sort) {
+                    try {
+                        sort = JSON.parse(config.sort as string);
+                    } catch {
+                        console.warn('Invalid sort JSON');
+                    }
+                }
+
+                return {
+                    connectionString: config.connection_string,
+                    database: config.database,
+                    operation: config.operation || 'find',
+                    collection: config.collection,
+                    query,
+                    projection,
+                    sort,
+                    limit: config.limit,
+                    skip: config.skip,
+                    aiRouterInput: config.use_ai_query ? config.ai_query_source : undefined,
+                };
+            }
+
+            case 'iterator': {
+                // Maps to backend 'loop' type (handled by mapNodeType)
+                let loopType = config.loop_type as string;
+                if (loopType === 'for_each') loopType = 'forEach';
+
+                return {
+                    loopType: loopType || 'forEach',
+                    itemsSource: config.list_source,
+                    itemVariable: config.item_variable || 'item',
+                    indexVariable: config.index_variable || 'index',
+                    iterations: config.iterations,
+                    condition: config.condition,
+                    maxIterations: config.max_iterations || 1000,
+                    parallel: config.parallel_execution || false,
+                    batchSize: config.batch_size,
+                    continueOnError: config.continue_on_error !== false,
+                };
+            }
+
+            case 'split':
+                return {
+                    branches: [], // Orchestrator resolves branches from outgoing edges
+                };
+
+            case 'join':
+                return {
+                    expectedBranches: config.required_branches || 2,
+                    strategy: config.strategy || 'all',
+                    requiredCount: config.strategy === 'any' ? (config.required_branches || 1) : undefined,
+                };
+
+            case 'end': {
+                let outputMapping;
+                if (config.output_mapping) {
+                    try {
+                        outputMapping = JSON.parse(config.output_mapping as string);
+                    } catch {
+                        console.warn('Invalid output_mapping JSON');
+                    }
+                }
+
+                return {
+                    outputMapping,
+                    includeAllOutputs: config.include_all_outputs !== false,
+                };
+            }
 
             default:
                 // Return config as-is for unknown types

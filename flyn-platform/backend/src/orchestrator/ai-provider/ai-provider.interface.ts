@@ -90,7 +90,7 @@ export interface MongoQuerySchema {
  * Default models for each provider
  */
 export const DEFAULT_MODELS: Record<AIProviderType, string> = {
-    gemini: 'gemini-1.5-flash',
+    gemini: 'gemini-2.0-flash',
     openai: 'gpt-4-turbo-preview',
     anthropic: 'claude-3-sonnet-20240229',
 };

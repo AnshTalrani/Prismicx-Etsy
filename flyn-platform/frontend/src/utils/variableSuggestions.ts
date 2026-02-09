@@ -3,10 +3,14 @@
  * ----------------------------
  * Generates dynamic variable suggestions based on upstream nodes in the flow.
  * Supports template syntax like {{node_type.field}}
+ *
+ * When real test-run data is available, suggestions are built from actual
+ * execution output keys instead of static guesses.
  */
 
 import { FlowNode } from '@/hooks/useFlowStore';
 import { Edge } from '@xyflow/react';
+import { NodeOutputMap, extractOutputPaths } from '@/hooks/useTestRunStore';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -244,6 +248,103 @@ export const groupSuggestionsByCategory = (
   });
 
   return grouped;
+};
+
+// ============================================================================
+// REAL DATA — Powered by Test Run Outputs
+// ============================================================================
+
+/**
+ * Generate variable suggestions from REAL test run data.
+ * Falls back to the static schema-based suggestions when no test data exists.
+ */
+export const getVariableSuggestionsWithTestData = (
+  currentNodeId: string,
+  nodes: FlowNode[],
+  edges: Edge[],
+  nodeOutputs: NodeOutputMap,
+): VariableSuggestion[] => {
+  const suggestions: VariableSuggestion[] = [];
+  const upstreamNodes = getUpstreamNodes(currentNodeId, nodes, edges);
+
+  upstreamNodes.forEach((node) => {
+    const nodeLabel = node.data.label || node.data.nodeType;
+    const output = nodeOutputs[node.id];
+
+    if (output != null) {
+      // ── We have REAL data for this node ──
+      const paths = extractOutputPaths(output);
+      const category = `✅ ${nodeLabel} (Test Data)`;
+
+      paths.forEach((p) => {
+        // Skip array/object summary entries (user wants leaf values)
+        if (p.type === 'object') return;
+
+        const displayValue =
+          p.value === null
+            ? 'null'
+            : p.type === 'array'
+              ? String(p.value)
+              : String(p.value).length > 50
+                ? String(p.value).slice(0, 50) + '…'
+                : String(p.value);
+
+        suggestions.push({
+          value: `{{${node.id}.${p.path}}}`,
+          label: `${nodeLabel} → ${p.path}`,
+          description: `= ${displayValue}`,
+          category,
+          nodeId: node.id,
+          nodeLabel,
+        });
+      });
+    } else {
+      // ── Fallback to static schema guesses ──
+      const refName = getNodeReferenceName(node);
+      const outputs = NODE_OUTPUTS[node.data.nodeType] || [];
+
+      outputs.forEach((o) => {
+        suggestions.push({
+          value: `{{${refName}.${o.field}}}`,
+          label: `${nodeLabel} → ${o.label}`,
+          description: o.description,
+          category: `${nodeLabel} (schema)`,
+          nodeId: node.id,
+          nodeLabel,
+        });
+      });
+    }
+  });
+
+  // Global context variables
+  suggestions.push(
+    {
+      value: '{{workflow.id}}',
+      label: 'Workflow ID',
+      description: 'Current workflow run ID',
+      category: 'Global',
+      nodeId: '',
+      nodeLabel: 'Global',
+    },
+    {
+      value: '{{workflow.timestamp}}',
+      label: 'Workflow Timestamp',
+      description: 'When this workflow run started',
+      category: 'Global',
+      nodeId: '',
+      nodeLabel: 'Global',
+    },
+    {
+      value: '{{env.current_user}}',
+      label: 'Current User',
+      description: 'The user who triggered this workflow',
+      category: 'Environment',
+      nodeId: '',
+      nodeLabel: 'Environment',
+    },
+  );
+
+  return suggestions;
 };
 
 export default getVariableSuggestions;

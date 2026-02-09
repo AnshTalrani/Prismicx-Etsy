@@ -13,7 +13,7 @@
  * - fields: Configuration fields for the PropertyPanel
  */
 
-import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles } from 'lucide-react';
+import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal } from 'lucide-react';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -116,14 +116,28 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
           { value: 'webhook', label: 'HTTP Request' },
           { value: 'crm_update', label: 'Update CRM' },
           { value: 'notification', label: 'Send Notification' },
+          { value: 'log', label: 'Log Message' },
+          { value: 'transform', label: 'Transform Data' },
+        ],
+      },
+      {
+        name: 'method',
+        label: 'HTTP Method',
+        type: 'select',
+        default: 'GET',
+        options: [
+          { value: 'GET', label: 'GET' },
+          { value: 'POST', label: 'POST' },
+          { value: 'PUT', label: 'PUT' },
+          { value: 'DELETE', label: 'DELETE' },
+          { value: 'PATCH', label: 'PATCH' },
         ],
       },
       {
         name: 'target',
         label: 'Recipient / Endpoint',
         type: 'text',
-        required: true,
-        placeholder: 'e.g., user@email.com or #channel',
+        placeholder: 'e.g., user@email.com or #channel (not needed for Log)',
       },
       {
         name: 'subject',
@@ -136,6 +150,18 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
         label: 'Message Body',
         type: 'textarea',
         placeholder: 'Enter your message content...',
+      },
+      {
+        name: 'headers',
+        label: 'Request Headers (JSON)',
+        type: 'textarea',
+        placeholder: '{"Authorization": "Bearer {{token}}"}',
+      },
+      {
+        name: 'query_params',
+        label: 'Query Parameters (JSON)',
+        type: 'textarea',
+        placeholder: '{"page": "1", "limit": "10"}',
       },
       {
         name: 'retry_policy',
@@ -188,8 +214,10 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
         required: true,
         options: [
           { value: 'duration', label: 'Time Duration' },
-          { value: 'signal', label: 'External Signal' },
+          { value: 'signal', label: 'Wait for Event' },
           { value: 'datetime', label: 'Specific Date/Time' },
+          { value: 'user_reply', label: 'Wait for User Reply (Chatwoot)' },
+          { value: 'call_end', label: 'Wait for Call End' },
         ],
       },
       {
@@ -212,10 +240,28 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
         default: 'hours',
       },
       {
+        name: 'datetime',
+        label: 'Date & Time',
+        type: 'text',
+        placeholder: '2025-12-31T23:59:00Z (ISO 8601)',
+      },
+      {
         name: 'signal_name',
-        label: 'Signal Name',
+        label: 'Event Name',
         type: 'text',
         placeholder: 'e.g., user_replied, payment_received',
+      },
+      {
+        name: 'conversation_id',
+        label: 'Conversation ID',
+        type: 'text',
+        placeholder: '{{trigger.conversationId}}',
+      },
+      {
+        name: 'call_id',
+        label: 'Call ID',
+        type: 'text',
+        placeholder: '{{trigger.callId}}',
       },
       {
         name: 'timeout_enabled',
@@ -273,6 +319,8 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
           { value: 'not_equals', label: '≠' },
           { value: 'greater_than', label: '>' },
           { value: 'less_than', label: '<' },
+          { value: 'greater_or_equal', label: '≥' },
+          { value: 'less_or_equal', label: '≤' },
           { value: 'contains', label: 'Contains' },
           { value: 'starts_with', label: 'Starts With' },
         ],
@@ -392,10 +440,16 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
       },
       {
         name: 'approvers',
-        label: 'Approvers',
+        label: 'Approvers (Users)',
         type: 'text',
         required: true,
         placeholder: 'Email addresses (comma-separated)',
+      },
+      {
+        name: 'approver_roles',
+        label: 'Approver Roles',
+        type: 'text',
+        placeholder: 'admin, manager, reviewer (comma-separated)',
       },
       {
         name: 'title',
@@ -537,6 +591,18 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
     description: 'Loop through a list of items. Outputs {{item}} for the next steps.',
     fields: [
       {
+        name: 'loop_type',
+        label: 'Loop Type',
+        type: 'select',
+        required: true,
+        default: 'forEach',
+        options: [
+          { value: 'forEach', label: 'For Each Item' },
+          { value: 'times', label: 'Repeat N Times' },
+          { value: 'while', label: 'While Condition' },
+        ],
+      },
+      {
         name: 'list_source',
         label: 'List Source',
         type: 'text',
@@ -556,6 +622,21 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
         type: 'text',
         default: 'index',
         placeholder: 'Variable name for index',
+      },
+      {
+        name: 'iterations',
+        label: 'Number of Iterations',
+        type: 'number',
+        min: 1,
+        max: 10000,
+        default: 10,
+        placeholder: 'Number of times to repeat',
+      },
+      {
+        name: 'condition',
+        label: 'While Condition',
+        type: 'text',
+        placeholder: '{{counter}} < {{total}}',
       },
       {
         name: 'max_iterations',
@@ -814,6 +895,88 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
         label: 'Available Collections',
         type: 'text',
         placeholder: 'users, orders, products (comma-separated)',
+      },
+    ],
+  },
+  // ---------------------------------------------------------------------------
+  // SPLIT NODE - Fork into parallel branches
+  // ---------------------------------------------------------------------------
+  split: {
+    type: 'split',
+    label: 'Parallel Split',
+    icon: 'SplitSquareHorizontal',
+    iconComponent: SplitSquareHorizontal,
+    color: 'from-violet-500 to-purple-500',
+    category: 'logic',
+    description: 'Fork execution into parallel branches',
+    fields: [
+      {
+        name: 'description',
+        label: 'Description',
+        type: 'text',
+        placeholder: 'Why split into parallel branches?',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // JOIN NODE - Wait for parallel branches to complete
+  // ---------------------------------------------------------------------------
+  join: {
+    type: 'join',
+    label: 'Parallel Join',
+    icon: 'GitMerge',
+    iconComponent: GitMerge,
+    color: 'from-violet-500 to-purple-500',
+    category: 'logic',
+    description: 'Wait for parallel branches to complete',
+    fields: [
+      {
+        name: 'strategy',
+        label: 'Merge Strategy',
+        type: 'select',
+        required: true,
+        default: 'all',
+        options: [
+          { value: 'all', label: 'Wait for All Branches' },
+          { value: 'first', label: 'Continue on First Branch' },
+          { value: 'any', label: 'Continue on N Branches' },
+        ],
+      },
+      {
+        name: 'required_branches',
+        label: 'Expected Branches',
+        type: 'number',
+        default: 2,
+        min: 1,
+        max: 20,
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // END NODE - Explicit workflow termination
+  // ---------------------------------------------------------------------------
+  end: {
+    type: 'end',
+    label: 'End',
+    icon: 'StopCircle',
+    iconComponent: StopCircle,
+    color: 'from-red-500 to-rose-500',
+    category: 'logic',
+    description: 'Explicit workflow termination point',
+    fields: [
+      {
+        name: 'output_mapping',
+        label: 'Output Mapping (JSON)',
+        type: 'textarea',
+        placeholder: '{"finalResult": "action-1.result", "status": "trigger.data.status"}',
+      },
+      {
+        name: 'include_all_outputs',
+        label: 'Include All Node Outputs',
+        type: 'toggle',
+        default: true,
       },
     ],
   },

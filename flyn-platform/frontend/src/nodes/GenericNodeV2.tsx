@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useFlowStore } from '@/hooks/useFlowStore';
 import { NodeData } from '@/hooks/useFlowStore';
 import { useExecutionStore, NodeExecutionStatus } from '@/hooks/useExecutionStore';
+import { useTestRunStore } from '@/hooks/useTestRunStore';
 import { 
   Check, 
   Loader2, 
@@ -143,6 +144,31 @@ const StatusIndicator: React.FC<{ status: NodeExecutionStatus | undefined }> = (
   return (
     <div className={`absolute -top-1.5 -right-1.5 ${color} rounded-full p-1 shadow-lg`}>
       {icon && <span className="text-white">{icon}</span>}
+    </div>
+  );
+};
+
+// ============================================================================
+// TEST DATA BADGE — Shows when real test data exists for this node
+// ============================================================================
+
+const TestDataBadge: React.FC<{ nodeId: string }> = ({ nodeId }) => {
+  const hasTestData = useTestRunStore((s) => s.hasTestData);
+  const nodeOutput = useTestRunStore((s) => s.nodeOutputs[nodeId]);
+
+  if (!hasTestData || nodeOutput == null) return null;
+
+  // Count top-level keys if it's an object
+  const keyCount = typeof nodeOutput === 'object' && nodeOutput !== null
+    ? Object.keys(nodeOutput).length
+    : 1;
+
+  return (
+    <div className="absolute -bottom-1.5 -right-1.5 z-10">
+      <div className="flex items-center gap-0.5 px-1.5 py-0.5 bg-emerald-500/90 rounded-full shadow-lg">
+        <Check className="h-2.5 w-2.5 text-white" />
+        <span className="text-[9px] text-white font-bold">{keyCount}</span>
+      </div>
     </div>
   );
 };
@@ -361,6 +387,9 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
     >
       {/* Execution Status */}
       {isRunning && <StatusIndicator status={nodeStatus} />}
+
+      {/* Test Data Badge — shows when real data exists */}
+      <TestDataBadge nodeId={id} />
 
       {/* Input Handle */}
       {data.nodeType !== 'trigger' && (

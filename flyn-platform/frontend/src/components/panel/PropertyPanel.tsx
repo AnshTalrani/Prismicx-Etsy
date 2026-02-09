@@ -20,6 +20,8 @@ import {
   SectionInput,
   VariableInput,
 } from './inputs';
+import NodeOutputPicker from './inputs/NodeOutputPicker';
+import { useTestRunStore } from '@/hooks/useTestRunStore';
 
 // Fields that should use VariableInput (support dynamic variables)
 const VARIABLE_ENABLED_FIELDS = [
@@ -32,6 +34,11 @@ const VARIABLE_ENABLED_FIELDS = [
   'subject',
   'message',
   'instruction',
+  'message_body',
+  'query',
+  'content',
+  'body',
+  'template',
 ];
 
 // ============================================================================
@@ -79,15 +86,26 @@ const PropertyPanel: React.FC = () => {
         // Use VariableInput for fields that support dynamic variables
         if (supportsVariables) {
           return (
-            <VariableInput
-              key={field.name}
-              name={field.name}
-              label={field.label}
-              value={fieldValue as string || ''}
-              onChange={handleFieldChange}
-              placeholder={field.placeholder}
-              required={field.required}
-            />
+            <div key={field.name}>
+              <VariableInput
+                name={field.name}
+                label={field.label}
+                value={fieldValue as string || ''}
+                onChange={handleFieldChange}
+                placeholder={field.placeholder}
+                required={field.required}
+              />
+              {/* Variable picker — only when test data exists */}
+              {selectedNode && (
+                <NodeOutputPicker
+                  currentNodeId={selectedNode.id}
+                  onInsert={(template) => {
+                    const current = (fieldValue as string) || '';
+                    handleFieldChange(field.name, current + template);
+                  }}
+                />
+              )}
+            </div>
           );
         }
         return (
@@ -117,15 +135,26 @@ const PropertyPanel: React.FC = () => {
 
       case 'textarea':
         return (
-          <TextareaInput
-            key={field.name}
-            name={field.name}
-            label={field.label}
-            value={fieldValue as string || ''}
-            onChange={handleFieldChange}
-            placeholder={field.placeholder}
-            required={field.required}
-          />
+          <div key={field.name}>
+            <TextareaInput
+              name={field.name}
+              label={field.label}
+              value={fieldValue as string || ''}
+              onChange={handleFieldChange}
+              placeholder={field.placeholder}
+              required={field.required}
+            />
+            {/* Variable picker — only when test data exists */}
+            {supportsVariables && selectedNode && (
+              <NodeOutputPicker
+                currentNodeId={selectedNode.id}
+                onInsert={(template) => {
+                  const current = (fieldValue as string) || '';
+                  handleFieldChange(field.name, current + template);
+                }}
+              />
+            )}
+          </div>
         );
 
       case 'toggle':

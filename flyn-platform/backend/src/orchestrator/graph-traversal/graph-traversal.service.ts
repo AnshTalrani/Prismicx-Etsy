@@ -167,13 +167,23 @@ export class GraphTraversalService {
 
             if (match) {
                 const [, path, op, valueStr] = match;
-                const fieldValue = this.getNestedValue(context, path);
+                let fieldValue = this.getNestedValue(context, path);
                 let compareValue: unknown;
 
                 try {
                     compareValue = JSON.parse(valueStr);
                 } catch {
-                    compareValue = valueStr;
+                    compareValue = valueStr.replace(/^["']|["']$/g, '');
+                }
+
+                // Type coercion for numeric comparisons
+                if (['>', '>=', '<', '<='].includes(op)) {
+                    if (typeof fieldValue === 'string' && !isNaN(Number(fieldValue))) {
+                        fieldValue = Number(fieldValue);
+                    }
+                    if (typeof compareValue === 'string' && !isNaN(Number(compareValue))) {
+                        compareValue = Number(compareValue);
+                    }
                 }
 
                 return this.compare(fieldValue, op, compareValue);

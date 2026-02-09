@@ -64,11 +64,16 @@ export class ConditionExecutor extends BaseExecutor {
                 evaluationResults,
             });
 
-            return this.completed({
-                matchedPaths,
-                evaluationResults,
+            return {
+                status: 'COMPLETED' as const,
+                output: {
+                    matchedPaths,
+                    evaluationResults,
+                },
+                // nextNodeIds must be at the TOP level (not inside output)
+                // so the graph traversal service can route correctly
                 nextNodeIds: matchedPaths.length > 0 ? matchedPaths : undefined,
-            });
+            };
         } catch (error) {
             const err = error as Error;
             context.services.log('error', `Condition evaluation failed: ${err.message}`, {
@@ -121,6 +126,8 @@ export class ConditionExecutor extends BaseExecutor {
                 data: context.previousOutputs,
                 vars: context.variables,
                 token: context.token.data,
+                // 'trigger' alias is injected by the orchestrator into previousOutputs
+                trigger: (context.previousOutputs as Record<string, unknown>).trigger || {},
             };
 
             // Simple expression evaluation (in production, use a proper expression engine)
@@ -145,38 +152,61 @@ export class ConditionExecutor extends BaseExecutor {
         value: unknown,
         context: NodeExecutionContext,
     ): { matched: boolean; reason: string } {
-        const fieldValue = this.getNestedValue(context.previousOutputs, field);
+        let fieldValue = this.getNestedValue(context.previousOutputs, field);
+
+        // Coerce types for numeric comparisons
+        // This ensures "75" > 50 and 75 > "50" both work correctly
+        let compareValue = value;
+        if (['>', '>=', '<', '<='].includes(operator)) {
+            if (typeof fieldValue === 'string' && !isNaN(Number(fieldValue))) {
+                fieldValue = Number(fieldValue);
+            }
+            if (typeof compareValue === 'string' && !isNaN(Number(compareValue))) {
+                compareValue = Number(compareValue);
+            }
+        }
+
+        // For equality checks, also try numeric coercion if one side is number
+        if (['==', '===', '!=', '!=='].includes(operator)) {
+            if (typeof fieldValue === 'number' && typeof compareValue === 'string') {
+                const num = Number(compareValue);
+                if (!isNaN(num)) compareValue = num;
+            } else if (typeof fieldValue === 'string' && typeof compareValue === 'number') {
+                const num = Number(fieldValue);
+                if (!isNaN(num)) fieldValue = num;
+            }
+        }
 
         let matched = false;
         switch (operator) {
             case '==':
             case '===':
-                matched = fieldValue === value;
+                matched = fieldValue === compareValue;
                 break;
             case '!=':
             case '!==':
-                matched = fieldValue !== value;
+                matched = fieldValue !== compareValue;
                 break;
             case '>':
-                matched = (fieldValue as number) > (value as number);
+                matched = (fieldValue as number) > (compareValue as number);
                 break;
             case '>=':
-                matched = (fieldValue as number) >= (value as number);
+                matched = (fieldValue as number) >= (compareValue as number);
                 break;
             case '<':
-                matched = (fieldValue as number) < (value as number);
+                matched = (fieldValue as number) < (compareValue as number);
                 break;
             case '<=':
-                matched = (fieldValue as number) <= (value as number);
+                matched = (fieldValue as number) <= (compareValue as number);
                 break;
             case 'contains':
-                matched = String(fieldValue).includes(String(value));
+                matched = String(fieldValue).includes(String(compareValue));
                 break;
             case 'startsWith':
-                matched = String(fieldValue).startsWith(String(value));
+                matched = String(fieldValue).startsWith(String(compareValue));
                 break;
             case 'endsWith':
-                matched = String(fieldValue).endsWith(String(value));
+                matched = String(fieldValue).endsWith(String(compareValue));
                 break;
             default:
                 return { matched: false, reason: `Unknown operator: ${operator}` };
@@ -184,7 +214,7 @@ export class ConditionExecutor extends BaseExecutor {
 
         return {
             matched,
-            reason: `${field} ${operator} ${value}: ${matched}`,
+            reason: `${field} (${fieldValue}) ${operator} ${compareValue}: ${matched}`,
         };
     }
 
@@ -258,21 +288,37 @@ export class ConditionExecutor extends BaseExecutor {
     private safeEval(expression: string, context: Record<string, unknown>): unknown {
         // Very basic and limited evaluation for safety
         // Replace with a proper expression engine in production
-        const { data, vars, token } = context;
+        const { data, vars, token, trigger } = context;
 
         // Only allow simple property access and comparisons
         // This is intentionally limited for security
         try {
-            // Check for simple comparisons like "data.field > 100"
+            // Check for simple comparisons like "data.field > 100" or "trigger.data.field > 100"
             const comparisonMatch = expression.match(
-                /^(data|vars|token)\.(\w+(?:\.\w+)*)\s*(===?|!==?|>=?|<=?)\s*(.+)$/
+                /^(data|vars|token|trigger)\.?(\w+(?:\.\w+)*)\s*(===?|!==?|>=?|<=?)\s*(.+)$/
             );
 
             if (comparisonMatch) {
                 const [, source, path, op, valueStr] = comparisonMatch;
-                const sourceObj = source === 'data' ? data : source === 'vars' ? vars : token;
-                const fieldValue = this.getNestedValue(sourceObj as Record<string, unknown>, path);
-                const compareValue = JSON.parse(valueStr);
+                const sourceObj = source === 'data' ? data : source === 'vars' ? vars : source === 'trigger' ? trigger : token;
+                let fieldValue = this.getNestedValue(sourceObj as Record<string, unknown>, path);
+                let compareValue: unknown;
+                try {
+                    compareValue = JSON.parse(valueStr);
+                } catch {
+                    // If JSON parse fails, use as raw string (strip quotes if present)
+                    compareValue = valueStr.replace(/^["']|["']$/g, '');
+                }
+
+                // Type coercion for numeric comparisons
+                if (['>', '>=', '<', '<='].includes(op)) {
+                    if (typeof fieldValue === 'string' && !isNaN(Number(fieldValue))) {
+                        fieldValue = Number(fieldValue);
+                    }
+                    if (typeof compareValue === 'string' && !isNaN(Number(compareValue))) {
+                        compareValue = Number(compareValue);
+                    }
+                }
 
                 switch (op) {
                     case '==':
@@ -282,13 +328,13 @@ export class ConditionExecutor extends BaseExecutor {
                     case '!==':
                         return fieldValue !== compareValue;
                     case '>':
-                        return (fieldValue as number) > compareValue;
+                        return (fieldValue as number) > (compareValue as number);
                     case '>=':
-                        return (fieldValue as number) >= compareValue;
+                        return (fieldValue as number) >= (compareValue as number);
                     case '<':
-                        return (fieldValue as number) < compareValue;
+                        return (fieldValue as number) < (compareValue as number);
                     case '<=':
-                        return (fieldValue as number) <= compareValue;
+                        return (fieldValue as number) <= (compareValue as number);
                 }
             }
 

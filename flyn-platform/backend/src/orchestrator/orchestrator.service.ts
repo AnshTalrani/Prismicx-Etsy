@@ -120,6 +120,7 @@ export class OrchestratorService implements OnModuleInit {
 
         while (currentToken.status === TokenStatus.ACTIVE) {
             const nodeId = currentToken.currentNodeId;
+            this.logger.debug(`Token ${currentToken.id.substring(0, 8)} executing node: ${nodeId} (visited: ${currentToken.visitedNodes.join(', ')})`);
             const node = this.traversal.getNode(workflow, nodeId);
 
             if (!node) {
@@ -141,13 +142,17 @@ export class OrchestratorService implements OnModuleInit {
                     nodeOutputs: { [nodeId]: result.output },
                 });
 
-                // Get next nodes
+                // Get next nodes (use enriched outputs so edge conditions can resolve type aliases)
+                const outputsWithCurrent = { ...workflowRun.context.nodeOutputs, [nodeId]: result.output };
+                const enrichedForTraversal = this.buildEnrichedOutputs(workflow, outputsWithCurrent);
                 const nextNodeIds = this.traversal.getNextNodes(
                     workflow,
                     nodeId,
                     result,
-                    { ...workflowRun.context.nodeOutputs, [nodeId]: result.output },
+                    enrichedForTraversal,
                 );
+
+                this.logger.debug(`Node ${nodeId} → next: [${nextNodeIds.join(', ')}] (result.nextNodeIds: ${result.nextNodeIds?.join(', ') || 'none'})`);
 
                 // Mark token visited
                 currentToken.visitedNodes.push(nodeId);
@@ -229,6 +234,14 @@ export class OrchestratorService implements OnModuleInit {
             // Get executor
             const executor = this.executorRegistry.get(node.type);
 
+            // Build enriched previousOutputs with type-based aliases
+            // This allows expressions like "trigger.data.lead_score" to resolve
+            // by mapping node types (trigger, action, etc.) to their outputs
+            const enrichedOutputs = this.buildEnrichedOutputs(
+                workflow,
+                workflowRun.context.nodeOutputs,
+            );
+
             // Build execution context
             const context: NodeExecutionContext = {
                 workflowRunId: workflowRun.id,
@@ -236,7 +249,7 @@ export class OrchestratorService implements OnModuleInit {
                 tenantId: workflowRun.tenantId,
                 token,
                 nodeConfig: node.config,
-                previousOutputs: workflowRun.context.nodeOutputs,
+                previousOutputs: enrichedOutputs,
                 variables: workflowRun.context.variables,
                 services: {
                     emit: async (event, data) => {
@@ -297,6 +310,54 @@ export class OrchestratorService implements OnModuleInit {
                 },
             };
         }
+    }
+
+    /**
+     * Build enriched outputs that include type-based aliases
+     * Maps node types (trigger, action, etc.) to their outputs
+     * so expressions like "trigger.data.lead_score" resolve correctly.
+     * 
+     * Creates aliases like:
+     *   - "trigger" → output of the trigger node
+     *   - "trigger_0" → output of the first trigger node (if multiple)
+     *   - keeps original nodeId keys intact
+     */
+    private buildEnrichedOutputs(
+        workflow: CompiledWorkflow,
+        nodeOutputs: Record<string, unknown>,
+    ): Record<string, unknown> {
+        const enriched: Record<string, unknown> = { ...nodeOutputs };
+
+        // Track type counts for disambiguation (trigger_0, action_0, action_1, etc.)
+        const typeCounts: Record<string, number> = {};
+
+        for (const node of workflow.compiled_nodes) {
+            const output = nodeOutputs[node.id];
+            if (output === undefined) continue;
+
+            const nodeType = node.type;
+            const count = typeCounts[nodeType] || 0;
+            typeCounts[nodeType] = count + 1;
+
+            // Always add indexed alias: trigger_0, action_0, action_1, etc.
+            enriched[`${nodeType}_${count}`] = output;
+
+            // For the FIRST node of each type, also add the plain type alias
+            // e.g., "trigger" → first trigger node's output
+            if (count === 0) {
+                enriched[nodeType] = output;
+            }
+
+            // Also add by node name (sanitized) for human-readable references
+            if (node.name) {
+                const safeName = node.name.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+                if (!enriched[safeName]) {
+                    enriched[safeName] = output;
+                }
+            }
+        }
+
+        return enriched;
     }
 
     /**

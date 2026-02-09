@@ -288,4 +288,276 @@ export class OrchestratorController {
             status: result.status,
         };
     }
+
+    /**
+     * AI-Powered Customer Support Ticket Router — DEMO FLOW
+     * POST /orchestrator/demo-ai-router
+     * 
+     * A realistic multi-node flow that showcases:
+     *   1. Trigger (manual / API)
+     *   2. Action – Log the incoming ticket
+     *   3. AI Router – Classify intent & urgency via Gemini
+     *   4. Condition – Branch on AI confidence score
+     *   5a. High-confidence path → Action (auto-respond to customer)
+     *   5b. Low-confidence path → Action (escalate to human agent)
+     *   6a/6b. End nodes that summarize what happened
+     * 
+     * Pass your own ticket text via the body:
+     *   { "data": { "ticket_text": "...", "customer_name": "...", "customer_email": "..." } }
+     */
+    @Post('demo-ai-router')
+    async executeDemoAIRouter(
+        @Body() body: {
+            data?: Record<string, unknown>;
+            mock?: boolean; // Set to true to bypass real AI and use deterministic mock
+        },
+    ) {
+        const useMock = body.mock !== false; // Default: mock=true for reliable demos
+        const ticketData = {
+            ticket_text:
+                'I have been charged twice for my subscription this month. ' +
+                'Please refund the duplicate charge immediately. My account ID is ACC-29481.',
+            customer_name: 'Sarah Johnson',
+            customer_email: 'sarah.johnson@example.com',
+            priority: 'high',
+            channel: 'email',
+            ...body.data, // allow caller to override
+        };
+
+        // ── Determine mock AI classification from ticket keywords ───
+        const text = (ticketData.ticket_text as string).toLowerCase();
+        let mockIntent = 'general';
+        let mockConfidence = 0.92;
+        let mockClassification = 'general';
+        if (text.includes('charge') || text.includes('refund') || text.includes('billing') || text.includes('payment') || text.includes('invoice')) {
+            mockIntent = 'billing_issue'; mockClassification = 'billing'; mockConfidence = 0.95;
+        } else if (text.includes('login') || text.includes('password') || text.includes('error') || text.includes('bug') || text.includes('crash')) {
+            mockIntent = 'technical_issue'; mockClassification = 'technical'; mockConfidence = 0.88;
+        } else if (text.includes('cancel') || text.includes('unsubscribe') || text.includes('close account')) {
+            mockIntent = 'cancellation_request'; mockClassification = 'cancellation'; mockConfidence = 0.91;
+        } else if (text.includes('angry') || text.includes('terrible') || text.includes('worst') || text.includes('sue')) {
+            mockIntent = 'complaint'; mockClassification = 'complaint'; mockConfidence = 0.60; // low = escalate
+        }
+
+        // If mock mode, replace AI Router node with an Action that produces the same output shape
+        const aiNode = useMock
+            ? {
+                id: 'ai-classify',
+                type: NodeType.AI_ROUTER,
+                name: 'AI: Classify Ticket (Mock)',
+                config: {
+                    task: 'classify_intent',
+                    prompt: 'mock — no real AI call',
+                    // Special mock config: the executor will check for _mockResult
+                    // and return it directly instead of calling the AI provider
+                    _mockResult: {
+                        intent: mockIntent,
+                        confidence: mockConfidence,
+                        task: 'classify_intent',
+                        classification: mockClassification,
+                        routing: {
+                            path: mockConfidence >= 0.75 ? 'high_confidence' : 'low_confidence',
+                            reason: `Mock classification: ${mockClassification} (${(mockConfidence * 100).toFixed(1)}% confidence)`,
+                        },
+                        executedAt: new Date().toISOString(),
+                        _mock: true,
+                    },
+                    confidenceThreshold: 0.75,
+                    fallbackAction: 'human_review',
+                },
+                position: { x: 250, y: 260 },
+            }
+            : {
+                id: 'ai-classify',
+                type: NodeType.AI_ROUTER,
+                name: 'AI: Classify Ticket',
+                config: {
+                    task: 'classify_intent',
+                    prompt:
+                        'Classify this customer support ticket and determine urgency.\n\n' +
+                        'Customer: {{trigger.data.customer_name}}\n' +
+                        'Channel: {{trigger.data.channel}}\n' +
+                        'Message: "{{trigger.data.ticket_text}}"\n\n' +
+                        'Classify intent (billing, technical, general, complaint, cancellation) ' +
+                        'and provide a confidence score between 0 and 1.',
+                    systemPrompt:
+                        'You are a customer-support intent classifier for a SaaS company. ' +
+                        'Classify the ticket intent into one of: billing, technical, general, complaint, cancellation. ' +
+                        'Provide a confidence between 0.0 and 1.0.',
+                    confidenceThreshold: 0.75,
+                    fallbackAction: 'human_review',
+                },
+                position: { x: 250, y: 260 },
+            };
+
+        const demoWorkflow: CompiledWorkflow = {
+            id: 'demo-ai-router-001',
+            name: 'AI Customer Support Ticket Router',
+            version: 1,
+            tenantId: 'demo-tenant',
+            compiled_nodes: [
+                // ── 1. TRIGGER ──────────────────────────────────
+                {
+                    id: 'trigger-ticket',
+                    type: NodeType.TRIGGER,
+                    name: 'New Support Ticket',
+                    config: { triggerType: 'manual' },
+                    position: { x: 250, y: 0 },
+                },
+                // ── 2. ACTION – Log the incoming ticket ─────────
+                {
+                    id: 'action-log-ticket',
+                    type: NodeType.ACTION,
+                    name: 'Log Incoming Ticket',
+                    config: {
+                        actionType: 'log',
+                        message: `📩 New ticket from {{trigger.data.customer_name}}: "{{trigger.data.ticket_text}}"`,
+                    },
+                    position: { x: 250, y: 120 },
+                },
+                // ── 3. AI ROUTER – Classify with Gemini (or mock) ──
+                aiNode as any,
+                // ── 4. CONDITION – Check confidence ─────────────
+                {
+                    id: 'condition-confidence',
+                    type: NodeType.CONDITION,
+                    name: 'Confidence Check',
+                    config: {
+                        conditions: [
+                            {
+                                type: 'field_comparison',
+                                field: 'ai_router.confidence',
+                                operator: '>=',
+                                value: 0.75,
+                                targetNodeId: 'action-auto-respond',
+                            },
+                        ],
+                        defaultPath: 'action-escalate',
+                    },
+                    position: { x: 250, y: 400 },
+                },
+                // ── 5a. HIGH CONFIDENCE – Auto-respond ──────────
+                {
+                    id: 'action-auto-respond',
+                    type: NodeType.ACTION,
+                    name: 'Auto-Respond to Customer',
+                    config: {
+                        actionType: 'log',
+                        message:
+                            '✅ AUTO-RESPONSE sent to {{trigger.data.customer_email}}:\n' +
+                            'Intent: {{ai_router.classification}} ({{ai_router.confidence}} confidence)\n' +
+                            'Routing: {{ai_router.routing.path}}\n' +
+                            'Thank you {{trigger.data.customer_name}}, your {{ai_router.classification}} request has been received. ' +
+                            'A specialist will follow up within 24 hours.',
+                    },
+                    position: { x: 80, y: 540 },
+                },
+                // ── 5b. LOW CONFIDENCE – Escalate ───────────────
+                {
+                    id: 'action-escalate',
+                    type: NodeType.ACTION,
+                    name: 'Escalate to Human Agent',
+                    config: {
+                        actionType: 'log',
+                        message:
+                            '🚨 ESCALATED to human agent:\n' +
+                            'Ticket from {{trigger.data.customer_name}} could not be confidently classified.\n' +
+                            'AI said: {{ai_router.classification}} (confidence: {{ai_router.confidence}})\n' +
+                            'Reason: {{ai_router.routing.reason}}\n' +
+                            'Please review manually.',
+                    },
+                    position: { x: 420, y: 540 },
+                },
+                // ── 6a. END – Auto-response path ────────────────
+                {
+                    id: 'end-auto',
+                    type: NodeType.END,
+                    name: 'End: Auto-Resolved',
+                    config: { includeAllOutputs: true },
+                    position: { x: 80, y: 680 },
+                },
+                // ── 6b. END – Escalation path ───────────────────
+                {
+                    id: 'end-escalate',
+                    type: NodeType.END,
+                    name: 'End: Escalated',
+                    config: { includeAllOutputs: true },
+                    position: { x: 420, y: 680 },
+                },
+            ],
+            compiled_edges: [
+                { id: 'e1', source: 'trigger-ticket', target: 'action-log-ticket' },
+                { id: 'e2', source: 'action-log-ticket', target: 'ai-classify' },
+                { id: 'e3', source: 'ai-classify', target: 'condition-confidence' },
+                // Condition routes via nextNodeIds inside the executor result,
+                // but we still need edges so the graph knows the structure:
+                { id: 'e4', source: 'condition-confidence', target: 'action-auto-respond' },
+                { id: 'e5', source: 'condition-confidence', target: 'action-escalate' },
+                { id: 'e6', source: 'action-auto-respond', target: 'end-auto' },
+                { id: 'e7', source: 'action-escalate', target: 'end-escalate' },
+            ],
+            execution_plan: {
+                startNodeId: 'trigger-ticket',
+                endNodeIds: ['end-auto', 'end-escalate'],
+                nodeOrder: [
+                    'trigger-ticket',
+                    'action-log-ticket',
+                    'ai-classify',
+                    'condition-confidence',
+                    'action-auto-respond',
+                    'action-escalate',
+                    'end-auto',
+                    'end-escalate',
+                ],
+                parallelPaths: [],
+            },
+            metadata: {
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                createdBy: 'demo',
+                description:
+                    'Demonstrates AI-powered ticket classification → confidence-based routing → auto-response or human escalation.',
+                tags: ['demo', 'ai-router', 'support'],
+            },
+        };
+
+        const triggerSource: TriggerSource = {
+            type: 'manual',
+            metadata: { source: 'demo-ai-router' },
+        };
+
+        const result = await this.orchestrator.executeWorkflow(
+            demoWorkflow,
+            triggerSource,
+            ticketData,
+        );
+
+        // Fetch execution history immediately so the caller can see everything
+        const history = await this.orchestrator.getExecutionHistory(result.id);
+
+        return {
+            message: '🤖 AI Customer Support Router — Demo Complete',
+            workflowRunId: result.id,
+            status: result.status,
+            currentNodes: result.currentNodeIds,
+            ticketInput: ticketData,
+            workflow: {
+                name: demoWorkflow.name,
+                nodeCount: demoWorkflow.compiled_nodes.length,
+                edgeCount: demoWorkflow.compiled_edges.length,
+                description: demoWorkflow.metadata.description,
+            },
+            executionHistory: history.map((run) => ({
+                nodeId: run.nodeId,
+                status: run.status,
+                input: run.input,
+                output: run.output,
+                error: run.error,
+                durationMs: run.durationMs,
+                startedAt: run.startedAt,
+                completedAt: run.completedAt,
+            })),
+            context: result.context,
+        };
+    }
 }

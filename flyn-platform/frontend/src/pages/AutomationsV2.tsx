@@ -18,10 +18,20 @@ import {
 } from "@xyflow/react";
 import { useTheme } from "next-themes";
 import "@xyflow/react/dist/style.css";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Play, 
@@ -43,6 +53,7 @@ import { NODE_SCHEMAS, getNodeSchemasByCategory, CATEGORY_LABELS, NodeSchema } f
 import { NODE_TYPE_COLORS } from "@/config/nodeColors";
 import { useFlowStore, FlowNode } from "@/hooks/useFlowStore";
 import { useExecutionStore } from "@/hooks/useExecutionStore";
+import { useTestRunStore } from "@/hooks/useTestRunStore";
 
 // App Sidebar
 import AppSidebar from "@/components/AppSidebar";
@@ -228,6 +239,7 @@ const FlowCanvas: React.FC = () => {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   // Theme
   const { resolvedTheme } = useTheme();
@@ -237,6 +249,13 @@ const FlowCanvas: React.FC = () => {
   
   // Right sidebar state (starts closed, opens when node selected)
   const [showPropertyPanel, setShowPropertyPanel] = useState(false);
+
+  // Trigger data dialog state
+  const [showTriggerDialog, setShowTriggerDialog] = useState(false);
+  const [triggerDataInput, setTriggerDataInput] = useState('{\n  \n}');
+  const [triggerDataError, setTriggerDataError] = useState<string | null>(null);
+  const [pendingWorkflow, setPendingWorkflow] = useState<CompileResult | null>(null);
+  const [isPublishing, setIsPublishing] = useState(false);
 
   // Store actions
   const nodes = useFlowStore((state) => state.nodes);
@@ -344,7 +363,7 @@ const FlowCanvas: React.FC = () => {
     setDirty(false);
   }, [nodes, edges, toast, setDirty]);
 
-  // Handle publish
+  // Handle publish - opens trigger data dialog first
   const handlePublish = useCallback(async () => {
     const result: CompileResult = compileAndValidate(nodes, edges);
 
@@ -357,24 +376,60 @@ const FlowCanvas: React.FC = () => {
       return;
     }
 
+    // Store the compiled workflow and open the dialog
+    setPendingWorkflow(result);
+    setTriggerDataError(null);
+    setShowTriggerDialog(true);
+  }, [nodes, edges, toast]);
+
+  // Execute workflow with trigger data from dialog
+  const handleExecuteWithData = useCallback(async () => {
+    if (!pendingWorkflow?.workflow) return;
+
+    // Parse trigger data JSON
+    let triggerData: Record<string, unknown> = {};
+    const trimmed = triggerDataInput.trim();
+    if (trimmed && trimmed !== '{}') {
+      try {
+        triggerData = JSON.parse(trimmed);
+        if (typeof triggerData !== 'object' || Array.isArray(triggerData)) {
+          setTriggerDataError('Must be a JSON object like {"key": "value"}');
+          return;
+        }
+      } catch (e) {
+        setTriggerDataError(`Invalid JSON: ${(e as Error).message}`);
+        return;
+      }
+    }
+
+    setIsPublishing(true);
     try {
-      const response = await orchestratorService.executeWorkflow(result.workflow);
+      const response = await orchestratorService.executeWorkflow(
+        pendingWorkflow.workflow,
+        triggerData
+      );
       toast({
-        title: "Published Successfully",
-        description: `Workflow ID: ${response.workflowRunId}`,
+        title: "Published & Executed Successfully",
+        description: `Redirecting to Execution Viewer…`,
       });
       setDirty(false);
+      setShowTriggerDialog(false);
+      setTriggerDataInput('{\n  \n}');
+      // Navigate to the execution viewer with the run ID
+      navigate(`/execution-viewer?runId=${response.workflowRunId}`);
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Publish Failed",
+        title: "Execution Failed",
         description: (error as Error).message,
       });
+    } finally {
+      setIsPublishing(false);
     }
-  }, [nodes, edges, toast, setDirty]);
+  }, [pendingWorkflow, triggerDataInput, toast, setDirty]);
 
-  // Handle test run
-  const handleTestRun = useCallback(() => {
+  // Handle test run — executes flow against real backend
+  const handleTestRun = useCallback(async () => {
     if (nodes.length === 0) {
       toast({
         variant: "destructive",
@@ -384,25 +439,87 @@ const FlowCanvas: React.FC = () => {
       return;
     }
 
+    // If already running, stop the old mock simulation & test run state
     if (isExecutionRunning) {
       stopSimulation();
       resetExecution();
+      useTestRunStore.getState().clearTestData();
       toast({ title: "Test Stopped" });
       return;
     }
 
+    // 1. Compile & validate
     const compiledResult = compileAndValidate(nodes, edges);
     console.log("═══════════════════════════════════════════════════════════");
-    console.log("🚀 WORKFLOW TEST RUN - Compiled JSON:");
+    console.log("🚀 WORKFLOW TEST RUN — executing against real backend");
     console.log("═══════════════════════════════════════════════════════════");
     console.log(JSON.stringify(compiledResult.workflow, null, 2));
-    console.log("═══════════════════════════════════════════════════════════");
+
+    if (!compiledResult.success || !compiledResult.workflow) {
+      toast({
+        variant: "destructive",
+        title: "Validation Errors",
+        description: compiledResult.validation.errors.join(", ") || "Workflow compilation failed",
+      });
+      return;
+    }
+
+    // 2. Prepare stores
+    const testStore = useTestRunStore.getState();
+    testStore.startTestRun();
+    testStore.initNodeStatuses(nodes.map((n) => n.id));
+
+    // Also start the execution store so GenericNodeV2 can show status rings
+    startSimulation(nodes);
 
     toast({
-      title: "Test Running",
-      description: "Watch nodes execute in sequence",
+      title: "Test Running…",
+      description: "Executing against real backend",
     });
-    startSimulation(nodes);
+
+    try {
+      // 3. Call the backend orchestrator
+      const response = await orchestratorService.executeWorkflow(
+        compiledResult.workflow,
+        {} // no trigger data for test runs
+      );
+
+      console.log("✅ Test run completed:", response);
+
+      // 4. Extract per-node outputs from the response
+      const nodeOutputs: Record<string, unknown> = {};
+      if (response.context?.nodeOutputs) {
+        // Backend keyed by node IDs used in the compiled workflow.
+        // Map them back so our store has frontend node IDs as keys.
+        for (const [key, value] of Object.entries(response.context.nodeOutputs)) {
+          nodeOutputs[key] = value;
+        }
+      }
+
+      // 5. Persist in test run store
+      testStore.setTestResults(response.workflowRunId, nodeOutputs);
+
+      // 6. Update execution store so node rings turn green
+      stopSimulation();
+      Object.keys(nodeOutputs).forEach((nodeId) => {
+        useExecutionStore.getState().nodeStatuses[nodeId] = 'completed';
+      });
+
+      toast({
+        title: "✅ Test Completed",
+        description: `${Object.keys(nodeOutputs).length} node(s) returned data. Variable picker is now populated.`,
+      });
+    } catch (error) {
+      console.error("❌ Test run failed:", error);
+      testStore.setTestFailed((error as Error).message);
+      stopSimulation();
+
+      toast({
+        variant: "destructive",
+        title: "Test Failed",
+        description: (error as Error).message,
+      });
+    }
   }, [nodes, edges, isExecutionRunning, startSimulation, stopSimulation, resetExecution, toast]);
 
   return (
@@ -629,6 +746,83 @@ const FlowCanvas: React.FC = () => {
           />
         </button>
       </div>
+
+      {/* Trigger Data Input Dialog */}
+      <Dialog open={showTriggerDialog} onOpenChange={setShowTriggerDialog}>
+        <DialogContent className="sm:max-w-[520px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Rocket className="h-5 w-5 text-primary" />
+              Run Workflow with Input Data
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Enter the trigger data as JSON. This is the data your workflow will receive
+              (e.g., lead info, form data, webhook payload).
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            <Textarea
+              value={triggerDataInput}
+              onChange={(e) => {
+                setTriggerDataInput(e.target.value);
+                setTriggerDataError(null);
+              }}
+              placeholder={'{\n  "lead_name": "Tushar",\n  "lead_score": 75,\n  "email": "tushar@example.com"\n}'}
+              className="font-mono text-sm min-h-[200px] bg-background border-border"
+              spellCheck={false}
+            />
+            {triggerDataError && (
+              <p className="text-sm text-red-400 flex items-center gap-1">
+                ⚠️ {triggerDataError}
+              </p>
+            )}
+            <div className="bg-secondary/50 rounded-lg p-3 text-xs text-muted-foreground space-y-1">
+              <p className="font-medium text-foreground/70">💡 Tips:</p>
+              <p>• Access in Decision nodes as: <code className="text-primary">trigger.data.lead_score</code></p>
+              <p>• Leave empty <code className="text-primary">{'{}'}</code> to run without input data</p>
+              <p>• Email actions are mocked (logged, not actually sent)</p>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => setShowTriggerDialog(false)}
+              className="text-muted-foreground"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setTriggerDataInput('{\n  \n}');
+                setTriggerDataError(null);
+              }}
+              className="text-muted-foreground"
+            >
+              Clear
+            </Button>
+            <Button
+              onClick={handleExecuteWithData}
+              disabled={isPublishing}
+              className="bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-white"
+            >
+              {isPublishing ? (
+                <>
+                  <Sparkles className="h-4 w-4 animate-spin mr-2" />
+                  Executing...
+                </>
+              ) : (
+                <>
+                  <Rocket className="h-4 w-4 mr-2" />
+                  Execute Workflow
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
