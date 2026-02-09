@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { BrandingProvider } from "@/contexts/BrandingContext";
 import { PlanProvider } from "@/contexts/PlanContext";
@@ -24,19 +24,42 @@ import Settings from "./pages/Settings";
 import TeamManagement from "./pages/TeamManagement";
 import Billing from "./pages/Billing";
 import WhiteLabel from "./pages/WhiteLabel";
+import ChannelSettings from "./pages/ChannelSettings";
 import LandingAdmin from "./pages/admin/LandingAdmin";
+import AdminLogin from "./pages/admin/AdminLogin";
 import NotFound from "./pages/NotFound";
+
+// Product Pages (Public Landing)
+import { ChurchPage, TelephonyPage, CoachingPage, EventsPage, InboxPage } from "./pages/product";
 
 const queryClient = new QueryClient();
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated } = useAuth();
+  const location = useLocation();
   
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/login?next=${next}`} replace state={{ from: location }} />;
   }
   
+  return <>{children}</>;
+};
+
+const OwnerRoute = ({ children }: { children: React.ReactNode }) => {
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/admin/login?next=${next}`} replace state={{ from: location }} />;
+  }
+
+  if (user?.role !== "owner") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return <>{children}</>;
 };
 
@@ -47,6 +70,18 @@ const AppRoutes = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/onboarding" element={<Onboarding />} />
+
+      {/* Owner Admin (Global) */}
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin/dashboard" element={<OwnerRoute><Navigate to="/admin/landing" replace /></OwnerRoute>} />
+      <Route path="/admin/landing" element={<OwnerRoute><LandingAdmin /></OwnerRoute>} />
+
+      {/* Product Pages (Public) */}
+      <Route path="/product/church" element={<ChurchPage />} />
+      <Route path="/product/telephony" element={<TelephonyPage />} />
+      <Route path="/product/coaches" element={<CoachingPage />} />
+      <Route path="/product/events" element={<EventsPage />} />
+      <Route path="/product/inbox" element={<InboxPage />} />
       
       {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
@@ -59,7 +94,7 @@ const AppRoutes = () => {
       <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
       <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
-      <Route path="/admin/landing" element={<ProtectedRoute><LandingAdmin /></ProtectedRoute>} />
+      <Route path="/settings/channels" element={<ProtectedRoute><ChannelSettings /></ProtectedRoute>} />
       
       <Route path="*" element={<NotFound />} />
     </Routes>

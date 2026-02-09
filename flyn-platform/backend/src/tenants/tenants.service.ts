@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { FirebaseService } from '../firebase/firebase.service';
 import { promises as fsp } from 'fs';
+import { dirname } from 'path';
 import { randomUUID } from 'crypto';
 import { ChatwootService } from '../chatwoot/chatwoot.service';
 
@@ -10,6 +11,35 @@ export interface Tenant {
   domain?: string;
   createdAt: number;
   updatedAt: number;
+  integrations?: {
+    whatsapp?: {
+      type: 'api_connector' | 'native_chatwoot';
+      status: 'connected' | 'disconnected' | 'pending' | 'error';
+      name?: string;
+      inboxId?: string;
+      callbackUrl?: string;
+      createdAt?: number;
+      updatedAt?: number;
+    } | null;
+    facebook?: {
+      type: 'api_connector' | 'native_chatwoot';
+      status: 'connected' | 'disconnected' | 'pending' | 'error';
+      name?: string;
+      inboxId?: string;
+      callbackUrl?: string;
+      createdAt?: number;
+      updatedAt?: number;
+    } | null;
+    api?: {
+      type: 'api_connector';
+      status: 'connected' | 'disconnected' | 'pending' | 'error';
+      name?: string;
+      inboxId?: string;
+      callbackUrl?: string;
+      createdAt?: number;
+      updatedAt?: number;
+    } | null;
+  } | null;
   chatwoot?: {
     baseUrl: string; // e.g., http://chatwoot:3000/api/v1
     accountId: string;
@@ -47,7 +77,32 @@ export class TenantsService {
   }
 
   private async writeAllToFs(items: Tenant[]): Promise<void> {
-    await fsp.writeFile(this.fsPath, JSON.stringify(items, null, 2), 'utf-8');
+    const payload = JSON.stringify(items, null, 2);
+
+    // Attempt primary path
+    try {
+      await fsp.mkdir(dirname(this.fsPath), { recursive: true });
+      await fsp.writeFile(this.fsPath, payload, 'utf-8');
+      return;
+    } catch (err) {
+      // fall through
+    }
+
+    // Fallback to a safe local path under current working directory
+    const fallbackPath = `${process.cwd()}/tenants.dev.json`;
+    if (fallbackPath !== this.fsPath) {
+      try {
+        await fsp.mkdir(dirname(fallbackPath), { recursive: true });
+        await fsp.writeFile(fallbackPath, payload, 'utf-8');
+        this.fsPath = fallbackPath;
+        return;
+      } catch (err) {
+        // fall through
+      }
+    }
+
+    // Final attempt: rethrow a meaningful error
+    throw new Error(`Failed to persist tenants to filesystem at ${this.fsPath}`);
   }
 
   async createTenant(input: { name: string; domain?: string; chatwoot?: Tenant['chatwoot'] }): Promise<Tenant> {

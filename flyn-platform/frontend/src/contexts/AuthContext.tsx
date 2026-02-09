@@ -6,7 +6,7 @@ interface User {
   id: string;
   email: string;
   name: string;
-  role: "admin" | "manager" | "agent";
+  role: "owner" | "admin" | "manager" | "agent";
   organizationId: string;
 }
 

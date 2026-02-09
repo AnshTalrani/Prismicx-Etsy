@@ -33,6 +33,12 @@ export class ChatwootController {
     }
   }
 
+  @Post('inboxes')
+  async createInbox(@Body() data: any, @Headers('x-tenant-id') tenantId?: string) {
+    const cfg = await this.cfgFromTenantHeader(tenantId);
+    return this.chatwootService.proxyPost('inboxes', data, cfg);
+  }
+
   @Get('conversations')
   async getConversations(@Headers('x-tenant-id') tenantId?: string) {
     const cfg = await this.cfgFromTenantHeader(tenantId);

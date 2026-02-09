@@ -156,6 +156,15 @@ class ChatwootService {
       text: res.short_code,
     }));
   }
+
+  async createInbox(input: { name: string; channelType: string }): Promise<any> {
+    return this.apiClient.post<any>('inboxes', {
+      name: input.name,
+      channel: {
+        type: input.channelType,
+      },
+    });
+  }
 }
 
 export const chatwootService = new ChatwootService();

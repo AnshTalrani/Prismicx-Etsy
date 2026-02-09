@@ -14,12 +14,6 @@ export const LandingFooter = () => {
       { label: "AI Automation", href: "/product/ai" },
       { label: "Telephony", href: "/product/telephony" },
     ],
-    Solutions: [
-      { label: "Sales Teams", href: "/solutions/sales" },
-      { label: "Customer Support", href: "/solutions/support" },
-      { label: "Event Marketing", href: "/solutions/events" },
-      { label: "Community Engagement", href: "/solutions/community" },
-    ],
     Developers: [
       { label: "Docs", href: "/developers/docs" },
       { label: "API", href: "/developers/api" },
@@ -27,19 +21,6 @@ export const LandingFooter = () => {
       { label: "SDKs", href: "/developers/sdks" },
       { label: "Authentication", href: "/developers/auth" },
       { label: "Rate Limits", href: "/developers/rate-limits" },
-    ],
-    Company: [
-      { label: "About", href: "/company/about" },
-      { label: "Careers", href: "/company/careers" },
-      { label: "Customers", href: "/company/customers" },
-      { label: "Case Studies", href: "/company/case-studies" },
-      { label: "Partners", href: "/company/partners" },
-    ],
-    Resources: [
-      { label: "Docs", href: "/resources/docs" },
-      { label: "API", href: "/resources/api" },
-      { label: "Status", href: "/status" },
-      { label: "Careers", href: "/careers" },
     ],
   };
 

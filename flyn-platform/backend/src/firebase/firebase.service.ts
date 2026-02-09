@@ -18,12 +18,25 @@ export class FirebaseService {
       const path = process.env.FIREBASE_SERVICE_ACCOUNT_PATH || process.env.GOOGLE_APPLICATION_CREDENTIALS;
       let serviceAccount: admin.ServiceAccount | undefined;
 
+      // AWS-style secrets (see AWS_SETUP.md): allow providing these without a JSON file
+      const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+      const privateKeyRaw = process.env.FIREBASE_PRIVATE_KEY;
+      const projectId = process.env.FIREBASE_PROJECT_ID;
+
       if (b64) {
         const json = Buffer.from(b64, 'base64').toString('utf-8');
         serviceAccount = JSON.parse(json) as admin.ServiceAccount;
       } else if (path) {
         const json = readFileSync(path, 'utf-8');
         serviceAccount = JSON.parse(json) as admin.ServiceAccount;
+      } else if (clientEmail && privateKeyRaw) {
+        // private key commonly stored with escaped newlines
+        const privateKey = privateKeyRaw.replace(/\\n/g, '\n');
+        serviceAccount = {
+          projectId,
+          clientEmail,
+          privateKey,
+        } as admin.ServiceAccount;
       }
 
       if (!serviceAccount) {
@@ -48,6 +61,46 @@ export class FirebaseService {
   auth(): admin.auth.Auth | undefined {
     if (!this.app) return undefined;
     return admin.auth();
+  }
+
+  async getUserByEmail(email: string): Promise<admin.auth.UserRecord> {
+    const auth = this.auth();
+    if (!auth) throw new Error('Firebase not initialized');
+    return auth.getUserByEmail(email);
+  }
+
+  async getOrCreateUserByEmail(email: string): Promise<admin.auth.UserRecord> {
+    const auth = this.auth();
+    if (!auth) throw new Error('Firebase not initialized');
+
+    try {
+      return await auth.getUserByEmail(email);
+    } catch (err) {
+      const code = (err as any)?.code as string | undefined;
+      if (code !== 'auth/user-not-found') throw err;
+      return auth.createUser({ email });
+    }
+  }
+
+  async getOrCreateUserByEmailWithPassword(
+    email: string,
+    password?: string,
+  ): Promise<admin.auth.UserRecord> {
+    const auth = this.auth();
+    if (!auth) throw new Error('Firebase not initialized');
+
+    try {
+      const user = await auth.getUserByEmail(email);
+      if (password) {
+        await auth.updateUser(user.uid, { password });
+        return auth.getUser(user.uid);
+      }
+      return user;
+    } catch (err) {
+      const code = (err as any)?.code as string | undefined;
+      if (code !== 'auth/user-not-found') throw err;
+      return auth.createUser({ email, password });
+    }
   }
 
   async verifyIdToken(idToken: string): Promise<admin.auth.DecodedIdToken> {

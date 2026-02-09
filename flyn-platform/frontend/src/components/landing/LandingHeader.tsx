@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Search, Menu, X, MessageSquare, Calendar, Church, Bot, BarChart3, Shield, Zap, Globe, MessageCircle, Mail, Phone, Instagram, Globe2 } from "lucide-react";
+import { ChevronDown, Menu, X, MessageSquare, Calendar, Church, Bot, BarChart3, Shield, Zap, Globe, MessageCircle, Mail, Phone, Instagram, Globe2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import FlynLogo from "@/components/FlynLogo";
 
@@ -162,7 +162,6 @@ export const LandingHeader = () => {
     { label: "Product", hasDropdown: true },
     { label: "Solutions", hasDropdown: true },
     { label: "Developers", hasDropdown: true },
-    { label: "Company", hasDropdown: true },
   ];
 
   return (
@@ -197,10 +196,6 @@ export const LandingHeader = () => {
 
           {/* Right Actions */}
           <div className="hidden lg:flex items-center gap-3">
-            <button className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-              <Search className="w-4 h-4" />
-              Search
-            </button>
             <Link to="/login">
               <Button variant="ghost" size="sm">
                 Login

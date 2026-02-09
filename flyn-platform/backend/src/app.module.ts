@@ -3,10 +3,11 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ChatwootModule } from './chatwoot/chatwoot.module';
 import { FirebaseModule } from './firebase/firebase.module';
+import { IntegrationsModule } from './integrations/integrations.module';
 import { TenantsModule } from './tenants/tenants.module';
 
 @Module({
-  imports: [FirebaseModule, TenantsModule, ChatwootModule],
+  imports: [FirebaseModule, TenantsModule, ChatwootModule, IntegrationsModule],
   controllers: [AppController],
   providers: [AppService],
 })

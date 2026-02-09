@@ -60,6 +60,8 @@ flyn-platform/chatwoot.env
 
 flyn-platform/backend/flyn-*.json
 flyn-platform/backend/tenants.dev.json
+flyn-*-firebase-adminsdk-*.json
+*-firebase-adminsdk-*.json
 
 # Ignore all files in these directories
 external_repos/

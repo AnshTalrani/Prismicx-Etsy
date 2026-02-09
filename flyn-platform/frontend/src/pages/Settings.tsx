@@ -41,7 +41,7 @@ const settingsSections = [
     icon: Globe,
     title: "Integrations",
     description: "Connect external services",
-    href: null,
+    href: "/settings/channels",
   },
   {
     icon: CreditCard,
