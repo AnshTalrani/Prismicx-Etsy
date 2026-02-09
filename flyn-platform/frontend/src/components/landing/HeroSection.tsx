@@ -30,8 +30,8 @@ export const HeroSection = () => {
           >
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight tracking-tight text-foreground">
               One AI Platform to Run{" "}
-              <span className="flyn-gradient-text">Conversations</span>, Events,
-              Communities, and Growth —{" "}
+              <span className="flyn-gradient-text">Businesses</span>, Conversations,
+              Events, Communities, and Growth —{" "}
               <span className="text-primary">at Global Scale</span>
             </h2>
 

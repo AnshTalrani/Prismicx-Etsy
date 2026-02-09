@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -5,24 +6,41 @@ import FlynLogo from "@/components/FlynLogo";
 import { ArrowRight, Twitter, Linkedin, Instagram, Facebook, Youtube } from "lucide-react";
 
 export const LandingFooter = () => {
-  const footerLinks = {
-    Product: [
-      { label: "Unified Inbox", href: "/product/inbox" },
-      { label: "Events", href: "/product/events" },
-      { label: "Church", href: "/product/church" },
-      { label: "Coaches", href: "/product/coaches" },
-      { label: "AI Automation", href: "/product/ai" },
-      { label: "Telephony", href: "/product/telephony" },
-    ],
-    Developers: [
-      { label: "Docs", href: "/developers/docs" },
-      { label: "API", href: "/developers/api" },
-      { label: "Webhooks", href: "/developers/webhooks" },
-      { label: "SDKs", href: "/developers/sdks" },
-      { label: "Authentication", href: "/developers/auth" },
-      { label: "Rate Limits", href: "/developers/rate-limits" },
-    ],
-  };
+  const [openSection, setOpenSection] = useState<string | null>(null);
+
+  const footerLinks = useMemo(
+    () => ({
+      Product: [
+        { label: "Unified Inbox", href: "/product/inbox" },
+        { label: "Events", href: "/product/events" },
+        { label: "Church", href: "/product/church" },
+        { label: "Coaches", href: "/product/coaches" },
+        { label: "AI Automation", href: "/product/ai" },
+        { label: "Telephony", href: "/product/telephony" },
+      ],
+      "About us": [
+        { label: "Our company", href: "/company" },
+        { label: "Brand Assets", href: "/brand" },
+        { label: "Contact us", href: "/contact" },
+        { label: "Jobs", href: "/jobs" },
+        { label: "Events", href: "/events" },
+        { label: "Blog", href: "/blog" },
+        { label: "Customers", href: "/customers" },
+      ],
+      Legal: [
+        { label: "Privacy", href: "/legal/privacy" },
+        { label: "Security", href: "/legal/security" },
+      ],
+      Support: [
+        { label: "Knowledge Base", href: "/support/knowledge-base" },
+        { label: "Global Support", href: "/support/global" },
+        { label: "UAE Support", href: "/support/uae" },
+        { label: "Africa Support", href: "/support/africa" },
+        { label: "North America Support", href: "/support/north-america" },
+      ],
+    }),
+    []
+  );
 
   const socialLinks = [
     { icon: Twitter, href: "https://twitter.com/flynai", label: "Twitter" },
@@ -71,26 +89,93 @@ export const LandingFooter = () => {
       {/* Links Section */}
       <div className="py-12 lg:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8">
-            {Object.entries(footerLinks).map(([category, links]) => (
-              <div key={category}>
-                <h4 className="font-display font-semibold text-foreground mb-4">
-                  {category}
-                </h4>
-                <ul className="space-y-2">
-                  {links.map((link) => (
-                    <li key={link.label}>
-                      <Link
-                        to={link.href}
-                        className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <div className="flex items-center gap-2">
+                <FlynLogo size="sm" />
               </div>
-            ))}
+              <p className="mt-4 text-sm text-muted-foreground leading-relaxed max-w-sm">
+                FLYN AI helps modern teams run businesses, events, and communities with unified messaging, automation, and analytics.
+              </p>
+              <div className="mt-5 flex items-center gap-4">
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-9 h-9 rounded-full bg-muted/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-primary-foreground transition-all"
+                    aria-label={social.label}
+                  >
+                    <social.icon className="w-4 h-4" />
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            {/* Desktop columns */}
+            <div className="hidden md:grid md:col-span-8 grid-cols-2 lg:grid-cols-4 gap-8">
+              {Object.entries(footerLinks).map(([category, links]) => (
+                <div key={category}>
+                  <h4 className="font-display font-semibold text-foreground mb-4">
+                    {category}
+                  </h4>
+                  <ul className="space-y-2">
+                    {links.map((link) => (
+                      <li key={link.label}>
+                        <Link
+                          to={link.href}
+                          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {/* Mobile accordion */}
+            <div className="md:hidden lg:col-span-8">
+              <div className="divide-y divide-border rounded-lg border border-border bg-background/40">
+                {Object.entries(footerLinks).map(([category, links]) => {
+                  const isOpen = openSection === category;
+                  return (
+                    <div key={category} className="px-4">
+                      <button
+                        type="button"
+                        className="w-full py-4 flex items-center justify-between text-left"
+                        onClick={() => setOpenSection(isOpen ? null : category)}
+                        aria-expanded={isOpen}
+                        aria-controls={`footer-section-${category}`}
+                      >
+                        <span className="font-display font-semibold text-foreground">
+                          {category}
+                        </span>
+                        <span className={`text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}>
+                          ▾
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <ul id={`footer-section-${category}`} className="pb-4 space-y-2">
+                          {links.map((link) => (
+                            <li key={link.label}>
+                              <Link
+                                to={link.href}
+                                className="block text-sm text-muted-foreground hover:text-foreground transition-colors"
+                              >
+                                {link.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -99,22 +184,6 @@ export const LandingFooter = () => {
       <div className="border-t border-border py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-            {/* Social Links */}
-            <div className="flex items-center gap-4">
-              {socialLinks.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-9 h-9 rounded-full bg-muted/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-primary-foreground transition-all"
-                  aria-label={social.label}
-                >
-                  <social.icon className="w-4 h-4" />
-                </a>
-              ))}
-            </div>
-
             {/* Legal Links */}
             <div className="flex items-center gap-4">
               {legalLinks.map((link, i) => (
