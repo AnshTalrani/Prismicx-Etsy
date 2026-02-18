@@ -10,6 +10,7 @@ import { UsageProvider } from "@/contexts/UsageContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { useSmoothScroll } from "@/hooks/useSmoothScroll";
+import { useEffect, useState } from "react";
 
 // Pages
 import Index from "./pages/Index";
@@ -36,6 +37,7 @@ import { ChurchPage, CoachingPage, EventsPage, InboxPage, TelephonyPage } from "
 
 // Public Content Pages (Legal / Support / Company)
 import PublicContentPageWithProvider, { RoutedPublicContentPage } from "./pages/PublicContentPage";
+import PluginRegistry from "./pages/PluginRegistry";
 
 const queryClient = new QueryClient();
 
@@ -43,12 +45,11 @@ const queryClient = new QueryClient();
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
-  
   if (!isAuthenticated) {
     const next = encodeURIComponent(`${location.pathname}${location.search}`);
     return <Navigate to={`/login?next=${next}`} replace state={{ from: location }} />;
   }
-  
+
   return <>{children}</>;
 };
 
@@ -70,6 +71,44 @@ const OwnerRoute = ({ children }: { children: React.ReactNode }) => {
 
 const AppRoutes = () => {
   useSmoothScroll();
+
+  // If user hits app-only routes on the marketing domain, redirect to app subdomain.
+  // This avoids Cloudflare Pages redirect loops when the same build is served on app.myflynai.com.
+  const location = useLocation();
+  useEffect(() => {
+    const host = window.location.hostname.toLowerCase();
+    const isAppHost = host === 'app.myflynai.com' || host.startsWith('app.');
+    const isMarketingHost = host === 'myflynai.com' || host === 'www.myflynai.com';
+
+    if (!isMarketingHost || isAppHost) return;
+
+    const p = location.pathname;
+    const isAppRoute =
+      p === '/login' ||
+      p === '/signup' ||
+      p === '/onboarding' ||
+      p.startsWith('/dashboard') ||
+      p.startsWith('/settings') ||
+      p.startsWith('/inbox') ||
+      p.startsWith('/dialer') ||
+      p.startsWith('/automations') ||
+      p.startsWith('/ai-agents') ||
+      p.startsWith('/plugins') ||
+      p.startsWith('/data-sources') ||
+      p.startsWith('/execution-viewer') ||
+      p.startsWith('/admin');
+
+    if (isAppRoute) {
+      const target = `https://app.myflynai.com${p}${location.search}${location.hash}`;
+      window.location.replace(target);
+    }
+  }, [location.hash, location.pathname, location.search]);
+
+  const [channelsTenantId, setChannelsTenantId] = useState<string>('default');
+  useEffect(() => {
+    const tid = window.localStorage.getItem('tenantId');
+    if (tid) setChannelsTenantId(tid);
+  }, []);
 
   return (
     <Routes>
@@ -105,7 +144,7 @@ const AppRoutes = () => {
       <Route path="/brand" element={<PublicContentPageWithProvider pageKey="brand" />} />
       <Route path="/customers" element={<PublicContentPageWithProvider pageKey="customers" />} />
       <Route path="/events" element={<PublicContentPageWithProvider pageKey="events" />} />
-      
+
       {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/dashboard/:module" element={<ProtectedRoute><DashboardModule /></ProtectedRoute>} />
@@ -113,13 +152,14 @@ const AppRoutes = () => {
       <Route path="/dialer" element={<ProtectedRoute><Dialer /></ProtectedRoute>} />
       <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
       <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
+      <Route path="/plugins" element={<ProtectedRoute><PluginRegistry /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
       <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
-      <Route path="/settings/channels" element={<ProtectedRoute><ChannelsPage tenantId="default" /></ProtectedRoute>} />
+      <Route path="/settings/channels" element={<ProtectedRoute><ChannelsPage tenantId={channelsTenantId} /></ProtectedRoute>} />
       <Route path="/execution-viewer" element={<ExecutionViewer />} />
-      
+
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

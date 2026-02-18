@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Check, ChevronRight, CreditCard } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ const Billing = () => {
   const [selectedPlan, setSelectedPlan] = useState("standard");
   const usagePercent = 62;
   const contactsUsed = 10000;
+  const { t } = useTranslation();
 
   return (
     <AppLayout>
@@ -54,7 +56,7 @@ const Billing = () => {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8 text-center"
         >
-          <h1 className="text-3xl font-bold text-foreground">Billing</h1>
+          <h1 className="text-3xl font-bold text-foreground">{t("billing.title")}</h1>
         </motion.div>
 
         {/* Main Grid */}
@@ -69,18 +71,17 @@ const Billing = () => {
             >
               <Card className="border">
                 <CardContent className="p-6">
-                  <h2 className="text-xl font-semibold mb-4">Subscription</h2>
-                  
+                  <h2 className="text-xl font-semibold mb-4">{t("billing.subscription")}</h2>
+
                   <div className="flex gap-3 mb-6">
                     {PLANS.map((plan) => (
                       <button
                         key={plan.id}
                         onClick={() => setSelectedPlan(plan.id)}
-                        className={`flex-1 p-3 rounded-xl border-2 transition-all text-center ${
-                          selectedPlan === plan.id
+                        className={`flex-1 p-3 rounded-xl border-2 transition-all text-center ${selectedPlan === plan.id
                             ? "border-primary bg-gradient-to-r from-primary to-primary/80 text-primary-foreground"
                             : "border-border hover:border-primary/50"
-                        }`}
+                          }`}
                       >
                         <div className={`text-sm font-medium ${selectedPlan === plan.id ? "text-primary-foreground" : "text-foreground"}`}>
                           {plan.name}
@@ -89,14 +90,14 @@ const Billing = () => {
                           {plan.tier}
                         </div>
                         <div className={`text-lg font-bold mt-1 ${selectedPlan === plan.id ? "text-primary-foreground" : "text-foreground"}`}>
-                          ${plan.price}<span className="text-xs font-normal">/mo</span>
+                          ${plan.price}<span className="text-xs font-normal">{t("billing.perMonth")}</span>
                         </div>
                       </button>
                     ))}
                   </div>
 
                   <Button className="w-full flyn-button-gradient">
-                    Upgrade Plan
+                    {t("billing.upgradePlan")}
                   </Button>
                 </CardContent>
               </Card>
@@ -111,18 +112,18 @@ const Billing = () => {
               <Card className="border">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-xl font-semibold">Invoices</h2>
+                    <h2 className="text-xl font-semibold">{t("billing.invoices")}</h2>
                     <button className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                      View All
+                      {t("common.viewAll")}
                     </button>
                   </div>
-                  
+
                   <table className="w-full">
                     <thead>
                       <tr className="text-sm text-muted-foreground">
-                        <th className="text-left pb-3 font-medium">Invoice ID</th>
-                        <th className="text-left pb-3 font-medium">Date</th>
-                        <th className="text-right pb-3 font-medium">Status</th>
+                        <th className="text-left pb-3 font-medium">{t("billing.invoiceId")}</th>
+                        <th className="text-left pb-3 font-medium">{t("billing.date")}</th>
+                        <th className="text-right pb-3 font-medium">{t("billing.status")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -131,11 +132,11 @@ const Billing = () => {
                           <td className="py-3 text-sm font-medium">{invoice.id}</td>
                           <td className="py-3 text-sm text-muted-foreground">{invoice.date}</td>
                           <td className="py-3 text-right">
-                            <Badge 
+                            <Badge
                               variant={invoice.status === "Paid" ? "outline" : "destructive"}
                               className={invoice.status === "Paid" ? "bg-emerald-50 text-emerald-600 border-emerald-200" : ""}
                             >
-                              {invoice.status}
+                              {invoice.status === "Paid" ? t("billing.paid") : t("billing.unpaid")}
                             </Badge>
                           </td>
                         </tr>
@@ -157,15 +158,15 @@ const Billing = () => {
             >
               <Card className="border">
                 <CardContent className="p-6">
-                  <h2 className="text-xl font-semibold mb-4">Usage</h2>
-                  
+                  <h2 className="text-xl font-semibold mb-4">{t("billing.usage")}</h2>
+
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm text-muted-foreground">
-                      {contactsUsed.toLocaleString()} contacts
+                      {contactsUsed.toLocaleString()} {t("billing.contacts")}
                     </span>
                     <span className="text-sm font-medium">{usagePercent}%</span>
                   </div>
-                  
+
                   <Progress value={usagePercent} className="h-2" />
                 </CardContent>
               </Card>
@@ -180,18 +181,18 @@ const Billing = () => {
               <Card className="border">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-xl font-semibold">Invoices</h2>
+                    <h2 className="text-xl font-semibold">{t("billing.invoices")}</h2>
                     <button className="text-sm text-primary hover:underline transition-colors">
-                      View All
+                      {t("common.viewAll")}
                     </button>
                   </div>
-                  
+
                   <table className="w-full">
                     <thead>
                       <tr className="text-sm text-muted-foreground">
-                        <th className="text-left pb-3 font-medium">Invoice ID</th>
-                        <th className="text-left pb-3 font-medium">Date</th>
-                        <th className="text-right pb-3 font-medium">Amount</th>
+                        <th className="text-left pb-3 font-medium">{t("billing.invoiceId")}</th>
+                        <th className="text-left pb-3 font-medium">{t("billing.date")}</th>
+                        <th className="text-right pb-3 font-medium">{t("billing.amount")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -201,7 +202,7 @@ const Billing = () => {
                           <td className="py-3 text-sm text-muted-foreground">{invoice.date}</td>
                           <td className="py-3 text-right">
                             {invoice.status === "Unpaid" ? (
-                              <span className="text-destructive text-sm font-medium">Unpaid</span>
+                              <span className="text-destructive text-sm font-medium">{t("billing.unpaid")}</span>
                             ) : (
                               <span className="text-sm font-medium">${invoice.amount.toFixed(2)}</span>
                             )}
@@ -223,12 +224,12 @@ const Billing = () => {
               <Card className="border">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-xl font-semibold">Payment Method</h2>
+                    <h2 className="text-xl font-semibold">{t("billing.paymentMethod")}</h2>
                     <button className="text-sm text-primary hover:underline transition-colors">
-                      Edit
+                      {t("common.edit")}
                     </button>
                   </div>
-                  
+
                   <button className="w-full flex items-center justify-between p-4 rounded-xl border hover:bg-muted/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="text-2xl font-bold text-primary tracking-tight">VISA</div>

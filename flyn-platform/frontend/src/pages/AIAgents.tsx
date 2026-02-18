@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Bot, Plus, MessageSquare, Phone, Mail, Sparkles } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,8 @@ const agents = [
 ];
 
 const AIAgents = () => {
+  const { t } = useTranslation();
+
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto">
@@ -45,14 +48,14 @@ const AIAgents = () => {
           className="flex items-center justify-between mb-6"
         >
           <div>
-            <h1 className="text-3xl font-bold text-foreground">AI Agents</h1>
+            <h1 className="text-3xl font-bold text-foreground">{t("aiAgents.title")}</h1>
             <p className="text-muted-foreground mt-1">
-              Configure and manage your AI workforce
+              {t("aiAgents.subtitle")}
             </p>
           </div>
           <Button className="flyn-button-gradient">
             <Plus className="h-4 w-4 mr-2" />
-            Create Agent
+            {t("aiAgents.createAgent")}
           </Button>
         </motion.div>
 
@@ -74,9 +77,8 @@ const AIAgents = () => {
                         {agent.avatar}
                       </div>
                       <div
-                        className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-card ${
-                          agent.status === "active" ? "bg-emerald-500" : "bg-muted-foreground"
-                        }`}
+                        className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-card ${agent.status === "active" ? "bg-emerald-500" : "bg-muted-foreground"
+                          }`}
                       />
                     </div>
                     <h3 className="font-semibold text-lg mt-3">{agent.name}</h3>
@@ -98,9 +100,9 @@ const AIAgents = () => {
                   {/* Channels */}
                   <div className="flex justify-center gap-2 mb-4">
                     {agent.channels.map((channel) => {
-                      const Icon = channel === "Voice" ? Phone 
-                        : channel === "Email" ? Mail 
-                        : MessageSquare;
+                      const Icon = channel === "Voice" ? Phone
+                        : channel === "Email" ? Mail
+                          : MessageSquare;
                       return (
                         <div
                           key={channel}
@@ -116,7 +118,7 @@ const AIAgents = () => {
                   {/* Action Button */}
                   <Button variant="secondary" className="w-full">
                     <Sparkles className="h-4 w-4 mr-2" />
-                    View Agent
+                    {t("aiAgents.viewAgent")}
                   </Button>
                 </CardContent>
               </Card>
@@ -134,9 +136,9 @@ const AIAgents = () => {
                 <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4">
                   <Plus className="h-8 w-8 text-muted-foreground" />
                 </div>
-                <p className="font-medium text-muted-foreground">Create New Agent</p>
+                <p className="font-medium text-muted-foreground">{t("aiAgents.createNewAgent")}</p>
                 <p className="text-sm text-muted-foreground/60 text-center mt-1">
-                  Build a custom AI agent for your needs
+                  {t("aiAgents.createNewAgentDesc")}
                 </p>
               </CardContent>
             </Card>

@@ -7,9 +7,18 @@ import { IntegrationsModule } from './integrations/integrations.module';
 import { TenantsModule } from './tenants/tenants.module';
 import { OrchestratorModule } from './orchestrator';
 import { ChannelsModule } from './channels/channels.module';
+import { CrmModule } from './crm';
 
 @Module({
-  imports: [FirebaseModule, TenantsModule, ChatwootModule, IntegrationsModule, OrchestratorModule, ChannelsModule],
+  imports: [
+    FirebaseModule,
+    TenantsModule,
+    ChatwootModule,
+    IntegrationsModule,
+    OrchestratorModule,
+    ChannelsModule,
+    CrmModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { 
-  UserPlus, 
-  Mail, 
-  Check, 
+import {
+  UserPlus,
+  Mail,
+  Check,
   X,
   ChevronDown
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -119,9 +120,9 @@ const TeamManagement = () => {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"Admin" | "Manager" | "Member">("Member");
   const [inviteTeam, setInviteTeam] = useState("");
+  const { t } = useTranslation();
 
   const handleInvite = () => {
-    // Frontend only - will connect to Firebase later
     console.log("Inviting:", { email: inviteEmail, role: inviteRole, team: inviteTeam });
     setInviteDialogOpen(false);
     setInviteEmail("");
@@ -155,27 +156,27 @@ const TeamManagement = () => {
         >
           <div>
             <h1 className="text-3xl font-bold text-foreground">
-              Team Management<br />& Role Permissions
+              {t("team.title")}<br />&amp; {t("team.permissions")}
             </h1>
           </div>
-          
+
           <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
             <DialogTrigger asChild>
               <Button className="flyn-button-gradient">
                 <UserPlus className="h-4 w-4 mr-2" />
-                Invite User
+                {t("team.inviteUser")}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Invite Team Member</DialogTitle>
+                <DialogTitle>{t("team.inviteTeamMember")}</DialogTitle>
                 <DialogDescription>
-                  Send an invitation to join your workspace.
+                  {t("team.inviteDescription")}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 pt-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
+                  <Label htmlFor="email">{t("team.emailAddress")}</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -188,26 +189,26 @@ const TeamManagement = () => {
                     />
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
-                  <Label>Role</Label>
+                  <Label>{t("team.role")}</Label>
                   <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as typeof inviteRole)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Admin">Admin</SelectItem>
-                      <SelectItem value="Manager">Manager</SelectItem>
-                      <SelectItem value="Member">Member</SelectItem>
+                      <SelectItem value="Admin">{t("team.admin")}</SelectItem>
+                      <SelectItem value="Manager">{t("team.manager")}</SelectItem>
+                      <SelectItem value="Member">{t("team.member")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                
+
                 <div className="space-y-2">
-                  <Label>Team</Label>
+                  <Label>{t("team.teamLabel")}</Label>
                   <Select value={inviteTeam} onValueChange={setInviteTeam}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select team" />
+                      <SelectValue placeholder={t("team.selectTeam")} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Marketing">Marketing</SelectItem>
@@ -218,12 +219,12 @@ const TeamManagement = () => {
                   </Select>
                 </div>
 
-                <Button 
-                  onClick={handleInvite} 
+                <Button
+                  onClick={handleInvite}
                   className="w-full flyn-button-gradient"
                   disabled={!inviteEmail || !inviteTeam}
                 >
-                  Send Invitation
+                  {t("team.sendInvitation")}
                 </Button>
               </div>
             </DialogContent>
@@ -242,9 +243,9 @@ const TeamManagement = () => {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left p-4 text-sm font-medium text-muted-foreground">Team Members</th>
-                      <th className="text-left p-4 text-sm font-medium text-muted-foreground">Role</th>
-                      <th className="text-left p-4 text-sm font-medium text-muted-foreground">Teams</th>
+                      <th className="text-left p-4 text-sm font-medium text-muted-foreground">{t("team.teamMembers")}</th>
+                      <th className="text-left p-4 text-sm font-medium text-muted-foreground">{t("team.role")}</th>
+                      <th className="text-left p-4 text-sm font-medium text-muted-foreground">{t("team.teams")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -260,7 +261,7 @@ const TeamManagement = () => {
                           </div>
                         </td>
                         <td className="p-4">
-                          <Badge 
+                          <Badge
                             variant={getRoleBadgeVariant(member.role)}
                             className={member.role === "Admin" ? "bg-primary" : member.role === "Manager" ? "bg-primary/80" : ""}
                           >
@@ -292,10 +293,10 @@ const TeamManagement = () => {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left p-4 text-sm font-medium text-muted-foreground">Permissions</th>
-                      <th className="text-center p-4 text-sm font-medium text-muted-foreground">Access CRM</th>
-                      <th className="text-center p-4 text-sm font-medium text-muted-foreground">Manage Users</th>
-                      <th className="text-center p-4 text-sm font-medium text-muted-foreground">Edit Settings</th>
+                      <th className="text-left p-4 text-sm font-medium text-muted-foreground">{t("team.permissions")}</th>
+                      <th className="text-center p-4 text-sm font-medium text-muted-foreground">{t("team.accessCRM")}</th>
+                      <th className="text-center p-4 text-sm font-medium text-muted-foreground">{t("team.manageUsers")}</th>
+                      <th className="text-center p-4 text-sm font-medium text-muted-foreground">{t("team.editSettings")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -306,7 +307,7 @@ const TeamManagement = () => {
                         </td>
                         <td className="p-4 text-center">
                           <div className="flex justify-center">
-                            <Checkbox 
+                            <Checkbox
                               checked={member.permissions.accessCRM}
                               onCheckedChange={() => togglePermission(member.id, "accessCRM")}
                               className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
@@ -315,7 +316,7 @@ const TeamManagement = () => {
                         </td>
                         <td className="p-4 text-center">
                           <div className="flex justify-center">
-                            <Checkbox 
+                            <Checkbox
                               checked={member.permissions.manageUsers}
                               onCheckedChange={() => togglePermission(member.id, "manageUsers")}
                               className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
@@ -324,7 +325,7 @@ const TeamManagement = () => {
                         </td>
                         <td className="p-4 text-center">
                           <div className="flex justify-center">
-                            <Checkbox 
+                            <Checkbox
                               checked={member.permissions.editSettings}
                               onCheckedChange={() => togglePermission(member.id, "editSettings")}
                               className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"

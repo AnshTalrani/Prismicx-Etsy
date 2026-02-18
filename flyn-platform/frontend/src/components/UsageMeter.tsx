@@ -1,6 +1,7 @@
 import { useUsageMeter, UsageMetricKey, USAGE_THRESHOLDS } from "@/contexts/UsageContext";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface UsageMeterProps {
   metricKey: UsageMetricKey;
@@ -9,20 +10,21 @@ interface UsageMeterProps {
   compact?: boolean;
 }
 
-const METRIC_LABELS: Record<UsageMetricKey, string> = {
-  "messages.sent": "Messages",
-  "calls.minutes": "Call Minutes",
-  "ai.tokens": "AI Tokens",
-  "webchat.sessions": "Webchat Sessions",
-  "storage.gb": "Storage (GB)",
-  "whatsapp.conversations": "WhatsApp Conversations",
-};
-
 export const UsageMeter = ({ metricKey, label, showValue = true, compact = false }: UsageMeterProps) => {
   const { usage, percentage, threshold } = useUsageMeter(metricKey);
-  
+  const { t } = useTranslation();
+
+  const METRIC_LABELS: Record<UsageMetricKey, string> = {
+    "messages.sent": t("usageMeter.messages"),
+    "calls.minutes": t("usageMeter.callMinutes"),
+    "ai.tokens": t("usageMeter.aiTokens"),
+    "webchat.sessions": t("usageMeter.webchatSessions"),
+    "storage.gb": t("usageMeter.storageGB"),
+    "whatsapp.conversations": t("usageMeter.whatsappConversations"),
+  };
+
   const displayLabel = label || METRIC_LABELS[metricKey];
-  
+
   const getThresholdColor = () => {
     switch (threshold) {
       case "LIMIT": return "bg-destructive";
@@ -47,7 +49,7 @@ export const UsageMeter = ({ metricKey, label, showValue = true, compact = false
           </span>
         </div>
         <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-          <div 
+          <div
             className={cn("h-full transition-all", getThresholdColor())}
             style={{ width: `${Math.min(percentage, 100)}%` }}
           />
@@ -66,8 +68,8 @@ export const UsageMeter = ({ metricKey, label, showValue = true, compact = false
           </span>
         )}
       </div>
-      <Progress 
-        value={Math.min(percentage, 100)} 
+      <Progress
+        value={Math.min(percentage, 100)}
         className={cn(
           "h-2",
           threshold === "LIMIT" && "[&>div]:bg-destructive",
@@ -83,10 +85,10 @@ export const UsageMeter = ({ metricKey, label, showValue = true, compact = false
           threshold === "WARNING" && "text-status-pending",
           threshold === "INFO" && "text-muted-foreground"
         )}>
-          {threshold === "LIMIT" && "Limit reached — actions paused"}
-          {threshold === "CRITICAL" && "Approaching limit — consider upgrading"}
-          {threshold === "WARNING" && "80% used — no action required yet"}
-          {threshold === "INFO" && "50% used — running normally"}
+          {threshold === "LIMIT" && t("usageMeter.limitReached")}
+          {threshold === "CRITICAL" && t("usageMeter.approachingLimit")}
+          {threshold === "WARNING" && t("usageMeter.warningUsed")}
+          {threshold === "INFO" && t("usageMeter.runningNormally")}
         </p>
       )}
     </div>

@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useRef, DragEvent, useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ReactFlow,
   Background,
@@ -33,11 +34,11 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  Play, 
-  Square, 
-  Save, 
-  Rocket, 
+import {
+  Play,
+  Square,
+  Save,
+  Rocket,
   Workflow,
   Sparkles,
   ChevronRight,
@@ -127,8 +128,8 @@ const NodePaletteItem: React.FC<NodePaletteItemProps> = ({ schema }) => {
           <span className="text-sm font-medium text-foreground/80">{schema.label}</span>
         </div>
       </TooltipTrigger>
-      <TooltipContent 
-        side="right" 
+      <TooltipContent
+        side="right"
         sideOffset={8}
         className="max-w-[280px] bg-popover border-border shadow-xl"
       >
@@ -174,7 +175,7 @@ const HoverNav: React.FC<HoverNavProps> = ({ isVisible, onClose }) => {
             className="fixed inset-0 bg-black/40 z-40"
             onClick={onClose}
           />
-          
+
           {/* AppSidebar Container */}
           <motion.div
             initial={{ x: -280 }}
@@ -198,6 +199,7 @@ const HoverNav: React.FC<HoverNavProps> = ({ isVisible, onClose }) => {
 
 const NodePalette: React.FC = () => {
   const schemasByCategory = getNodeSchemasByCategory();
+  const { t } = useTranslation();
 
   return (
     <div className="h-full flex flex-col bg-card border-r border-border">
@@ -205,9 +207,9 @@ const NodePalette: React.FC = () => {
       <div className="p-4 border-b border-border">
         <div className="flex items-center gap-2">
           <Layers className="h-5 w-5 text-muted-foreground" />
-          <h3 className="text-sm font-semibold text-foreground/80">Components</h3>
+          <h3 className="text-sm font-semibold text-foreground/80">{t("automations.components")}</h3>
         </div>
-        <p className="text-xs text-muted-foreground/60 mt-1">Drag to canvas</p>
+        <p className="text-xs text-muted-foreground/60 mt-1">{t("automations.dragToCanvas")}</p>
       </div>
 
       {/* Palette Items */}
@@ -240,13 +242,14 @@ const FlowCanvas: React.FC = () => {
   const { screenToFlowPosition } = useReactFlow();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   // Theme
   const { resolvedTheme } = useTheme();
 
   // Navigation hover state
   const [showNav, setShowNav] = useState(false);
-  
+
   // Right sidebar state (starts closed, opens when node selected)
   const [showPropertyPanel, setShowPropertyPanel] = useState(false);
 
@@ -305,6 +308,17 @@ const FlowCanvas: React.FC = () => {
         y: event.clientY,
       });
 
+      // Build default config from schema fields so required fields
+      // with defaults (e.g. operation: 'find') are pre-populated
+      const defaultConfig: Record<string, unknown> = {};
+      if (schema.fields) {
+        for (const field of schema.fields) {
+          if (field.default !== undefined) {
+            defaultConfig[field.name] = field.default;
+          }
+        }
+      }
+
       const newNode: FlowNode = {
         id: `node_${Date.now()}`,
         type: nodeType === "decision" ? "decision" : "generic",
@@ -313,7 +327,7 @@ const FlowCanvas: React.FC = () => {
           label: schema.label,
           nodeType: nodeType,
           schema: schema,
-          config: {},
+          config: defaultConfig,
         },
       };
 
@@ -321,8 +335,8 @@ const FlowCanvas: React.FC = () => {
       setSelectedNode(newNode.id);
 
       toast({
-        title: "Node Added",
-        description: `${schema.label} added to canvas`,
+        title: t("automations.nodeAdded"),
+        description: t("automations.nodeAddedDesc", { label: schema.label }),
       });
     },
     [screenToFlowPosition, addNode, setSelectedNode, toast]
@@ -348,15 +362,15 @@ const FlowCanvas: React.FC = () => {
     if (!result.success) {
       toast({
         variant: "destructive",
-        title: "Validation Failed",
+        title: t("automations.validationFailed"),
         description: result.validation.errors.join("\n"),
       });
       return;
     }
 
     toast({
-      title: "Workflow Saved",
-      description: `${result.workflow?.metadata.node_count} nodes saved`,
+      title: t("automations.workflowSaved"),
+      description: t("automations.nodesSaved", { count: result.workflow?.metadata.node_count }),
     });
 
     console.log("Compiled Workflow:", JSON.stringify(result.workflow, null, 2));
@@ -370,7 +384,7 @@ const FlowCanvas: React.FC = () => {
     if (!result.success || !result.workflow) {
       toast({
         variant: "destructive",
-        title: "Cannot Publish",
+        title: t("automations.cannotPublish"),
         description: result.validation.errors.join("\n"),
       });
       return;
@@ -409,7 +423,7 @@ const FlowCanvas: React.FC = () => {
         triggerData
       );
       toast({
-        title: "Published & Executed Successfully",
+        title: t("automations.publishedSuccessfully"),
         description: `Redirecting to Execution Viewer…`,
       });
       setDirty(false);
@@ -420,7 +434,7 @@ const FlowCanvas: React.FC = () => {
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Execution Failed",
+        title: t("automations.publishFailed"),
         description: (error as Error).message,
       });
     } finally {
@@ -433,8 +447,8 @@ const FlowCanvas: React.FC = () => {
     if (nodes.length === 0) {
       toast({
         variant: "destructive",
-        title: "No Nodes",
-        description: "Add nodes to test the workflow",
+        title: t("automations.noNodes"),
+        description: t("automations.addNodesToTest"),
       });
       return;
     }
@@ -444,7 +458,7 @@ const FlowCanvas: React.FC = () => {
       stopSimulation();
       resetExecution();
       useTestRunStore.getState().clearTestData();
-      toast({ title: "Test Stopped" });
+      toast({ title: t("automations.testStopped") });
       return;
     }
 
@@ -473,8 +487,8 @@ const FlowCanvas: React.FC = () => {
     startSimulation(nodes);
 
     toast({
-      title: "Test Running…",
-      description: "Executing against real backend",
+      title: t("automations.testRunning"),
+      description: t("automations.watchNodes"),
     });
 
     try {
@@ -562,14 +576,14 @@ const FlowCanvas: React.FC = () => {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-semibold text-foreground">Workflow Builder</h1>
+                <h1 className="text-lg font-semibold text-foreground">{t("automations.workflowBuilder")}</h1>
                 {isDirty && (
                   <Badge variant="secondary" className="text-[10px] bg-amber-500/20 text-amber-400 border-amber-500/30">
-                    Unsaved
+                    {t("automations.unsaved")}
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">Visual automation designer</p>
+              <p className="text-xs text-muted-foreground">{t("automations.visualDesigner")}</p>
             </div>
           </div>
 
@@ -577,12 +591,12 @@ const FlowCanvas: React.FC = () => {
           <div className="hidden md:flex items-center gap-6">
             <div className="text-center">
               <p className="text-lg font-semibold text-foreground">{nodes.length}</p>
-              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">Nodes</p>
+              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">{t("automations.nodes")}</p>
             </div>
             <div className="w-px h-8 bg-border" />
             <div className="text-center">
               <p className="text-lg font-semibold text-foreground">{edges.length}</p>
-              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">Connections</p>
+              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">{t("automations.connections")}</p>
             </div>
           </div>
 
@@ -595,8 +609,8 @@ const FlowCanvas: React.FC = () => {
               onClick={handleTestRun}
               className={`
                 h-9 px-3 gap-2
-                ${isExecutionRunning 
-                  ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30 hover:text-red-300' 
+                ${isExecutionRunning
+                  ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30 hover:text-red-300'
                   : 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300'
                 }
               `}
@@ -604,12 +618,12 @@ const FlowCanvas: React.FC = () => {
               {isExecutionRunning ? (
                 <>
                   <Square className="h-4 w-4" />
-                  <span className="hidden sm:inline">Stop</span>
+                  <span className="hidden sm:inline">{t("automations.stop")}</span>
                 </>
               ) : (
                 <>
                   <Play className="h-4 w-4" />
-                  <span className="hidden sm:inline">Test</span>
+                  <span className="hidden sm:inline">{t("automations.test")}</span>
                 </>
               )}
             </Button>
@@ -622,7 +636,7 @@ const FlowCanvas: React.FC = () => {
               className="h-9 px-3 gap-2 bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
             >
               <Save className="h-4 w-4" />
-              <span className="hidden sm:inline">Save</span>
+              <span className="hidden sm:inline">{t("common.save")}</span>
             </Button>
 
             {/* Publish Button */}
@@ -632,7 +646,7 @@ const FlowCanvas: React.FC = () => {
               className="h-9 px-4 gap-2 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-white border-0"
             >
               <Rocket className="h-4 w-4" />
-              <span className="hidden sm:inline">Publish</span>
+              <span className="hidden sm:inline">{t("automations.publish")}</span>
               <ChevronRight className="h-3 w-3 hidden sm:inline" />
             </Button>
           </div>
@@ -668,14 +682,14 @@ const FlowCanvas: React.FC = () => {
               type: 'colored',
             }}
           >
-            <Background 
+            <Background
               variant={BackgroundVariant.Dots}
-              color="hsl(var(--border))" 
-              gap={24} 
+              color="hsl(var(--border))"
+              gap={24}
               size={1.5}
               className="bg-background"
             />
-            <Controls 
+            <Controls
               className="react-flow-controls-dark"
             />
             <MiniMap
@@ -700,9 +714,9 @@ const FlowCanvas: React.FC = () => {
                 <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/30 flex items-center justify-center">
                   <Sparkles className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="text-lg font-medium text-muted-foreground mb-2">Start Building</h3>
+                <h3 className="text-lg font-medium text-muted-foreground mb-2">{t("automations.startBuilding")}</h3>
                 <p className="text-sm text-muted-foreground/60 max-w-xs">
-                  Drag components from the left panel to create your automation workflow
+                  {t("automations.startBuildingDesc")}
                 </p>
               </motion.div>
             </div>
@@ -741,8 +755,8 @@ const FlowCanvas: React.FC = () => {
             shadow-lg z-10
           `}
         >
-          <ChevronRight 
-            className={`h-4 w-4 transition-transform duration-150 ${showPropertyPanel ? 'rotate-0' : 'rotate-180'}`} 
+          <ChevronRight
+            className={`h-4 w-4 transition-transform duration-150 ${showPropertyPanel ? 'rotate-0' : 'rotate-180'}`}
           />
         </button>
       </div>

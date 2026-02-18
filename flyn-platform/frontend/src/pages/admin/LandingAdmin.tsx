@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -39,27 +40,28 @@ import {
 
 const LandingAdmin = () => {
   const [activeTab, setActiveTab] = useState("sales");
+  const { t } = useTranslation();
 
   const landingTabs = [
-    { id: "hero", label: "Hero", icon: Type },
-    { id: "pricing", label: "Pricing", icon: DollarSign },
-    { id: "modules", label: "Modules", icon: Boxes },
-    { id: "contact", label: "Contact", icon: Phone },
+    { id: "hero", label: t("admin.hero"), icon: Type },
+    { id: "pricing", label: t("admin.pricing"), icon: DollarSign },
+    { id: "modules", label: t("admin.modules"), icon: Boxes },
+    { id: "contact", label: t("admin.contact"), icon: Phone },
     { id: "pages", label: "Pages", icon: FileText },
-    { id: "stripe", label: "Stripe", icon: CreditCard },
+    { id: "stripe", label: t("admin.stripe"), icon: CreditCard },
   ];
 
   const marketingTabs = [
-    { id: "marketing-overview", label: "Overview", icon: Target },
-    { id: "leads", label: "Leads", icon: Users },
-    { id: "campaigns", label: "Campaigns", icon: Send },
-    { id: "onboarding", label: "Onboarding", icon: Rocket },
-    { id: "content", label: "Content", icon: FileText },
-    { id: "ai-automation", label: "AI & Automation", icon: Bot },
+    { id: "marketing-overview", label: t("admin.overview"), icon: Target },
+    { id: "leads", label: t("admin.leads"), icon: Users },
+    { id: "campaigns", label: t("admin.campaigns"), icon: Send },
+    { id: "onboarding", label: t("admin.onboarding"), icon: Rocket },
+    { id: "content", label: t("admin.content"), icon: FileText },
+    { id: "ai-automation", label: t("admin.aiAutomation"), icon: Bot },
   ];
 
   const revenueTabs = [
-    { id: "sales", label: "Sales & Revenue", icon: TrendingUp },
+    { id: "sales", label: t("admin.salesRevenue"), icon: TrendingUp },
   ];
 
   return (
@@ -78,9 +80,9 @@ const LandingAdmin = () => {
                     <LayoutDashboard className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h1 className="text-2xl font-bold text-foreground">Marketing & Growth Dashboard</h1>
+                    <h1 className="text-2xl font-bold text-foreground">{t("admin.title")}</h1>
                     <p className="text-sm text-muted-foreground">
-                      Manage leads, campaigns, content, and landing page — all in one place
+                      {t("admin.subtitle")}
                     </p>
                   </div>
                 </div>
@@ -100,9 +102,9 @@ const LandingAdmin = () => {
                         <span className="text-xs sm:text-sm">{tab.label}</span>
                       </TabsTrigger>
                     ))}
-                    
+
                     <div className="w-px h-6 bg-border mx-1 self-center" />
-                    
+
                     {/* Marketing Section */}
                     {marketingTabs.map((tab) => (
                       <TabsTrigger
@@ -114,9 +116,9 @@ const LandingAdmin = () => {
                         <span className="text-xs sm:text-sm">{tab.label}</span>
                       </TabsTrigger>
                     ))}
-                    
+
                     <div className="w-px h-6 bg-border mx-1 self-center" />
-                    
+
                     {/* Landing Page Section */}
                     {landingTabs.map((tab) => (
                       <TabsTrigger

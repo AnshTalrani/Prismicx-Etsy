@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  ArrowRight, 
-  Check, 
-  Building2, 
-  Code, 
-  Home, 
-  Plus, 
-  GraduationCap, 
-  Hotel, 
-  Briefcase, 
-  Scale, 
+import {
+  ArrowRight,
+  Check,
+  Building2,
+  Code,
+  Home,
+  Plus,
+  GraduationCap,
+  Hotel,
+  Briefcase,
+  Scale,
   DollarSign,
   ShoppingCart,
   Stethoscope,
@@ -24,6 +24,7 @@ import {
   FileText,
   Users
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,15 +58,15 @@ const TIMEZONES = [
 ];
 
 const INDUSTRIES = [
-  { id: "ecommerce", label: "E-commerce", icon: ShoppingCart },
-  { id: "saas", label: "SaaS", icon: Code },
-  { id: "realestate", label: "Real Estate", icon: Home },
-  { id: "healthcare", label: "Healthcare", icon: Stethoscope },
-  { id: "education", label: "Education", icon: GraduationCap },
-  { id: "hospitality", label: "Hospitality", icon: Hotel },
-  { id: "nonprofit", label: "Nonprofit", icon: Briefcase },
-  { id: "legal", label: "Legal", icon: Scale },
-  { id: "finance", label: "Finance", icon: DollarSign },
+  { id: "ecommerce", labelKey: "onboarding.industries.ecommerce", icon: ShoppingCart },
+  { id: "saas", labelKey: "onboarding.industries.saas", icon: Code },
+  { id: "realestate", labelKey: "onboarding.industries.realestate", icon: Home },
+  { id: "healthcare", labelKey: "onboarding.industries.healthcare", icon: Stethoscope },
+  { id: "education", labelKey: "onboarding.industries.education", icon: GraduationCap },
+  { id: "hospitality", labelKey: "onboarding.industries.hospitality", icon: Hotel },
+  { id: "nonprofit", labelKey: "onboarding.industries.nonprofit", icon: Briefcase },
+  { id: "legal", labelKey: "onboarding.industries.legal", icon: Scale },
+  { id: "finance", labelKey: "onboarding.industries.finance", icon: DollarSign },
 ];
 
 const INTEGRATIONS = [
@@ -76,12 +77,12 @@ const INTEGRATIONS = [
 ];
 
 const AI_AGENTS = [
-  { id: "email", label: "Email Assistant", description: "Automate email responses and follow-ups", icon: Mail },
-  { id: "phone", label: "Voice Agent", description: "Handle incoming calls and schedule callbacks", icon: Phone },
-  { id: "chat", label: "Chat Bot", description: "24/7 customer support on your website", icon: MessageSquare },
-  { id: "scheduler", label: "Scheduling Agent", description: "Manage appointments and meetings", icon: Calendar },
-  { id: "document", label: "Document Agent", description: "Generate proposals and contracts", icon: FileText },
-  { id: "crm", label: "CRM Agent", description: "Update contacts and track interactions", icon: Users },
+  { id: "email", labelKey: "onboarding.agents.emailAssistant", descKey: "onboarding.agents.emailAssistantDesc", icon: Mail },
+  { id: "phone", labelKey: "onboarding.agents.voiceAgent", descKey: "onboarding.agents.voiceAgentDesc", icon: Phone },
+  { id: "chat", labelKey: "onboarding.agents.chatBot", descKey: "onboarding.agents.chatBotDesc", icon: MessageSquare },
+  { id: "scheduler", labelKey: "onboarding.agents.schedulingAgent", descKey: "onboarding.agents.schedulingAgentDesc", icon: Calendar },
+  { id: "document", labelKey: "onboarding.agents.documentAgent", descKey: "onboarding.agents.documentAgentDesc", icon: FileText },
+  { id: "crm", labelKey: "onboarding.agents.crmAgent", descKey: "onboarding.agents.crmAgentDesc", icon: Users },
 ];
 
 const Onboarding = () => {
@@ -93,8 +94,9 @@ const Onboarding = () => {
     integrations: [],
     aiAgents: [],
   });
-  
+
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const handleNext = () => {
     if (step < 4) {
@@ -105,9 +107,7 @@ const Onboarding = () => {
   };
 
   const handleComplete = async () => {
-    // Store onboarding data (placeholder - can move to Firestore later)
     localStorage.setItem("flyn_onboarding_data", JSON.stringify(data));
-    // Navigate to dashboard; user is already authenticated via Firebase
     navigate("/dashboard");
   };
 
@@ -131,11 +131,11 @@ const Onboarding = () => {
 
   const canProceed = () => {
     switch (step) {
-      case 0: return true; // Welcome screen
+      case 0: return true;
       case 1: return data.workspaceName.length > 0;
       case 2: return data.industry.length > 0;
-      case 3: return true; // Integrations optional
-      case 4: return true; // AI Agents optional
+      case 3: return true;
+      case 4: return true;
       default: return true;
     }
   };
@@ -148,9 +148,8 @@ const Onboarding = () => {
           {[0, 1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className={`h-2 w-8 rounded-full transition-colors ${
-                i <= step ? "bg-primary" : "bg-muted"
-              }`}
+              className={`h-2 w-8 rounded-full transition-colors ${i <= step ? "bg-primary" : "bg-muted"
+                }`}
             />
           ))}
         </div>
@@ -171,16 +170,16 @@ const Onboarding = () => {
                   <FlynLogo size="lg" showText={false} />
                 </div>
                 <h1 className="text-2xl font-bold text-foreground mb-2">
-                  Get Started With FLYN
+                  {t("onboarding.getStarted")}
                 </h1>
                 <p className="text-muted-foreground mb-8">
-                  Let's set up your new workspace with some quick steps.
+                  {t("onboarding.setupSteps")}
                 </p>
                 <Button
                   onClick={handleNext}
                   className="w-48 h-12 flyn-button-gradient"
                 >
-                  Next
+                  {t("common.next")}
                 </Button>
               </div>
             )}
@@ -189,26 +188,26 @@ const Onboarding = () => {
             {step === 1 && (
               <div>
                 <h2 className="text-xl font-bold text-foreground text-center mb-2">
-                  Create Workspace
+                  {t("onboarding.createWorkspace")}
                 </h2>
                 <p className="text-muted-foreground text-center mb-6">
-                  Give your workspace a name and specify your local time zone.
+                  {t("onboarding.workspaceDescription")}
                 </p>
-                
+
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="workspaceName">Workspace Name</Label>
+                    <Label htmlFor="workspaceName">{t("onboarding.workspaceName")}</Label>
                     <Input
                       id="workspaceName"
-                      placeholder="Your Workspace"
+                      placeholder={t("onboarding.workspacePlaceholder")}
                       value={data.workspaceName}
                       onChange={(e) => setData({ ...data, workspaceName: e.target.value })}
                       className="h-12"
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
-                    <Label htmlFor="timezone">Time Zone</Label>
+                    <Label htmlFor="timezone">{t("onboarding.timeZone")}</Label>
                     <Select
                       value={data.timezone}
                       onValueChange={(value) => setData({ ...data, timezone: value })}
@@ -232,7 +231,7 @@ const Onboarding = () => {
                   disabled={!canProceed()}
                   className="w-full h-12 mt-6 flyn-button-gradient"
                 >
-                  Continue
+                  {t("common.continue")}
                 </Button>
               </div>
             )}
@@ -241,12 +240,12 @@ const Onboarding = () => {
             {step === 2 && (
               <div>
                 <h2 className="text-xl font-bold text-foreground text-center mb-2">
-                  Choose Your Industry
+                  {t("onboarding.chooseIndustry")}
                 </h2>
                 <p className="text-muted-foreground text-center mb-6">
-                  This helps us recommend the best templates and automations.
+                  {t("onboarding.industryDescription")}
                 </p>
-                
+
                 <div className="grid grid-cols-3 gap-3">
                   {INDUSTRIES.map((industry) => {
                     const Icon = industry.icon;
@@ -255,15 +254,14 @@ const Onboarding = () => {
                       <button
                         key={industry.id}
                         onClick={() => setData({ ...data, industry: industry.id })}
-                        className={`p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${
-                          isSelected
+                        className={`p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${isSelected
                             ? "border-primary bg-primary/5"
                             : "border-border hover:border-primary/50"
-                        }`}
+                          }`}
                       >
                         <Icon className={`h-6 w-6 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
                         <span className={`text-xs font-medium ${isSelected ? "text-primary" : "text-foreground"}`}>
-                          {industry.label}
+                          {t(industry.labelKey)}
                         </span>
                       </button>
                     );
@@ -275,7 +273,7 @@ const Onboarding = () => {
                   disabled={!canProceed()}
                   className="w-full h-12 mt-6 flyn-button-gradient"
                 >
-                  Continue
+                  {t("common.continue")}
                 </Button>
               </div>
             )}
@@ -284,12 +282,12 @@ const Onboarding = () => {
             {step === 3 && (
               <div>
                 <h2 className="text-xl font-bold text-foreground text-center mb-2">
-                  Connect Integrations
+                  {t("onboarding.connectIntegrations")}
                 </h2>
                 <p className="text-muted-foreground text-center mb-6">
-                  Link the apps you use. You can add more any time.
+                  {t("onboarding.integrationsDescription")}
                 </p>
-                
+
                 <div className="space-y-3">
                   {INTEGRATIONS.map((integration) => {
                     const isConnected = data.integrations.includes(integration.id);
@@ -297,11 +295,10 @@ const Onboarding = () => {
                       <button
                         key={integration.id}
                         onClick={() => toggleIntegration(integration.id)}
-                        className={`w-full p-4 rounded-xl border transition-all flex items-center justify-between ${
-                          isConnected
+                        className={`w-full p-4 rounded-xl border transition-all flex items-center justify-between ${isConnected
                             ? "border-primary bg-primary/5"
                             : "border-border hover:border-primary/50"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-3">
                           <span className="text-xl">{integration.icon}</span>
@@ -321,7 +318,7 @@ const Onboarding = () => {
                   onClick={handleNext}
                   className="w-full h-12 mt-6 flyn-button-gradient"
                 >
-                  Continue
+                  {t("common.continue")}
                 </Button>
               </div>
             )}
@@ -330,12 +327,12 @@ const Onboarding = () => {
             {step === 4 && (
               <div>
                 <h2 className="text-xl font-bold text-foreground text-center mb-2">
-                  Choose AI Agents
+                  {t("onboarding.chooseAgents")}
                 </h2>
                 <p className="text-muted-foreground text-center mb-6">
-                  Select the AI agents to assist with your business activities.
+                  {t("onboarding.agentsDescription")}
                 </p>
-                
+
                 <div className="grid grid-cols-2 gap-3">
                   {AI_AGENTS.map((agent) => {
                     const Icon = agent.icon;
@@ -344,21 +341,20 @@ const Onboarding = () => {
                       <button
                         key={agent.id}
                         onClick={() => toggleAgent(agent.id)}
-                        className={`p-4 rounded-xl border-2 transition-all flex flex-col items-start gap-2 text-left ${
-                          isSelected
+                        className={`p-4 rounded-xl border-2 transition-all flex flex-col items-start gap-2 text-left ${isSelected
                             ? "border-primary bg-primary/5"
                             : "border-border hover:border-primary/50"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center justify-between w-full">
                           <Icon className={`h-5 w-5 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
                           {isSelected && <Check className="h-4 w-4 text-primary" />}
                         </div>
                         <span className={`text-sm font-medium ${isSelected ? "text-primary" : "text-foreground"}`}>
-                          {agent.label}
+                          {t(agent.labelKey)}
                         </span>
                         <span className="text-xs text-muted-foreground line-clamp-2">
-                          {agent.description}
+                          {t(agent.descKey)}
                         </span>
                       </button>
                     );
@@ -370,7 +366,7 @@ const Onboarding = () => {
                   className="w-full h-12 mt-6 flyn-button-gradient"
                 >
                   <span className="flex items-center gap-2">
-                    Complete Setup <ArrowRight className="h-4 w-4" />
+                    {t("onboarding.completeSetup")} <ArrowRight className="h-4 w-4" />
                   </span>
                 </Button>
               </div>
@@ -385,7 +381,7 @@ const Onboarding = () => {
               onClick={handleComplete}
               className="hover:text-foreground transition-colors"
             >
-              Skip for now
+              {t("onboarding.skipForNow")}
             </button>
           </p>
         )}

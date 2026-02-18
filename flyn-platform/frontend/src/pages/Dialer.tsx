@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Phone, Mic, MicOff, PhoneOff, User, Clock, Hash } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ const Dialer = () => {
   const [isInCall, setIsInCall] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [callDuration, setCallDuration] = useState("00:00");
+  const { t } = useTranslation();
 
   const dialPad = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
@@ -19,9 +21,9 @@ const Dialer = () => {
   };
 
   const recentCalls = [
-    { name: "John Smith", number: "+1 (555) 123-4567", time: "2 min ago", type: "outgoing" },
-    { name: "Sarah Williams", number: "+1 (555) 987-6543", time: "15 min ago", type: "incoming" },
-    { name: "Unknown", number: "+1 (555) 456-7890", time: "1 hour ago", type: "missed" },
+    { name: "John Smith", number: "+1 (555) 123-4567", time: "2 min ago", typeKey: "dialer.outgoing" },
+    { name: "Sarah Williams", number: "+1 (555) 987-6543", time: "15 min ago", typeKey: "dialer.incoming" },
+    { name: "Unknown", number: "+1 (555) 456-7890", time: "1 hour ago", typeKey: "dialer.missed" },
   ];
 
   return (
@@ -33,9 +35,9 @@ const Dialer = () => {
           animate={{ opacity: 1, y: 0 }}
           className="mb-6"
         >
-          <h1 className="text-3xl font-bold text-foreground">Dialer</h1>
+          <h1 className="text-3xl font-bold text-foreground">{t("dialer.title")}</h1>
           <p className="text-muted-foreground mt-1">
-            Make and receive calls with AI-powered insights
+            {t("dialer.subtitle")}
           </p>
         </motion.div>
 
@@ -54,7 +56,7 @@ const Dialer = () => {
                   <Input
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="Enter phone number"
+                    placeholder={t("dialer.enterPhoneNumber")}
                     className="text-center text-2xl font-mono h-14"
                   />
                 </div>
@@ -96,7 +98,7 @@ const Dialer = () => {
                     disabled={!phoneNumber}
                   >
                     <Phone className="h-5 w-5 mr-2" />
-                    Call
+                    {t("common.call")}
                   </Button>
                 )}
 
@@ -107,7 +109,7 @@ const Dialer = () => {
                     animate={{ opacity: 1, y: 0 }}
                     className="mt-4 p-4 rounded-xl bg-primary/10 text-center"
                   >
-                    <p className="text-sm text-muted-foreground">Call in progress</p>
+                    <p className="text-sm text-muted-foreground">{t("dialer.callInProgress")}</p>
                     <p className="text-2xl font-mono font-semibold mt-1">{callDuration}</p>
                   </motion.div>
                 )}
@@ -124,7 +126,7 @@ const Dialer = () => {
           >
             <Card className="flyn-card border-0 h-full">
               <CardContent className="p-6">
-                <h3 className="font-semibold text-lg mb-4">Recent Calls</h3>
+                <h3 className="font-semibold text-lg mb-4">{t("dialer.recentCalls")}</h3>
                 <div className="space-y-3">
                   {recentCalls.map((call, index) => (
                     <motion.div
@@ -134,11 +136,10 @@ const Dialer = () => {
                       transition={{ delay: 0.3 + index * 0.05 }}
                       className="flex items-center gap-4 p-4 rounded-xl bg-muted/50 hover:bg-muted transition-colors cursor-pointer"
                     >
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                        call.type === "missed" 
-                          ? "bg-destructive/10 text-destructive" 
+                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${call.typeKey === "dialer.missed"
+                          ? "bg-destructive/10 text-destructive"
                           : "bg-primary/10 text-primary"
-                      }`}>
+                        }`}>
                         <User className="h-6 w-6" />
                       </div>
                       <div className="flex-1">
@@ -147,21 +148,20 @@ const Dialer = () => {
                       </div>
                       <div className="text-right">
                         <p className="text-sm text-muted-foreground">{call.time}</p>
-                        <p className={`text-xs capitalize ${
-                          call.type === "missed" ? "text-destructive" : "text-muted-foreground"
-                        }`}>
-                          {call.type}
+                        <p className={`text-xs capitalize ${call.typeKey === "dialer.missed" ? "text-destructive" : "text-muted-foreground"
+                          }`}>
+                          {t(call.typeKey)}
                         </p>
                       </div>
                     </motion.div>
                   ))}
                 </div>
 
-                {/* AI Voice Widget Placeholder */}
+                {/* AI Voice Widget */}
                 <div className="mt-6 p-6 rounded-xl bg-gradient-to-br from-primary/5 to-flyn-cyan/5 border border-primary/10">
-                  <h4 className="font-semibold mb-2">AI Voice Agent</h4>
+                  <h4 className="font-semibold mb-2">{t("dialer.aiVoiceAgent")}</h4>
                   <p className="text-sm text-muted-foreground mb-4">
-                    AI-powered call assistance with real-time transcription and insights
+                    {t("dialer.aiVoiceAgentDesc")}
                   </p>
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-xl flyn-gradient-bg flex items-center justify-center">
@@ -169,7 +169,7 @@ const Dialer = () => {
                     </div>
                     <div>
                       <p className="font-medium">Albert Nguyen</p>
-                      <p className="text-sm text-muted-foreground">AI Agent • Ready</p>
+                      <p className="text-sm text-muted-foreground">{t("dialer.aiAgentReady")}</p>
                     </div>
                   </div>
                 </div>
