@@ -6,9 +6,10 @@ import { FirebaseModule } from './firebase/firebase.module';
 import { TenantsModule } from './tenants/tenants.module';
 import { OrchestratorModule } from './orchestrator';
 import { CrmModule } from './crm';
+import { TranslationModule } from './translation/translation.module';
 
 @Module({
-  imports: [FirebaseModule, TenantsModule, ChatwootModule, OrchestratorModule, CrmModule],
+  imports: [FirebaseModule, TenantsModule, TranslationModule, ChatwootModule, OrchestratorModule, CrmModule],
   controllers: [AppController],
   providers: [AppService],
 })

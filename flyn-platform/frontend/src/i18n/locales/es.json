@@ -365,5 +365,250 @@
     },
     "dashboardModule": {
         "searchPlaceholder": "Buscar {{title}}..."
+    },
+    "crmDashboard": {
+        "subtitle": "Gestiona contactos, ofertas y actividades",
+        "demoMode": "Modo Demo",
+        "live": "En Vivo",
+        "seedData": "Sembrar Datos Demo",
+        "refresh": "Actualizar",
+        "addContact": "Añadir Contacto",
+        "kpi": {
+            "totalContacts": "Contactos Totales",
+            "qualifiedLeads": "Leads Calificados",
+            "leadsTotal": "{{count}} leads totales",
+            "dealsWonValue": "Valor de Ofertas Ganadas",
+            "dealsClosed": "{{count}} ofertas cerradas",
+            "conversionRate": "Tasa de Conversión",
+            "leadsToCustomers": "Leads → Clientes"
+        },
+        "pipeline": {
+            "title": "Pipeline de Ofertas",
+            "summary": "{{count}} ofertas · {{value}} total",
+            "stages": {
+                "new": "Nuevo",
+                "qualified": "Calificado",
+                "proposal": "Propuesta",
+                "negotiation": "Negociación",
+                "won": "Ganado",
+                "lost": "Perdido"
+            }
+        },
+        "sources": {
+            "title": "Fuentes de Leads"
+        },
+        "contacts": {
+            "title": "Contactos",
+            "total": "{{count}} total",
+            "searchPlaceholder": "Buscar contactos...",
+            "filterAll": "Todos los Estados",
+            "status": {
+                "lead": "Lead",
+                "qualified": "Calificado",
+                "customer": "Cliente",
+                "churned": "Perdido",
+                "inactive": "Inactivo"
+            },
+            "table": {
+                "name": "Nombre",
+                "company": "Compañía",
+                "status": "Estado",
+                "score": "Puntuación",
+                "source": "Fuente",
+                "noContacts": "No se encontraron contactos",
+                "connectMongo": "Conecta a MongoDB para ver datos en vivo. Haz clic en 'Sembrar Datos Demo' para comenzar."
+            },
+            "pagination": {
+                "pageInfo": "Página {{page}} de {{total}}",
+                "prev": "Ant",
+                "next": "Sig"
+            }
+        },
+        "activity": {
+            "title": "Actividad Reciente",
+            "empty": "Sin actividad reciente"
+        }
+    },
+    "moduleConfig": {
+        "crm": {
+            "title": "CRM",
+            "description": "Gestiona contactos, ofertas y pipelines",
+            "kpi": {
+                "activeDeals": "Ofertas Activas",
+                "pipelineValue": "Valor del Pipeline",
+                "winRate": "Tasa de Ganancia",
+                "newLeads": "Nuevos Leads"
+            },
+            "actions": {
+                "addContact": "Añadir Contacto",
+                "createDeal": "Crear Oferta",
+                "importData": "Importar Datos"
+            },
+            "columns": {
+                "contact": "Contacto",
+                "company": "Compañía",
+                "value": "Valor",
+                "stage": "Etapa",
+                "status": "Estado"
+            },
+            "analytics": {
+                "dealVelocity": "Velocidad de Oferta",
+                "revenueForecast": "Pronóstico de Ingresos"
+            },
+            "ai": {
+                "insights": "Insights de Ventas IA",
+                "description": "Análisis inteligente de tu pipeline de ventas"
+            }
+        },
+        "hr": {
+            "title": "RRHH",
+            "description": "Gestión de equipo y empleados",
+            "kpi": {
+                "totalEmployees": "Total Empleados",
+                "openPositions": "Posiciones Abiertas",
+                "onboarding": "Onboarding",
+                "retention": "Tasa de Retención"
+            },
+            "actions": {
+                "addEmployee": "Añadir Empleado",
+                "postJob": "Publicar Trabajo",
+                "runPayroll": "Ejecutar Nómina"
+            },
+            "columns": {
+                "employee": "Empleado",
+                "role": "Rol",
+                "department": "Departamento",
+                "status": "Estado",
+                "joined": "Se Unió"
+            },
+            "analytics": {
+                "headcountGrowth": "Crecimiento de plantilla",
+                "departmentDistribution": "Distribución por departamento"
+            },
+            "ai": {
+                "insights": "Insights de Talento IA",
+                "description": "Análisis de tendencias de fuerza laboral y retención"
+            }
+        },
+        "events": {
+            "title": "Eventos",
+            "description": "Planificación y gestión de eventos",
+            "kpi": {
+                "upcomingEvents": "Próximos Eventos",
+                "registrations": "Registros",
+                "ticketsSold": "Boletos Vendidos",
+                "revenue": "Ingresos"
+            },
+            "actions": {
+                "createEvent": "Crear Evento",
+                "manageTickets": "Gestionar Boletos",
+                "sendInvites": "Enviar Invitaciones"
+            },
+            "columns": {
+                "event": "Evento",
+                "date": "Fecha",
+                "location": "Ubicación",
+                "attendees": "Asistentes",
+                "status": "Estado"
+            },
+            "analytics": {
+                "ticketSales": "Venta de boletos",
+                "attendeeDemographics": "Demografía de asistentes"
+            },
+            "ai": {
+                "insights": "Predictor de Eventos IA",
+                "description": "Predicciones de asistencia e ingresos"
+            }
+        },
+        "church": {
+            "title": "Iglesia",
+            "description": "Gestión de ministerio y congregación",
+            "kpi": {
+                "totalMembers": "Total Miembros",
+                "weeklyAttendance": "Asistencia Semanal",
+                "donations": "Donaciones",
+                "volunteers": "Voluntarios"
+            },
+            "actions": {
+                "addMember": "Añadir Miembro",
+                "scheduleService": "Programar Servicio",
+                "recordDonation": "Registrar Donación"
+            },
+            "columns": {
+                "name": "Nombre",
+                "family": "Familia",
+                "status": "Estado",
+                "lastAttended": "Última Asistencia",
+                "ministry": "Ministerio"
+            },
+            "analytics": {
+                "attendanceTrends": "Tendencias de asistencia",
+                "donationAnalysis": "Análisis de donaciones"
+            },
+            "ai": {
+                "insights": "Insights de Ministerio IA",
+                "description": "Análisis de participación y crecimiento"
+            }
+        },
+        "coaches": {
+            "title": "Coaches",
+            "description": "Gestión de clientes y sesiones",
+            "kpi": {
+                "activeClients": "Clientes Activos",
+                "sessionsCompleted": "Sesiones Completadas",
+                "revenue": "Ingresos",
+                "clientSatisfaction": "Satisfacción"
+            },
+            "actions": {
+                "addClient": "Añadir Cliente",
+                "scheduleSession": "Programar Sesión",
+                "createPlan": "Crear Plan"
+            },
+            "columns": {
+                "client": "Cliente",
+                "program": "Programa",
+                "progress": "Progreso",
+                "nextSession": "Próxima Sesión",
+                "status": "Estado"
+            },
+            "analytics": {
+                "clientProgress": "Progreso del cliente",
+                "sessionVolume": "Volumen de sesiones"
+            },
+            "ai": {
+                "insights": "Asistente de Coaching IA",
+                "description": "Sugerencias de planes personalizados"
+            }
+        },
+        "freelancers": {
+            "title": "Freelancers",
+            "description": "Gestión de proyectos y clientes",
+            "kpi": {
+                "activeProjects": "Proyectos Activos",
+                "pendingInvoices": "Facturas Pendientes",
+                "hoursTracked": "Horas Rastreadas",
+                "revenue": "Ingresos"
+            },
+            "actions": {
+                "createProposal": "Crear Propuesta",
+                "trackTime": "Rastrear Tiempo",
+                "sendInvoice": "Enviar Factura"
+            },
+            "columns": {
+                "project": "Proyecto",
+                "client": "Cliente",
+                "budget": "Presupuesto",
+                "deadline": "Fecha Límite",
+                "status": "Estado"
+            },
+            "analytics": {
+                "incomeStream": "Flujo de ingresos",
+                "timeAllocation": "Asignación de tiempo"
+            },
+            "ai": {
+                "insights": "Optimizador de Flujo IA",
+                "description": "Análisis de tarifas y productividad"
+            }
+        }
     }
 }

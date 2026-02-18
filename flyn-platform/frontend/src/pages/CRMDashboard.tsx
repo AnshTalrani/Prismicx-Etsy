@@ -7,6 +7,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from "react-i18next";
 import { useNavigate } from 'react-router-dom';
 import {
     Users, UserPlus, DollarSign, TrendingUp, BarChart3,
@@ -137,6 +138,7 @@ const KPICard = ({ title, value, subtitle, icon, trend, trendDirection }: {
 
 const CRMDashboard = () => {
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const [stats, setStats] = useState<CRMDashboardStats>(FALLBACK_STATS);
     const [contacts, setContacts] = useState<Contact[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -198,34 +200,34 @@ const CRMDashboard = () => {
                                     <div className="p-2.5 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/20">
                                         <Users className="w-6 h-6" />
                                     </div>
-                                    <h1 className="text-2xl font-bold text-white tracking-tight">CRM</h1>
+                                    <h1 className="text-2xl font-bold text-white tracking-tight">{t('moduleConfig.crm.title')}</h1>
                                     {isLive ? (
                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Live
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> {t('crmDashboard.live')}
                                         </span>
                                     ) : (
                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-400 border border-amber-500/20">
-                                            Demo Mode
+                                            {t('crmDashboard.demoMode')}
                                         </span>
                                     )}
                                 </div>
-                                <p className="text-sm text-slate-400">Manage contacts, deals, and activities</p>
+                                <p className="text-sm text-slate-400">{t('crmDashboard.subtitle')}</p>
                             </div>
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={handleSeedData}
                                     className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 transition-colors flex items-center gap-1.5"
                                 >
-                                    <Download className="w-3.5 h-3.5" /> Seed Demo Data
+                                    <Download className="w-3.5 h-3.5" /> {t('crmDashboard.seedData')}
                                 </button>
                                 <button
                                     onClick={fetchData}
                                     className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 transition-colors flex items-center gap-1.5"
                                 >
-                                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+                                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> {t('crmDashboard.refresh')}
                                 </button>
                                 <button className="px-4 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-1.5">
-                                    <Plus className="w-3.5 h-3.5" /> Add Contact
+                                    <Plus className="w-3.5 h-3.5" /> {t('crmDashboard.addContact')}
                                 </button>
                             </div>
                         </div>
@@ -236,32 +238,32 @@ const CRMDashboard = () => {
                     {/* KPIs */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         <KPICard
-                            title="Total Contacts"
+                            title={t('crmDashboard.kpi.totalContacts')}
                             value={String(stats.totalContacts)}
                             icon={<Users className="w-4 h-4 text-indigo-400" />}
                             trend="+12%"
                             trendDirection="up"
                         />
                         <KPICard
-                            title="Qualified Leads"
+                            title={t('crmDashboard.kpi.qualifiedLeads')}
                             value={String(stats.qualifiedLeads)}
-                            subtitle={`${stats.totalLeads} total leads`}
+                            subtitle={t('crmDashboard.kpi.leadsTotal', { count: stats.totalLeads })}
                             icon={<UserPlus className="w-4 h-4 text-purple-400" />}
                             trend="+5"
                             trendDirection="up"
                         />
                         <KPICard
-                            title="Deals Won Value"
+                            title={t('crmDashboard.kpi.dealsWonValue')}
                             value={formatCurrency(stats.dealsWonValue)}
-                            subtitle={`${stats.dealsWonCount} deals closed`}
+                            subtitle={t('crmDashboard.kpi.dealsClosed', { count: stats.dealsWonCount })}
                             icon={<DollarSign className="w-4 h-4 text-emerald-400" />}
                             trend="+23%"
                             trendDirection="up"
                         />
                         <KPICard
-                            title="Conversion Rate"
+                            title={t('crmDashboard.kpi.conversionRate')}
                             value={`${stats.conversionRate}%`}
-                            subtitle="Leads → Customers"
+                            subtitle={t('crmDashboard.kpi.leadsToCustomers')}
                             icon={<TrendingUp className="w-4 h-4 text-teal-400" />}
                             trend="+2%"
                             trendDirection="up"
@@ -274,9 +276,9 @@ const CRMDashboard = () => {
                         <div className="lg:col-span-2 rounded-xl border border-white/10 bg-white/[0.03] p-6">
                             <div className="flex items-center justify-between mb-5">
                                 <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                                    <BarChart3 className="w-4 h-4 text-indigo-400" /> Deal Pipeline
+                                    <BarChart3 className="w-4 h-4 text-indigo-400" /> {t('crmDashboard.pipeline.title')}
                                 </h2>
-                                <span className="text-xs text-slate-500">{stats.totalDeals} deals · {formatCurrency(totalPipelineValue)} total</span>
+                                <span className="text-xs text-slate-500">{t('crmDashboard.pipeline.summary', { count: stats.totalDeals, value: formatCurrency(totalPipelineValue) })}</span>
                             </div>
                             <div className="space-y-3">
                                 {stats.pipelineBreakdown.map((stage) => {
@@ -286,7 +288,7 @@ const CRMDashboard = () => {
                                             <div className="flex items-center justify-between text-xs mb-1.5">
                                                 <div className="flex items-center gap-2">
                                                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: STAGE_COLORS[stage.stage] || '#6b7280' }} />
-                                                    <span className="text-slate-300 font-medium">{STAGE_LABELS[stage.stage] || stage.stage}</span>
+                                                    <span className="text-slate-300 font-medium">{t(`crmDashboard.pipeline.stages.${stage.stage}`) || STAGE_LABELS[stage.stage] || stage.stage}</span>
                                                     <span className="text-slate-500">({stage.count})</span>
                                                 </div>
                                                 <span className="text-slate-400 font-medium">{formatCurrency(stage.value)}</span>
@@ -306,7 +308,7 @@ const CRMDashboard = () => {
                         {/* Lead Sources */}
                         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
                             <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
-                                <Activity className="w-4 h-4 text-purple-400" /> Lead Sources
+                                <Activity className="w-4 h-4 text-purple-400" /> {t('crmDashboard.sources.title')}
                             </h2>
                             <div className="space-y-3">
                                 {stats.leadSources.map((src, idx) => {
@@ -338,15 +340,15 @@ const CRMDashboard = () => {
                         <div className="lg:col-span-2 rounded-xl border border-white/10 bg-white/[0.03]">
                             <div className="p-5 border-b border-white/5">
                                 <div className="flex items-center justify-between mb-3">
-                                    <h2 className="text-sm font-semibold text-white">Contacts</h2>
-                                    <span className="text-xs text-slate-500">{totalContacts} total</span>
+                                    <h2 className="text-sm font-semibold text-white">{t('crmDashboard.contacts.title')}</h2>
+                                    <span className="text-xs text-slate-500">{t('crmDashboard.contacts.total', { count: totalContacts })}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="relative flex-1">
                                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
                                         <input
                                             type="text"
-                                            placeholder="Search contacts..."
+                                            placeholder={t('crmDashboard.contacts.searchPlaceholder')}
                                             value={searchTerm}
                                             onChange={(e) => { setSearchTerm(e.target.value); setContactsPage(1); }}
                                             className="w-full pl-9 pr-3 py-2 rounded-lg text-xs bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-white/20 transition-colors"
@@ -357,11 +359,11 @@ const CRMDashboard = () => {
                                         onChange={(e) => { setStatusFilter(e.target.value); setContactsPage(1); }}
                                         className="px-3 py-2 rounded-lg text-xs bg-white/5 border border-white/10 text-slate-300 focus:outline-none focus:border-white/20 transition-colors appearance-none cursor-pointer"
                                     >
-                                        <option value="">All Status</option>
-                                        <option value="lead">Lead</option>
-                                        <option value="qualified">Qualified</option>
-                                        <option value="customer">Customer</option>
-                                        <option value="churned">Churned</option>
+                                        <option value="">{t('crmDashboard.contacts.filterAll')}</option>
+                                        <option value="lead">{t('crmDashboard.contacts.status.lead')}</option>
+                                        <option value="qualified">{t('crmDashboard.contacts.status.qualified')}</option>
+                                        <option value="customer">{t('crmDashboard.contacts.status.customer')}</option>
+                                        <option value="churned">{t('crmDashboard.contacts.status.churned')}</option>
                                     </select>
                                 </div>
                             </div>
@@ -371,11 +373,11 @@ const CRMDashboard = () => {
                                 <table className="w-full">
                                     <thead>
                                         <tr className="border-b border-white/5">
-                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">Name</th>
-                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">Company</th>
-                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">Status</th>
-                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">Score</th>
-                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">Source</th>
+                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">{t('crmDashboard.contacts.table.name')}</th>
+                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">{t('crmDashboard.contacts.table.company')}</th>
+                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">{t('crmDashboard.contacts.table.status')}</th>
+                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">{t('crmDashboard.contacts.table.score')}</th>
+                                            <th className="text-left text-[11px] font-medium text-slate-500 uppercase tracking-wider px-5 py-3">{t('crmDashboard.contacts.table.source')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -394,7 +396,7 @@ const CRMDashboard = () => {
                                                 </td>
                                                 <td className="px-5 py-3">
                                                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${STATUS_COLORS[contact.status] || STATUS_COLORS.inactive}`}>
-                                                        {contact.status}
+                                                        {t(`crmDashboard.contacts.status.${contact.status}`) || contact.status}
                                                     </span>
                                                 </td>
                                                 <td className="px-5 py-3">
@@ -418,7 +420,7 @@ const CRMDashboard = () => {
                                         )) : (
                                             <tr>
                                                 <td colSpan={5} className="text-center py-10 text-sm text-slate-500">
-                                                    {loading ? 'Loading...' : isLive ? 'No contacts found' : 'Connect to MongoDB to see live data. Click "Seed Demo Data" to get started.'}
+                                                    {loading ? t('common.loading') : isLive ? t('crmDashboard.contacts.table.noContacts') : t('crmDashboard.contacts.table.connectMongo')}
                                                 </td>
                                             </tr>
                                         )}
@@ -430,7 +432,7 @@ const CRMDashboard = () => {
                             {totalContacts > 10 && (
                                 <div className="flex items-center justify-between px-5 py-3 border-t border-white/5">
                                     <span className="text-xs text-slate-500">
-                                        Page {contactsPage} of {Math.ceil(totalContacts / 10)}
+                                        {t('crmDashboard.contacts.pagination.pageInfo', { page: contactsPage, total: Math.ceil(totalContacts / 10) })}
                                     </span>
                                     <div className="flex items-center gap-1">
                                         <button
@@ -438,14 +440,14 @@ const CRMDashboard = () => {
                                             disabled={contactsPage <= 1}
                                             className="px-2.5 py-1 rounded text-xs text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                                         >
-                                            Prev
+                                            {t('crmDashboard.contacts.pagination.prev')}
                                         </button>
                                         <button
                                             onClick={() => setContactsPage(p => p + 1)}
                                             disabled={contactsPage >= Math.ceil(totalContacts / 10)}
                                             className="px-2.5 py-1 rounded text-xs text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                                         >
-                                            Next
+                                            {t('crmDashboard.contacts.pagination.next')}
                                         </button>
                                     </div>
                                 </div>
@@ -455,7 +457,7 @@ const CRMDashboard = () => {
                         {/* Activity Feed */}
                         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
                             <h2 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
-                                <Activity className="w-4 h-4 text-emerald-400" /> Recent Activity
+                                <Activity className="w-4 h-4 text-emerald-400" /> {t('crmDashboard.activity.title')}
                             </h2>
                             {stats.recentActivities.length > 0 ? (
                                 <div className="space-y-3">
@@ -474,7 +476,7 @@ const CRMDashboard = () => {
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-xs text-slate-500 text-center py-6">No recent activities</p>
+                                <p className="text-xs text-slate-500 text-center py-6">{t('crmDashboard.activity.empty')}</p>
                             )}
                         </div>
                     </div>

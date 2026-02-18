@@ -365,5 +365,250 @@
     },
     "dashboardModule": {
         "searchPlaceholder": "{{title}} खोजें..."
+    },
+    "crmDashboard": {
+        "subtitle": "संपर्क, सौदे और गतिविधियों का प्रबंधन करें",
+        "demoMode": "डेमो मोड",
+        "live": "लाइव",
+        "seedData": "डेमो डेटा सीड करें",
+        "refresh": "ताज़ा करें",
+        "addContact": "संपर्क जोड़ें",
+        "kpi": {
+            "totalContacts": "कुल संपर्क",
+            "qualifiedLeads": "योग्य लीड्स",
+            "leadsTotal": "{{count}} कुल लीड्स",
+            "dealsWonValue": "जीते गए सौदों का मूल्य",
+            "dealsClosed": "{{count}} सौदे बंद",
+            "conversionRate": "रूपांतरण दर",
+            "leadsToCustomers": "लीड्स → ग्राहक"
+        },
+        "pipeline": {
+            "title": "डील पाइपलाइन",
+            "summary": "{{count}} सौदे · {{value}} कुल",
+            "stages": {
+                "new": "नया",
+                "qualified": "योग्य",
+                "proposal": "प्रस्ताव",
+                "negotiation": "बातचीत",
+                "won": "जीता",
+                "lost": "हारा"
+            }
+        },
+        "sources": {
+            "title": "लीड स्रोत"
+        },
+        "contacts": {
+            "title": "संपर्क",
+            "total": "{{count}} कुल",
+            "searchPlaceholder": "संपर्क खोजें...",
+            "filterAll": "सभी स्थितियां",
+            "status": {
+                "lead": "लीड",
+                "qualified": "योग्य",
+                "customer": "ग्राहक",
+                "churned": "मंथन",
+                "inactive": "निष्क्रिय"
+            },
+            "table": {
+                "name": "नाम",
+                "company": "कंपनी",
+                "status": "स्थिति",
+                "score": "स्कोर",
+                "source": "स्रोत",
+                "noContacts": "कोई संपर्क नहीं मिला",
+                "connectMongo": "लाइव डेटा देखने के लिए MongoDB से कनेक्ट करें। शुरू करने के लिए 'डेमो डेटा सीड करें' पर क्लिक करें।"
+            },
+            "pagination": {
+                "pageInfo": "पृष्ठ {{page}} / {{total}}",
+                "prev": "पिछला",
+                "next": "अगला"
+            }
+        },
+        "activity": {
+            "title": "हाल की गतिविधि",
+            "empty": "कोई हालिया गतिविधि नहीं"
+        }
+    },
+    "moduleConfig": {
+        "crm": {
+            "title": "CRM",
+            "description": "संपर्क, सौदे और पाइपलाइन प्रबंधित करें",
+            "kpi": {
+                "activeDeals": "सक्रिय सौदे",
+                "pipelineValue": "पाइपलाइन मूल्य",
+                "winRate": "जीत दर",
+                "newLeads": "नई लीड्स"
+            },
+            "actions": {
+                "addContact": "संपर्क जोड़ें",
+                "createDeal": " सौदा बनाएं",
+                "importData": "डेटा आयात करें"
+            },
+            "columns": {
+                "contact": "संपर्क",
+                "company": "कंपनी",
+                "value": "मूल्य",
+                "stage": "चरण",
+                "status": "स्थिति"
+            },
+            "analytics": {
+                "dealVelocity": "डील वेग",
+                "revenueForecast": "राजस्व पूर्वानुमान"
+            },
+            "ai": {
+                "insights": "बिक्री अंतर्दृष्टि AI",
+                "description": "आपकी बिक्री पाइपलाइन का बुद्धिमान विश्लेषण"
+            }
+        },
+        "hr": {
+            "title": "HR",
+            "description": "टीम और कर्मचारी प्रबंधन",
+            "kpi": {
+                "totalEmployees": "कुल कर्मचारी",
+                "openPositions": "खुले पद",
+                "onboarding": "ऑनबोर्डिंग",
+                "retention": "प्रतिधारण दर"
+            },
+            "actions": {
+                "addEmployee": "कर्मचारी जोड़ें",
+                "postJob": "नौकरी पोस्ट करें",
+                "runPayroll": "पेरोल चलाएं"
+            },
+            "columns": {
+                "employee": "कर्मचारी",
+                "role": "भूमिका",
+                "department": "विभाग",
+                "status": "स्थिति",
+                "joined": "शामिल हुए"
+            },
+            "analytics": {
+                "headcountGrowth": "कर्मचारी वृद्धि",
+                "departmentDistribution": "विभाग वितरण"
+            },
+            "ai": {
+                "insights": "प्रतिभा अंतर्दृष्टि AI",
+                "description": "कार्यबल रुझान और प्रतिधारण विश्लेषण"
+            }
+        },
+        "events": {
+            "title": "इवेंट्स",
+            "description": "इवेंट योजना और प्रबंधन",
+            "kpi": {
+                "upcomingEvents": "आगामी कार्यक्रम",
+                "registrations": "पंजीकरण",
+                "ticketsSold": "टिकट बिके",
+                "revenue": "राजस्व"
+            },
+            "actions": {
+                "createEvent": "इवेंट बनाएं",
+                "manageTickets": "टिकट प्रबंधित करें",
+                "sendInvites": "आमंत्रण भेजें"
+            },
+            "columns": {
+                "event": "इवेंट",
+                "date": "तारीख",
+                "location": "स्थान",
+                "attendees": "उपस्थित लोग",
+                "status": "स्थिति"
+            },
+            "analytics": {
+                "ticketSales": "टिकट बिक्री",
+                "attendeeDemographics": "उपस्थित जनसांख्यिकी"
+            },
+            "ai": {
+                "insights": "इवेंट प्रेडिक्टर AI",
+                "description": "उपस्थिति और राजस्व भविष्यवाणियां"
+            }
+        },
+        "church": {
+            "title": "चर्च",
+            "description": "मिनिस्ट्री और मंडली प्रबंधन",
+            "kpi": {
+                "totalMembers": "कुल सदस्य",
+                "weeklyAttendance": "साप्ताहिक उपस्थिति",
+                "donations": "दान",
+                "volunteers": "स्वयंसेवक"
+            },
+            "actions": {
+                "addMember": "सदस्य जोड़ें",
+                "scheduleService": "सेवा अनुसूची",
+                "recordDonation": "दान रिकॉर्ड करें"
+            },
+            "columns": {
+                "name": "नाम",
+                "family": "परिवार",
+                "status": "स्थिति",
+                "lastAttended": "अंतिम उपस्थिति",
+                "ministry": "मिनिस्ट्री"
+            },
+            "analytics": {
+                "attendanceTrends": "उपस्थिति रुझान",
+                "donationAnalysis": "दान विश्लेषण"
+            },
+            "ai": {
+                "insights": "मिनिस्ट्री अंतर्दृष्टि AI",
+                "description": "जुड़ाव और विकास विश्लेषण"
+            }
+        },
+        "coaches": {
+            "title": "कोच",
+            "description": "क्लाइंट और सत्र प्रबंधन",
+            "kpi": {
+                "activeClients": "सक्रिय क्लाइंट",
+                "sessionsCompleted": "पूरे सत्र",
+                "revenue": "राजस्व",
+                "clientSatisfaction": "संतुष्टि"
+            },
+            "actions": {
+                "addClient": "क्लाइंट जोड़ें",
+                "scheduleSession": "सत्र अनुसूची",
+                "createPlan": "योजना बनाएं"
+            },
+            "columns": {
+                "client": "क्लाइंट",
+                "program": "कार्यक्रम",
+                "progress": "प्रगति",
+                "nextSession": "अगला सत्र",
+                "status": "स्थिति"
+            },
+            "analytics": {
+                "clientProgress": "क्लाइंट प्रगति",
+                "sessionVolume": "सत्र मात्रा"
+            },
+            "ai": {
+                "insights": "कोचिंग सहायक AI",
+                "description": "व्यक्तिगत योजना सुझाव"
+            }
+        },
+        "freelancers": {
+            "title": "फ्रीलांसर",
+            "description": "प्रोजेक्ट और क्लाइंट प्रबंधन",
+            "kpi": {
+                "activeProjects": "सक्रिय प्रोजेक्ट",
+                "pendingInvoices": "लंबित चालान",
+                "hoursTracked": "ट्रैक किए गए घंटे",
+                "revenue": "राजस्व"
+            },
+            "actions": {
+                "createProposal": "प्रस्ताव बनाएं",
+                "trackTime": "समय ट्रैक करें",
+                "sendInvoice": "चालान भेजें"
+            },
+            "columns": {
+                "project": "प्रोजेक्ट",
+                "client": "क्लाइंट",
+                "budget": "बजट",
+                "deadline": "समय सीमा",
+                "status": "स्थिति"
+            },
+            "analytics": {
+                "incomeStream": "आय धारा",
+                "timeAllocation": "समय आवंटन"
+            },
+            "ai": {
+                "insights": "प्रवाह अनुकूलक AI",
+                "description": "दर और उत्पादकता विश्लेषण"
+            }
+        }
     }
 }
