@@ -798,9 +798,9 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
       },
       {
         name: 'ai_query_source',
-        label: 'AI Query Source',
+        label: 'Describe your query',
         type: 'text',
-        placeholder: '{{ai_router_node.mongoQuery}}',
+        placeholder: 'e.g., users living in India above age 45',
       },
       {
         name: 'query',

@@ -2,12 +2,15 @@
  * MongoDB Executor
  * 
  * Executes MongoDB queries and returns results for workflow processing.
+ * Supports AI-powered query generation: type a natural language prompt
+ * and the node will call the AI provider to build the MongoDB query.
  */
 
 import { Injectable, Logger } from '@nestjs/common';
 import { MongoClient, Db, Collection, Document, FindOptions } from 'mongodb';
 import { BaseExecutor } from '../base-executor';
 import { CompiledNode, NodeExecutionContext, NodeResult, NodeType } from '../../types';
+import { AIProviderService } from '../../ai-provider';
 
 export interface MongoDBConfig {
     // Connection string (can be from secrets)
@@ -40,7 +43,10 @@ export interface MongoDBConfig {
     // Skip results (pagination)
     skip?: number;
 
-    // Use query from previous node (AI Router output)
+    // Natural language prompt — AI will generate the query from this text
+    aiQueryPrompt?: string;
+
+    // (Legacy) Reference output from a previous AI Router node
     useQueryFrom?: string;
 }
 
@@ -62,6 +68,10 @@ export class MongoDBExecutor extends BaseExecutor {
 
     // Connection pool for reuse
     private connections: Map<string, MongoClient> = new Map();
+
+    constructor(private readonly aiProvider: AIProviderService) {
+        super();
+    }
 
     async execute(
         node: CompiledNode,
@@ -85,8 +95,8 @@ export class MongoDBExecutor extends BaseExecutor {
                 );
             }
 
-            // Build the final query (possibly from AI Router output)
-            const finalConfig = this.buildFinalConfig(config, context);
+            // Build the final query (possibly from AI-generated natural language)
+            const finalConfig = await this.buildFinalConfig(config, context);
 
             // Execute the query
             const result = await this.executeQuery(connectionString, finalConfig);
@@ -125,22 +135,63 @@ export class MongoDBExecutor extends BaseExecutor {
         return process.env.MONGODB_DEFAULT_URI;
     }
 
-    private buildFinalConfig(
+    private async buildFinalConfig(
         config: MongoDBConfig,
         context: NodeExecutionContext,
-    ): MongoDBConfig {
+    ): Promise<MongoDBConfig> {
         // Use default database from environment if not specified
         const database = config.database || process.env.MONGODB_DEFAULT_DATABASE || 'test';
 
-        // If useQueryFrom is specified, get the query from a previous node's output
+        // ── Priority 1: AI-generated query from natural language prompt ──
+        if (config.aiQueryPrompt) {
+            this.logger.log(`Generating MongoDB query from AI prompt: "${config.aiQueryPrompt}"`);
+
+            if (!this.aiProvider.isAvailable()) {
+                this.logger.warn('AI provider is not available — falling back to manual query config');
+            } else {
+                try {
+                    const aiResult = await this.aiProvider.generateMongoQuery(
+                        config.aiQueryPrompt,
+                        {
+                            availableCollections: config.collection ? [config.collection] : undefined,
+                        },
+                    );
+
+                    const aiQuery = aiResult.data;
+                    this.logger.log(`AI generated query: ${JSON.stringify(aiQuery.query)} (confidence: ${aiQuery.confidence})`);
+
+                    return {
+                        ...config,
+                        database,
+                        collection: aiQuery.collection || config.collection,
+                        operation: (aiQuery.operation as MongoDBConfig['operation']) || config.operation,
+                        query: aiQuery.query || config.query,
+                        projection: aiQuery.projection || config.projection,
+                        sort: aiQuery.sort || config.sort,
+                        limit: aiQuery.limit || config.limit,
+                    };
+                } catch (error) {
+                    this.logger.error(`AI query generation failed: ${(error as Error).message} — falling back to manual query config`);
+                }
+            }
+        }
+
+        // ── Priority 2: Reference a previous AI Router node output ──
         if (config.useQueryFrom) {
+            // Strip {{ }} template syntax if present (frontend sends template strings)
+            const rawPath = config.useQueryFrom
+                .replace(/^\{\{/, '')
+                .replace(/\}\}$/, '')
+                .trim();
+
+            this.logger.debug(`Looking up AI query from path: "${rawPath}" in previousOutputs keys: [${Object.keys(context.previousOutputs).join(', ')}]`);
+
             const previousOutput = this.getNestedValue(
                 context.previousOutputs,
-                config.useQueryFrom,
+                rawPath,
             ) as Record<string, unknown> | undefined;
 
             if (previousOutput) {
-                // This should be a MongoQuerySchema from AI Router
                 const aiQuery = previousOutput as {
                     collection?: string;
                     operation?: string;
@@ -149,6 +200,8 @@ export class MongoDBExecutor extends BaseExecutor {
                     sort?: Record<string, 1 | -1>;
                     limit?: number;
                 };
+
+                this.logger.log(`Using AI Router query: ${JSON.stringify(aiQuery.query)}`);
 
                 return {
                     ...config,
@@ -160,10 +213,12 @@ export class MongoDBExecutor extends BaseExecutor {
                     sort: aiQuery.sort || config.sort,
                     limit: aiQuery.limit || config.limit,
                 };
+            } else {
+                this.logger.warn(`useQueryFrom path "${rawPath}" resolved to undefined — falling back to manual query config`);
             }
         }
 
-        // Interpolate any template variables in the query
+        // ── Priority 3: Manual query config ──
         if (config.query) {
             config.query = this.interpolateObject(config.query, context.previousOutputs);
         }
