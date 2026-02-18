@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Globe, Check, ChevronDown } from "lucide-react";
+import { Globe, Check, ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { LANGUAGES } from "@/i18n";
+import { LANGUAGES, loadLanguage } from "@/i18n";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface LanguageSwitcherProps {
@@ -11,8 +11,9 @@ interface LanguageSwitcherProps {
 }
 
 const LanguageSwitcher = ({ collapsed = false, variant = "sidebar" }: LanguageSwitcherProps) => {
-    const { i18n, t } = useTranslation();
+    const { i18n } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
     const currentLang = LANGUAGES.find((l) => l.code === i18n.language) || LANGUAGES[0];
@@ -27,9 +28,19 @@ const LanguageSwitcher = ({ collapsed = false, variant = "sidebar" }: LanguageSw
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const handleSelect = (code: string) => {
-        i18n.changeLanguage(code);
-        setIsOpen(false);
+    const handleSelect = async (code: string) => {
+        try {
+            if (code !== 'en' && !i18n.hasResourceBundle(code, 'translation')) {
+                setIsLoading(true);
+                await loadLanguage(code);
+            }
+            await i18n.changeLanguage(code);
+            setIsOpen(false);
+        } catch (error) {
+            console.error("Failed to switch language:", error);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     if (variant === "page") {

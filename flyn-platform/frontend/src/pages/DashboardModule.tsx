@@ -31,8 +31,8 @@ const DashboardModule = () => {
     return <CRMDashboard />;
   }
 
-  const config = getModuleConfig(moduleKey);
   const { t } = useTranslation();
+  const config = getModuleConfig(moduleKey, t);
 
   const [searchValue, setSearchValue] = useState("");
 

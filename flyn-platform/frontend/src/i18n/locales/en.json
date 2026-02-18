@@ -365,5 +365,331 @@
     },
     "dashboardModule": {
         "searchPlaceholder": "Search {{title}}..."
+    },
+    "crmDashboard": {
+        "subtitle": "Manage contacts, deals, and activities",
+        "demoMode": "Demo Mode",
+        "live": "Live",
+        "seedData": "Seed Demo Data",
+        "refresh": "Refresh",
+        "addContact": "Add Contact",
+        "kpi": {
+            "totalContacts": "Total Contacts",
+            "qualifiedLeads": "Qualified Leads",
+            "leadsTotal": "{{count}} total leads",
+            "dealsWonValue": "Deals Won Value",
+            "dealsClosed": "{{count}} deals closed",
+            "conversionRate": "Conversion Rate",
+            "leadsToCustomers": "Leads → Customers"
+        },
+        "pipeline": {
+            "title": "Deal Pipeline",
+            "summary": "{{count}} deals · {{value}} total",
+            "stages": {
+                "new": "New",
+                "qualified": "Qualified",
+                "proposal": "Proposal",
+                "negotiation": "Negotiation",
+                "won": "Won",
+                "lost": "Lost"
+            }
+        },
+        "sources": {
+            "title": "Lead Sources"
+        },
+        "contacts": {
+            "title": "Contacts",
+            "total": "{{count}} total",
+            "searchPlaceholder": "Search contacts...",
+            "filterAll": "All Status",
+            "status": {
+                "lead": "Lead",
+                "qualified": "Qualified",
+                "customer": "Customer",
+                "churned": "Churned",
+                "inactive": "Inactive"
+            },
+            "table": {
+                "name": "Name",
+                "company": "Company",
+                "status": "Status",
+                "score": "Score",
+                "source": "Source",
+                "noContacts": "No contacts found",
+                "connectMongo": "Connect to MongoDB to see live data. Click \"Seed Demo Data\" to get started."
+            },
+            "pagination": {
+                "pageInfo": "Page {{page}} of {{total}}",
+                "prev": "Prev",
+                "next": "Next"
+            }
+        },
+        "activity": {
+            "title": "Recent Activity",
+            "empty": "No recent activities"
+        }
+    },
+    "moduleConfig": {
+        "crm": {
+            "title": "CRM",
+            "description": "Manage contacts, deals, and pipelines",
+            "kpis": {
+                "leads": "Total Leads",
+                "qualified": "Qualified",
+                "deals": "Deals Won",
+                "conversion": "Conversion"
+            },
+            "actions": {
+                "addLead": "Add Lead",
+                "import": "Import",
+                "aiSuggest": "AI Suggestions"
+            },
+            "table": {
+                "title": "Leads",
+                "columns": {
+                    "name": "Name",
+                    "status": "Status",
+                    "company": "Company",
+                    "email": "Email",
+                    "lastContact": "Last Contact"
+                }
+            },
+            "analytics": {
+                "pipeline": "Pipeline Value",
+                "sources": "Lead Sources",
+                "activity": "Activity This Week"
+            },
+            "aiInsights": {
+                "followUp": "Follow up with Caroline Hall",
+                "followUpDesc": "Last contact was 3 days ago. Engagement score is high.",
+                "conversionTrend": "Conversion rate trending up",
+                "conversionTrendDesc": "Your conversion rate increased by 3.2% compared to last month.",
+                "attentionNeeded": "2 leads need attention",
+                "attentionNeededDesc": "These leads haven't been contacted in over 7 days."
+            },
+            "systemEvents": {
+                "emailed": "Caroline Hall was emailed",
+                "newLead": "New lead added: James Wilson",
+                "dealClosed": "Deal closed: TechCorp - $12,000",
+                "statusUpdated": "Lead status updated to Qualified"
+            }
+        },
+        "hr": {
+            "title": "HR",
+            "description": "Team and employee management",
+            "kpis": {
+                "employees": "Employees",
+                "attendance": "Attendance",
+                "leave": "Leave Requests",
+                "positions": "Open Positions"
+            },
+            "actions": {
+                "addEmployee": "Add Employee",
+                "payroll": "Run Payroll",
+                "smartSchedule": "Smart Schedule"
+            },
+            "table": {
+                "title": "Employees",
+                "columns": {
+                    "employee": "Employee",
+                    "department": "Department",
+                    "status": "Status",
+                    "role": "Role"
+                }
+            },
+            "analytics": {
+                "payrollTrend": "Payroll Trend",
+                "byDepartment": "By Department",
+                "attendanceRate": "Attendance Rate"
+            },
+            "aiInsights": {
+                "schedulingConflict": "Scheduling conflict detected",
+                "schedulingConflictDesc": "3 team members are scheduled for the same meeting slot.",
+                "reviewsDue": "Performance reviews due",
+                "reviewsDueDesc": "12 employees have reviews due this week."
+            },
+            "systemEvents": {
+                "trainingScheduled": "New training session scheduled",
+                "leaveApproved": "Leave request approved: Emily Baker",
+                "policyUpdated": "Policy document updated"
+            }
+        },
+        "events": {
+            "title": "Events",
+            "description": "Conversion funnel and real-time registration tracking",
+            "kpis": {
+                "registrations": "Total Registrations",
+                "conversion": "Conversion Rate",
+                "revenue": "Event Revenue",
+                "checkedIn": "Checked-in Guests"
+            },
+            "actions": {
+                "createEvent": "Create Event",
+                "inviteGuests": "Invite Guests",
+                "exportList": "Export Attendee List",
+                "draftDescription": "Draft Event Description"
+            },
+            "table": {
+                "title": "Upcoming Events",
+                "columns": {
+                    "eventName": "Event Name",
+                    "dateTime": "Date/Time",
+                    "capacity": "Capacity Status",
+                    "visibility": "Visibility"
+                }
+            },
+            "analytics": {
+                "funnel": "Registration Funnel",
+                "channels": "Channel Performance",
+                "velocity": "Daily Registration Velocity"
+            },
+            "aiInsights": {
+                "lowRsvp": "Low RSVP rate for Winter Gala",
+                "lowRsvpDesc": "Suggesting an SMS reminder blast to boost registrations.",
+                "attendanceEst": "Estimated final attendance: 145 guests",
+                "attendanceEstDesc": "Based on current RSVP trends and historical show-up rates.",
+                "optimalTime": "Optimal send time identified",
+                "optimalTimeDesc": "Reminders sent at 10 AM get 23% higher open rates."
+            },
+            "systemEvents": {
+                "newRsvp": "New RSVP: Winter Gala - Sarah Johnson",
+                "paymentConfirmed": "Payment confirmed: $150 - Leadership Summit",
+                "feedbackSubmitted": "Feedback submitted: Community Mixer",
+                "bulkInvite": "Bulk invitation sent: 500 guests"
+            }
+        },
+        "church": {
+            "title": "Church & Community",
+            "description": "Member engagement hub for ministry and congregation",
+            "kpis": {
+                "members": "Total Members",
+                "attendance": "Attendance Rate",
+                "donations": "Monthly Donations",
+                "engagement": "Ministry Engagement"
+            },
+            "actions": {
+                "addMember": "Add Member",
+                "broadcast": "Send Broadcast",
+                "createEvent": "Create Event",
+                "engagementReport": "Generate Engagement Report"
+            },
+            "table": {
+                "title": "Member Directory",
+                "columns": {
+                    "name": "Name",
+                    "status": "Status",
+                    "discipleship": "Discipleship Stage",
+                    "ministryTier": "Ministry Tier",
+                    "lastAttendance": "Last Attendance",
+                    "givingScore": "Giving Score"
+                }
+            },
+            "analytics": {
+                "growth": "Growth Trends",
+                "giving": "Giving Capacity vs Actual",
+                "smallGroups": "Small Group Attendance"
+            },
+            "aiInsights": {
+                "atRisk": "3 members at risk of disengaging",
+                "atRiskDesc": "Based on attendance patterns, Emily Williams and 2 others haven't attended in 3+ weeks.",
+                "predictedGiving": "Predicted giving for next month: $12K",
+                "predictedGivingDesc": "Based on historical trends and current engagement levels.",
+                "highCapacity": "Giving capacity score: High for 45 members",
+                "highCapacityDesc": "Consider targeted stewardship outreach for these households.",
+                "youthGrowth": "Youth ministry growing",
+                "youthGrowthDesc": "Youth attendance up 15% this month. Consider expanding programs."
+            },
+            "systemEvents": {
+                "prayerRequest": "New prayer request from Michael Chen",
+                "donationReceived": "Donation received: $250 - Sarah Johnson",
+                "newMember": "New member sign-up: Amanda Foster",
+                "titheReport": "Weekly tithe report generated"
+            }
+        },
+        "coaches": {
+            "title": "Coaches",
+            "description": "Coaching operating system for revenue, retention, and sessions",
+            "kpis": {
+                "clients": "Active Clients",
+                "sessions": "Sessions Completed",
+                "revenue": "Total Revenue",
+                "health": "Coach Health Score"
+            },
+            "actions": {
+                "createProgram": "Create Program",
+                "bookSession": "Book Session",
+                "messageClient": "Message Client",
+                "workloadBalancing": "Coach Workload Balancing"
+            },
+            "table": {
+                "title": "Coach & Client Roster",
+                "columns": {
+                    "coachName": "Coach Name",
+                    "health": "Health",
+                    "activePrograms": "Active Programs",
+                    "successProb": "Client Success Probability",
+                    "nextSession": "Next Scheduled Session"
+                }
+            },
+            "analytics": {
+                "capacity": "Session Volume vs Capacity",
+                "completion": "Program Completion Rates",
+                "revenue": "Revenue Trends"
+            },
+            "aiInsights": {
+                "lowSuccess": "Client X has low success probability",
+                "lowSuccessDesc": "Sarah Chen's client 'Alex Rivera' shows declining engagement. Suggest immediate follow-up.",
+                "capacityWarning": "Coach David Lee at 90% capacity",
+                "capacityWarningDesc": "Consider redistributing 2 clients to maintain quality of service.",
+                "highPerformer": "High performer: Maria Garcia",
+                "highPerformerDesc": "87% client success rate with excellent retention. Consider for mentor role."
+            },
+            "systemEvents": {
+                "notesUpdated": "Session notes updated: John Smith + Client B",
+                "milestone": "Milestone achieved: Alex completed Week 8",
+                "newEnrollment": "New program enrollment: Leadership Mastery",
+                "feedback": "Session feedback submitted: 5 stars"
+            }
+        },
+        "freelancers": {
+            "title": "Freelancers",
+            "description": "Projects and invoicing",
+            "kpis": {
+                "projects": "Active Projects",
+                "clients": "Total Clients",
+                "revenue": "Revenue MTD",
+                "invoices": "Pending Invoices"
+            },
+            "actions": {
+                "newProject": "New Project",
+                "createInvoice": "Create Invoice",
+                "aiEstimate": "AI Estimate"
+            },
+            "table": {
+                "title": "Projects",
+                "columns": {
+                    "project": "Project",
+                    "client": "Client",
+                    "status": "Status",
+                    "budget": "Budget",
+                    "deadline": "Deadline"
+                }
+            },
+            "analytics": {
+                "income": "Income This Year",
+                "projectStatus": "Project Status"
+            },
+            "aiInsights": {
+                "invoiceReminder": "Invoice reminder",
+                "invoiceReminderDesc": "Invoice #1234 is overdue by 5 days. Consider sending a reminder.",
+                "timelineRisk": "Project timeline at risk",
+                "timelineRiskDesc": "API Integration deadline is in 5 days. 40% remaining."
+            },
+            "systemEvents": {
+                "paymentReceived": "Payment received: $5,000",
+                "invoiceSent": "Invoice #1245 sent",
+                "projectCreated": "New project created: Brand Identity"
+            }
+        }
     }
 }

@@ -8,28 +8,24 @@ loadEnv();
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const corsOriginsEnv = process.env.CORS_ORIGINS;
-  const allowedOrigins = corsOriginsEnv
-    ? corsOriginsEnv
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [
+  app.enableCors({
+    origin: (origin, callback) => {
+      const allowedOrigins = [
         'http://localhost:8080',
-        'http://127.0.0.1:8080',
-        'http://192.168.1.9:8080',
+        'http://localhost:8081',
         'http://localhost:5173',
         'http://127.0.0.1:5173',
         'https://myflynai.com',
       ];
-
-  app.enableCors({
-    origin: (origin, callback) => {
       // allow non-browser requests (no Origin header)
       if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
-      return callback(new Error(`CORS blocked for origin: ${origin}`), false);
+      if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
     },
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization', 'x-tenant-id'],
   });

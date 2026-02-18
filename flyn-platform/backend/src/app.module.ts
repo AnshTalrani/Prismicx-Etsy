@@ -8,11 +8,13 @@ import { TenantsModule } from './tenants/tenants.module';
 import { OrchestratorModule } from './orchestrator';
 import { ChannelsModule } from './channels/channels.module';
 import { CrmModule } from './crm';
+import { TranslationModule } from './translation/translation.module';
 
 @Module({
   imports: [
     FirebaseModule,
     TenantsModule,
+    TranslationModule,
     ChatwootModule,
     IntegrationsModule,
     OrchestratorModule,
