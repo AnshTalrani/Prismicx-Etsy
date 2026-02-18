@@ -483,7 +483,13 @@ class OrchestratorApiClient {
                     sort,
                     limit: config.limit,
                     skip: config.skip,
-                    aiRouterInput: config.use_ai_query ? config.ai_query_source : undefined,
+                    // If AI query is enabled, send the prompt text directly
+                    // (unless it looks like a {{node.path}} reference)
+                    ...(config.use_ai_query && config.ai_query_source ? (
+                        (config.ai_query_source as string).trim().startsWith('{{')
+                            ? { useQueryFrom: config.ai_query_source }
+                            : { aiQueryPrompt: config.ai_query_source }
+                    ) : {}),
                 };
             }
 
