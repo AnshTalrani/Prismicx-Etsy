@@ -28,6 +28,8 @@ import {
     AIRouterExecutor,
     MongoDBExecutor,
 } from './node-executor';
+import { CrmModule } from '../crm/crm.module';
+import { CRMExecutor } from '../crm/crm.executor';
 
 /**
  * Orchestrator Module
@@ -39,6 +41,7 @@ import {
 @Module({
     imports: [
         FirebaseModule,
+        CrmModule,
         HttpModule.register({
             timeout: 30000,
             maxRedirects: 5,
@@ -76,6 +79,7 @@ import {
         EndExecutor,
         AIRouterExecutor,
         MongoDBExecutor,
+        CRMExecutor,
     ],
     exports: [
         OrchestratorService,

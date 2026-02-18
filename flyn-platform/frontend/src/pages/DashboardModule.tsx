@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,22 +14,25 @@ import {
   getModuleConfig,
   renderStatusBadge,
 } from "@/components/dashboard";
+import CRMDashboard from "./CRMDashboard";
 
 /**
  * DashboardModule - Unified 6-Layer Dashboard Structure
  * 
- * All modules inherit the same layout automatically:
- * 1. Header KPI Strip (3-6 KPIs)
- * 2. Primary Action Bar (1 primary, up to 2 secondary, grouped AI actions)
- * 3. Core Operational Table (sortable, filterable, bulk actions, saved views)
- * 4. Contextual Analytics (3-5 charts, time-range selector)
- * 5. AI Insight Panel (collapsible, non-intrusive)
- * 6. Activity & System Feed (chronological, human-readable)
+ * All modules inherit the same layout automatically.
+ * Plugin modules (like CRM) can override with custom dashboards.
  */
 const DashboardModule = () => {
   const { module } = useParams<{ module: string }>();
   const moduleKey = module || "crm";
+
+  // CRM has its own custom full-page dashboard
+  if (moduleKey === "crm") {
+    return <CRMDashboard />;
+  }
+
   const config = getModuleConfig(moduleKey);
+  const { t } = useTranslation();
 
   const [searchValue, setSearchValue] = useState("");
 
@@ -55,7 +59,7 @@ const DashboardModule = () => {
 
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         <DashboardLayout
           // Layer 1: KPI Strip
           kpiStrip={<KPIStrip kpis={config.kpis} />}
@@ -69,7 +73,7 @@ const DashboardModule = () => {
               aiActions={config.aiActions}
               searchValue={searchValue}
               onSearchChange={setSearchValue}
-              searchPlaceholder={`Search ${config.title.toLowerCase()}...`}
+              searchPlaceholder={t("dashboardModule.searchPlaceholder", { title: config.title.toLowerCase() })}
             />
           }
           // Layer 3: Core Operational Table
@@ -80,13 +84,13 @@ const DashboardModule = () => {
               data={filteredData}
               selectable
               bulkActions={[
-                { id: "export", label: "Export", onClick: (ids) => console.log("Export:", ids) },
-                { id: "delete", label: "Delete", onClick: (ids) => console.log("Delete:", ids), variant: "destructive" },
+                { id: "export", label: t("common.export"), onClick: (ids) => console.log("Export:", ids) },
+                { id: "delete", label: t("common.delete"), onClick: (ids) => console.log("Delete:", ids), variant: "destructive" },
               ]}
               savedViews={[
-                { id: "all", name: "All" },
-                { id: "active", name: "Active" },
-                { id: "pending", name: "Pending" },
+                { id: "all", name: t("common.all") },
+                { id: "active", name: t("common.active") },
+                { id: "pending", name: t("common.pending") },
               ]}
               currentView="all"
             />

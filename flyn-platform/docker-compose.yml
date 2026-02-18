@@ -67,6 +67,26 @@ services:
       - ./chatwoot.env:/app/chatwoot.env
     command: sh /app/setup_chatwoot.sh
 
+  nocobase:
+    image: nocobase/nocobase:latest
+    ports:
+      - "13000:80"
+    depends_on:
+      - db
+    environment:
+      - APP_ENV=production
+      - APP_KEY=flyn-nocobase-secret-key-change-me
+      - DB_DIALECT=postgres
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_DATABASE=nocobase
+      - DB_USER=chatwoot
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - TZ=Asia/Kolkata
+    volumes:
+      - nocobase_storage:/app/nocobase/storage
+
 volumes:
   postgres_data:
   redis_data:
+  nocobase_storage:

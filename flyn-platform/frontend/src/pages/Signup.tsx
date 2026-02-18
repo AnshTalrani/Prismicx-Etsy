@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Building2, Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import FlynLogo from "@/components/FlynLogo";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { auth } from "@/lib/firebase";
 import { FirebaseError } from "firebase/app";
 import { createUserWithEmailAndPassword, getIdToken } from "firebase/auth";
@@ -18,8 +20,9 @@ const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  
+
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,11 +30,11 @@ const Signup = () => {
     setError("");
 
     if (!auth) {
-      setError("Firebase is not configured. Set VITE_FIREBASE_* env vars (see .env.example) and restart the dev server.");
+      setError(t("auth.firebaseNotConfigured"));
       setIsLoading(false);
       return;
     }
-    
+
     try {
       // 1) Create Firebase user
       const cred = await createUserWithEmailAndPassword(auth, email, password);
@@ -53,9 +56,9 @@ const Signup = () => {
       if (err instanceof FirebaseError) {
         setError(`${err.code}: ${err.message}`);
       } else if (err instanceof Error) {
-        setError(err.message || "Signup failed. Please try again.");
+        setError(err.message || t("auth.signupFailed"));
       } else {
-        setError("Signup failed. Please try again.");
+        setError(t("auth.signupFailed"));
       }
     } finally {
       setIsLoading(false);
@@ -70,26 +73,31 @@ const Signup = () => {
         transition={{ duration: 0.4 }}
         className="w-full max-w-md"
       >
+        {/* Language Switcher */}
+        <div className="flex justify-end mb-4">
+          <LanguageSwitcher variant="page" />
+        </div>
+
         <div className="mb-8 flex justify-center">
           <FlynLogo size="lg" />
         </div>
 
         <div className="text-center mb-8">
-          <h2 className="text-2xl font-bold text-foreground">Create your account</h2>
+          <h2 className="text-2xl font-bold text-foreground">{t("auth.createAccount")}</h2>
           <p className="text-muted-foreground mt-2">
-            Start your journey with Flyn
+            {t("auth.startJourney")}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="companyName">Company Name</Label>
+            <Label htmlFor="companyName">{t("auth.companyName")}</Label>
             <div className="relative">
               <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 id="companyName"
                 type="text"
-                placeholder="Your Company"
+                placeholder={t("auth.companyPlaceholder")}
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 className="pl-10 h-12"
@@ -99,13 +107,13 @@ const Signup = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("auth.email")}</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 id="email"
                 type="email"
-                placeholder="you@company.com"
+                placeholder={t("auth.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="pl-10 h-12"
@@ -115,7 +123,7 @@ const Signup = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("auth.password")}</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
@@ -160,20 +168,20 @@ const Signup = () => {
             {isLoading ? (
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Creating account...
+                {t("auth.creatingAccount")}
               </div>
             ) : (
               <span className="flex items-center gap-2">
-                Get Started <ArrowRight className="h-4 w-4" />
+                {t("auth.getStarted")} <ArrowRight className="h-4 w-4" />
               </span>
             )}
           </Button>
         </form>
 
         <p className="text-center text-sm text-muted-foreground mt-6">
-          Already have an account?{" "}
+          {t("auth.alreadyHaveAccount")}{" "}
           <Link to="/login" className="text-primary hover:underline font-medium">
-            Sign in
+            {t("auth.signInLink")}
           </Link>
         </p>
       </motion.div>

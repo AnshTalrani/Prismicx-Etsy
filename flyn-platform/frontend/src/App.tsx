@@ -29,17 +29,18 @@ import WhiteLabel from "./pages/WhiteLabel";
 import LandingAdmin from "./pages/admin/LandingAdmin";
 import ExecutionViewer from "./pages/ExecutionViewer";
 import NotFound from "./pages/NotFound";
+import PluginRegistry from "./pages/PluginRegistry";
 
 const queryClient = new QueryClient();
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated } = useAuth();
-  
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
-  
+
   return <>{children}</>;
 };
 
@@ -52,7 +53,7 @@ const AppRoutes = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/onboarding" element={<Onboarding />} />
-      
+
       {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/dashboard/:module" element={<ProtectedRoute><DashboardModule /></ProtectedRoute>} />
@@ -60,13 +61,14 @@ const AppRoutes = () => {
       <Route path="/dialer" element={<ProtectedRoute><Dialer /></ProtectedRoute>} />
       <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
       <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
+      <Route path="/plugins" element={<ProtectedRoute><PluginRegistry /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
       <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
       <Route path="/admin/landing" element={<ProtectedRoute><LandingAdmin /></ProtectedRoute>} />
       <Route path="/execution-viewer" element={<ExecutionViewer />} />
-      
+
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

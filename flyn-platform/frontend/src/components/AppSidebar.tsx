@@ -21,12 +21,14 @@ import {
   Zap,
   ChevronDown,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranding } from "@/contexts/BrandingContext";
 import { usePlan, FeatureKey } from "@/contexts/PlanContext";
 import { useUsage, UsageMetricKey, USAGE_THRESHOLDS } from "@/contexts/UsageContext";
 import FlynLogo from "@/components/FlynLogo";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Sidebar animation specs from docs
@@ -39,7 +41,7 @@ const SIDEBAR_ANIMATION = {
 
 interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
-  label: string;
+  labelKey: string;
   path: string;
   badge?: number;
   featureKey?: FeatureKey;
@@ -47,7 +49,7 @@ interface NavItem {
 }
 
 interface NavGroup {
-  label?: string;
+  labelKey?: string;
   items: NavItem[];
   defaultOpen?: boolean;
 }
@@ -55,31 +57,31 @@ interface NavGroup {
 // Navigation structure with feature gates
 const navGroups: NavGroup[] = [
   {
-    label: "Communication",
+    labelKey: "sidebar.communication",
     items: [
-      { icon: Inbox, label: "Inbox", path: "/inbox", badge: 12, usageMetric: "messages.sent" },
-      { icon: Phone, label: "Dialer", path: "/dialer", featureKey: "telephony.calls.live", usageMetric: "calls.minutes" },
+      { icon: Inbox, labelKey: "sidebar.inbox", path: "/inbox", badge: 12, usageMetric: "messages.sent" },
+      { icon: Phone, labelKey: "sidebar.dialer", path: "/dialer", featureKey: "telephony.calls.live", usageMetric: "calls.minutes" },
     ],
     defaultOpen: true,
   },
   {
-    label: "Modules",
+    labelKey: "sidebar.modules",
     items: [
-      { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-      { icon: Users, label: "CRM", path: "/dashboard/crm", featureKey: "crm.contacts" },
-      { icon: Calendar, label: "Events", path: "/dashboard/events" },
-      { icon: Briefcase, label: "HR", path: "/dashboard/hr" },
-      { icon: Church, label: "Church", path: "/dashboard/church" },
-      { icon: GraduationCap, label: "Coaches", path: "/dashboard/coaches" },
-      { icon: Briefcase, label: "Freelancers", path: "/dashboard/freelancers" },
+      { icon: LayoutDashboard, labelKey: "sidebar.dashboard", path: "/dashboard" },
+      { icon: Users, labelKey: "sidebar.crm", path: "/dashboard/crm", featureKey: "crm.contacts" },
+      { icon: Calendar, labelKey: "sidebar.events", path: "/dashboard/events" },
+      { icon: Briefcase, labelKey: "sidebar.hr", path: "/dashboard/hr" },
+      { icon: Church, labelKey: "sidebar.church", path: "/dashboard/church" },
+      { icon: GraduationCap, labelKey: "sidebar.coaches", path: "/dashboard/coaches" },
+      { icon: Briefcase, labelKey: "sidebar.freelancers", path: "/dashboard/freelancers" },
     ],
     defaultOpen: true,
   },
   {
-    label: "Intelligence",
+    labelKey: "sidebar.intelligence",
     items: [
-      { icon: Bot, label: "AI Agents", path: "/ai-agents", featureKey: "ai.agent.builder", usageMetric: "ai.tokens" },
-      { icon: GitBranch, label: "Automations", path: "/automations", featureKey: "automation.builder" },
+      { icon: Bot, labelKey: "sidebar.aiAgents", path: "/ai-agents", featureKey: "ai.agent.builder", usageMetric: "ai.tokens" },
+      { icon: GitBranch, labelKey: "sidebar.automations", path: "/automations", featureKey: "automation.builder" },
     ],
     defaultOpen: true,
   },
@@ -96,15 +98,16 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
   const { branding } = useBranding();
   const { isEntitled, isSandboxMode, getRequiredPlanForFeature, currentPlan } = usePlan();
   const { getUsagePercentage, getThresholdStatus } = useUsage();
+  const { t } = useTranslation();
   const [expandedGroups, setExpandedGroups] = useState<string[]>(
-    navGroups.filter(g => g.defaultOpen).map(g => g.label || "")
+    navGroups.filter(g => g.defaultOpen).map(g => g.labelKey || "")
   );
 
-  const toggleGroup = (label: string) => {
-    setExpandedGroups(prev => 
-      prev.includes(label) 
-        ? prev.filter(l => l !== label)
-        : [...prev, label]
+  const toggleGroup = (labelKey: string) => {
+    setExpandedGroups(prev =>
+      prev.includes(labelKey)
+        ? prev.filter(l => l !== labelKey)
+        : [...prev, labelKey]
     );
   };
 
@@ -114,7 +117,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
     if (item.featureKey && !isEntitled(item.featureKey)) {
       return { type: "locked" as const, icon: Lock };
     }
-    
+
     // Check usage threshold
     if (item.usageMetric) {
       const threshold = getThresholdStatus(item.usageMetric);
@@ -122,12 +125,12 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
         return { type: "warning" as const, icon: AlertCircle, threshold };
       }
     }
-    
+
     // Regular badge
     if (item.badge) {
       return { type: "count" as const, count: item.badge };
     }
-    
+
     return null;
   };
 
@@ -156,7 +159,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
             </motion.div>
           )}
         </AnimatePresence>
-        
+
         {isCollapsed && (
           branding.logoUrl ? (
             <img src={branding.logoUrl} alt={branding.appName} className="h-6 object-contain" />
@@ -164,7 +167,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
             <FlynLogo size="sm" showText={false} variant="white" />
           )
         )}
-        
+
         <button
           onClick={onToggle}
           className={cn(
@@ -184,18 +187,18 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-3 px-2">
         {navGroups.map((group) => {
-          const isExpanded = expandedGroups.includes(group.label || "");
+          const isExpanded = expandedGroups.includes(group.labelKey || "");
           const hasActiveItem = group.items.some(i => location.pathname === i.path);
-          
+
           return (
-            <div key={group.label} className="mb-2">
+            <div key={group.labelKey} className="mb-2">
               {/* Group header */}
-              {group.label && !isCollapsed && (
+              {group.labelKey && !isCollapsed && (
                 <button
-                  onClick={() => toggleGroup(group.label!)}
+                  onClick={() => toggleGroup(group.labelKey!)}
                   className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider hover:text-sidebar-foreground transition-colors"
                 >
-                  <span>{group.label}</span>
+                  <span>{t(group.labelKey)}</span>
                   <motion.div
                     animate={{ rotate: isExpanded ? 90 : 0 }}
                     transition={{ duration: 0.14 }}
@@ -204,7 +207,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
                   </motion.div>
                 </button>
               )}
-              
+
               {/* Group items */}
               <AnimatePresence initial={false}>
                 {(isCollapsed || isExpanded || hasActiveItem) && (
@@ -220,7 +223,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
                       const isActive = location.pathname === item.path;
                       const badgeInfo = getBadgeInfo(item);
                       const isLocked = badgeInfo?.type === "locked";
-                      
+
                       const NavContent = (
                         <div
                           className={cn(
@@ -239,7 +242,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
                               "h-5 w-5 flex-shrink-0 text-sidebar-foreground",
                               isActive && !isLocked && "text-primary"
                             )} />
-                            
+
                             {/* Lock overlay on icon */}
                             {isLocked && isCollapsed && (
                               <div className="absolute -top-1 -right-1 p-0.5 bg-sidebar rounded-full">
@@ -247,7 +250,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
                               </div>
                             )}
                           </div>
-                          
+
                           <AnimatePresence mode="wait">
                             {!isCollapsed && (
                               <motion.span
@@ -259,7 +262,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
                                   isActive && !isLocked && "text-primary font-semibold"
                                 )}
                               >
-                                {item.label}
+                                {t(item.labelKey)}
                               </motion.span>
                             )}
                           </AnimatePresence>
@@ -285,7 +288,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
                           )}
                         </div>
                       );
-                      
+
                       // Wrap with tooltip in collapsed mode
                       if (isCollapsed) {
                         return (
@@ -296,22 +299,22 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
                               </RouterNavLink>
                             </TooltipTrigger>
                             <TooltipContent side="right" className="flex flex-col gap-1">
-                              <span className="font-medium">{item.label}</span>
+                              <span className="font-medium">{t(item.labelKey)}</span>
                               {isLocked && (
                                 <span className="text-xs text-muted-foreground">
-                                  Available on {getRequiredPlanForFeature(item.featureKey!)}+
+                                  {t("sidebar.availableOn", { plan: getRequiredPlanForFeature(item.featureKey!) })}
                                 </span>
                               )}
                               {item.usageMetric && !isLocked && (
                                 <span className="text-xs text-muted-foreground">
-                                  {getUsagePercentage(item.usageMetric)}% used
+                                  {t("sidebar.used", { percent: getUsagePercentage(item.usageMetric) })}
                                 </span>
                               )}
                             </TooltipContent>
                           </Tooltip>
                         );
                       }
-                      
+
                       return (
                         <RouterNavLink key={item.path} to={item.path} className="block">
                           {NavContent}
@@ -332,17 +335,20 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
         {!isCollapsed && (
           <div className="px-3 py-2 mb-2 rounded-lg bg-sidebar-accent/50">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-sidebar-foreground/60">Current Plan</span>
+              <span className="text-xs text-sidebar-foreground/60">{t("sidebar.currentPlan")}</span>
               <span className="text-xs font-semibold text-primary">{currentPlan}</span>
             </div>
             {isSandboxMode() && (
               <p className="text-xs text-sidebar-foreground/40 mt-1">
-                Explore Mode Active
+                {t("sidebar.exploreModeActive")}
               </p>
             )}
           </div>
         )}
-        
+
+        {/* Language Switcher */}
+        <LanguageSwitcher collapsed={isCollapsed} variant="sidebar" />
+
         <RouterNavLink
           to="/settings/white-label"
           className={cn(
@@ -353,9 +359,9 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
           )}
         >
           <Sparkles className="h-5 w-5" />
-          {!isCollapsed && <span className="font-medium">White Label</span>}
+          {!isCollapsed && <span className="font-medium">{t("sidebar.whiteLabel")}</span>}
         </RouterNavLink>
-        
+
         <RouterNavLink
           to="/settings"
           className={cn(
@@ -366,22 +372,22 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
           )}
         >
           <Settings className="h-5 w-5" />
-          {!isCollapsed && <span className="font-medium">Settings</span>}
+          {!isCollapsed && <span className="font-medium">{t("sidebar.settings")}</span>}
         </RouterNavLink>
-        
+
         <button
           onClick={logout}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sidebar-foreground hover:bg-destructive/20 hover:text-destructive transition-colors"
         >
           <LogOut className="h-5 w-5" />
-          {!isCollapsed && <span className="font-medium">Logout</span>}
+          {!isCollapsed && <span className="font-medium">{t("sidebar.logout")}</span>}
         </button>
 
         {/* Sync status (enterprise feature) */}
         {!isCollapsed && (
           <div className="px-3 py-2 flex items-center gap-2 text-xs text-sidebar-foreground/40">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Last synced 2s ago</span>
+            <span>{t("sidebar.lastSynced", { time: "2s" })}</span>
           </div>
         )}
       </div>

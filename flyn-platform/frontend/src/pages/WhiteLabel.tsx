@@ -1,17 +1,18 @@
 import { useState, useRef } from "react";
 import { motion } from "framer-motion";
-import { 
-  Palette, 
-  Image, 
-  Type, 
-  Globe, 
-  Mail, 
-  RotateCcw, 
+import {
+  Palette,
+  Image,
+  Type,
+  Globe,
+  Mail,
+  RotateCcw,
   Eye,
   Upload,
   Check,
   Sparkles
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,7 @@ const colorPresets = [
 
 const fontOptions = [
   "Inter",
-  "Roboto", 
+  "Roboto",
   "Open Sans",
   "Lato",
   "Poppins",
@@ -47,6 +48,7 @@ const WhiteLabel = () => {
   const [previewMode, setPreviewMode] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const faviconInputRef = useRef<HTMLInputElement>(null);
+  const { t } = useTranslation();
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -54,7 +56,7 @@ const WhiteLabel = () => {
       const reader = new FileReader();
       reader.onload = (event) => {
         updateBranding({ logoUrl: event.target?.result as string });
-        toast.success("Logo uploaded successfully");
+        toast.success(t("whiteLabel.logoUploaded"));
       };
       reader.readAsDataURL(file);
     }
@@ -66,7 +68,7 @@ const WhiteLabel = () => {
       const reader = new FileReader();
       reader.onload = (event) => {
         updateBranding({ faviconUrl: event.target?.result as string });
-        toast.success("Favicon uploaded successfully");
+        toast.success(t("whiteLabel.faviconUploaded"));
       };
       reader.readAsDataURL(file);
     }
@@ -74,11 +76,11 @@ const WhiteLabel = () => {
 
   const handleReset = () => {
     resetBranding();
-    toast.success("Branding reset to defaults");
+    toast.success(t("whiteLabel.brandingReset"));
   };
 
   const hslToHex = (hsl: string) => {
-    const [h, s, l] = hsl.split(" ").map((v, i) => 
+    const [h, s, l] = hsl.split(" ").map((v, i) =>
       i === 0 ? parseFloat(v) : parseFloat(v.replace("%", ""))
     );
     const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
@@ -121,35 +123,35 @@ const WhiteLabel = () => {
           <div>
             <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
               <Sparkles className="h-7 w-7 text-primary" />
-              White Label
+              {t("whiteLabel.title")}
             </h1>
             <p className="text-muted-foreground mt-1">
-              Customize branding to match your organization
+              {t("whiteLabel.subtitle")}
             </p>
           </div>
           <div className="flex gap-2">
             {isCustomized && (
               <Button variant="outline" onClick={handleReset}>
                 <RotateCcw className="h-4 w-4 mr-2" />
-                Reset
+                {t("common.reset")}
               </Button>
             )}
-            <Button 
+            <Button
               variant={previewMode ? "default" : "outline"}
               onClick={() => setPreviewMode(!previewMode)}
             >
               <Eye className="h-4 w-4 mr-2" />
-              {previewMode ? "Exit Preview" : "Preview"}
+              {previewMode ? t("whiteLabel.exitPreview") : t("whiteLabel.preview")}
             </Button>
           </div>
         </motion.div>
 
         <Tabs defaultValue="branding" className="space-y-6">
           <TabsList className="grid w-full grid-cols-4 max-w-lg">
-            <TabsTrigger value="branding">Branding</TabsTrigger>
-            <TabsTrigger value="colors">Colors</TabsTrigger>
-            <TabsTrigger value="domain">Domain</TabsTrigger>
-            <TabsTrigger value="email">Email</TabsTrigger>
+            <TabsTrigger value="branding">{t("whiteLabel.branding")}</TabsTrigger>
+            <TabsTrigger value="colors">{t("whiteLabel.colors")}</TabsTrigger>
+            <TabsTrigger value="domain">{t("whiteLabel.domain")}</TabsTrigger>
+            <TabsTrigger value="email">{t("whiteLabel.email")}</TabsTrigger>
           </TabsList>
 
           {/* Branding Tab */}
@@ -160,44 +162,44 @@ const WhiteLabel = () => {
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Image className="h-5 w-5" />
-                    Logo
+                    {t("whiteLabel.logo")}
                   </CardTitle>
                   <CardDescription>
-                    Upload your organization's logo (PNG, SVG recommended)
+                    {t("whiteLabel.logoDesc")}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div 
+                  <div
                     className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
                     onClick={() => logoInputRef.current?.click()}
                   >
                     {branding.logoUrl ? (
-                      <img 
-                        src={branding.logoUrl} 
-                        alt="Logo preview" 
+                      <img
+                        src={branding.logoUrl}
+                        alt="Logo preview"
                         className="max-h-16 mx-auto object-contain"
                       />
                     ) : (
                       <div className="text-muted-foreground">
                         <Upload className="h-8 w-8 mx-auto mb-2" />
-                        <p className="text-sm">Click to upload logo</p>
+                        <p className="text-sm">{t("whiteLabel.clickToUploadLogo")}</p>
                       </div>
                     )}
                   </div>
-                  <input 
+                  <input
                     ref={logoInputRef}
-                    type="file" 
-                    accept="image/*" 
-                    className="hidden" 
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
                     onChange={handleLogoUpload}
                   />
                   {branding.logoUrl && (
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       size="sm"
                       onClick={() => updateBranding({ logoUrl: null })}
                     >
-                      Remove Logo
+                      {t("whiteLabel.removeLogo")}
                     </Button>
                   )}
                 </CardContent>
@@ -208,31 +210,31 @@ const WhiteLabel = () => {
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Type className="h-5 w-5" />
-                    App Identity
+                    {t("whiteLabel.appIdentity")}
                   </CardTitle>
                   <CardDescription>
-                    Configure your app's name and text branding
+                    {t("whiteLabel.appIdentityDesc")}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>App Name</Label>
-                    <Input 
+                    <Label>{t("whiteLabel.appName")}</Label>
+                    <Input
                       value={branding.appName}
                       onChange={(e) => updateBranding({ appName: e.target.value })}
                       placeholder="My Business"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Logo Text (when no logo image)</Label>
-                    <Input 
+                    <Label>{t("whiteLabel.logoText")}</Label>
+                    <Input
                       value={branding.logoText}
                       onChange={(e) => updateBranding({ logoText: e.target.value })}
                       placeholder="Company Name"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Font Family</Label>
+                    <Label>{t("whiteLabel.fontFamily")}</Label>
                     <select
                       value={branding.fontFamily}
                       onChange={(e) => updateBranding({ fontFamily: e.target.value })}
@@ -251,35 +253,35 @@ const WhiteLabel = () => {
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Image className="h-5 w-5" />
-                    Favicon
+                    {t("whiteLabel.favicon")}
                   </CardTitle>
                   <CardDescription>
-                    Browser tab icon (32x32 or 64x64 recommended)
+                    {t("whiteLabel.faviconDesc")}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div 
+                  <div
                     className="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors"
                     onClick={() => faviconInputRef.current?.click()}
                   >
                     {branding.faviconUrl ? (
-                      <img 
-                        src={branding.faviconUrl} 
-                        alt="Favicon preview" 
+                      <img
+                        src={branding.faviconUrl}
+                        alt="Favicon preview"
                         className="h-8 w-8 mx-auto object-contain"
                       />
                     ) : (
                       <div className="text-muted-foreground">
                         <Upload className="h-6 w-6 mx-auto mb-2" />
-                        <p className="text-sm">Upload favicon</p>
+                        <p className="text-sm">{t("whiteLabel.uploadFavicon")}</p>
                       </div>
                     )}
                   </div>
-                  <input 
+                  <input
                     ref={faviconInputRef}
-                    type="file" 
-                    accept="image/*" 
-                    className="hidden" 
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
                     onChange={handleFaviconUpload}
                   />
                 </CardContent>
@@ -288,20 +290,20 @@ const WhiteLabel = () => {
               {/* Powered By Toggle */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Visibility</CardTitle>
+                  <CardTitle className="text-lg">{t("whiteLabel.visibility")}</CardTitle>
                   <CardDescription>
-                    Control branding visibility options
+                    {t("whiteLabel.visibilityDesc")}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <Label className="font-medium">Show "Powered by Flyn"</Label>
+                      <Label className="font-medium">{t("whiteLabel.showPoweredBy")}</Label>
                       <p className="text-sm text-muted-foreground">
-                        Display attribution in footer
+                        {t("whiteLabel.showPoweredByDesc")}
                       </p>
                     </div>
-                    <Switch 
+                    <Switch
                       checked={branding.showPoweredBy}
                       onCheckedChange={(checked) => updateBranding({ showPoweredBy: checked })}
                     />
@@ -317,10 +319,10 @@ const WhiteLabel = () => {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Palette className="h-5 w-5" />
-                  Color Presets
+                  {t("whiteLabel.colorPresets")}
                 </CardTitle>
                 <CardDescription>
-                  Choose a preset or customize your own colors
+                  {t("whiteLabel.colorPresetsDesc")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -328,20 +330,19 @@ const WhiteLabel = () => {
                   {colorPresets.map((preset) => (
                     <button
                       key={preset.name}
-                      onClick={() => updateBranding({ 
-                        primaryColor: preset.primary, 
-                        accentColor: preset.accent 
+                      onClick={() => updateBranding({
+                        primaryColor: preset.primary,
+                        accentColor: preset.accent
                       })}
-                      className={`p-3 rounded-lg border-2 transition-all ${
-                        branding.primaryColor === preset.primary 
-                          ? "border-primary ring-2 ring-primary/20" 
+                      className={`p-3 rounded-lg border-2 transition-all ${branding.primaryColor === preset.primary
+                          ? "border-primary ring-2 ring-primary/20"
                           : "border-border hover:border-primary/50"
-                      }`}
+                        }`}
                     >
-                      <div 
+                      <div
                         className="h-8 w-full rounded-md mb-2"
-                        style={{ 
-                          background: `linear-gradient(135deg, hsl(${preset.primary}) 0%, hsl(${preset.accent}) 100%)` 
+                        style={{
+                          background: `linear-gradient(135deg, hsl(${preset.primary}) 0%, hsl(${preset.accent}) 100%)`
                         }}
                       />
                       <p className="text-xs font-medium truncate">{preset.name}</p>
@@ -351,7 +352,7 @@ const WhiteLabel = () => {
 
                 <div className="grid md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label>Primary Color</Label>
+                    <Label>{t("whiteLabel.primaryColor")}</Label>
                     <div className="flex gap-2">
                       <input
                         type="color"
@@ -359,7 +360,7 @@ const WhiteLabel = () => {
                         onChange={(e) => updateBranding({ primaryColor: hexToHsl(e.target.value) })}
                         className="h-10 w-14 rounded cursor-pointer border-0"
                       />
-                      <Input 
+                      <Input
                         value={branding.primaryColor}
                         onChange={(e) => updateBranding({ primaryColor: e.target.value })}
                         placeholder="252 85% 60%"
@@ -368,7 +369,7 @@ const WhiteLabel = () => {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Accent Color</Label>
+                    <Label>{t("whiteLabel.accentColor")}</Label>
                     <div className="flex gap-2">
                       <input
                         type="color"
@@ -376,7 +377,7 @@ const WhiteLabel = () => {
                         onChange={(e) => updateBranding({ accentColor: hexToHsl(e.target.value) })}
                         className="h-10 w-14 rounded cursor-pointer border-0"
                       />
-                      <Input 
+                      <Input
                         value={branding.accentColor}
                         onChange={(e) => updateBranding({ accentColor: e.target.value })}
                         placeholder="187 85% 53%"
@@ -385,7 +386,7 @@ const WhiteLabel = () => {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Sidebar Background</Label>
+                    <Label>{t("whiteLabel.sidebarBackground")}</Label>
                     <div className="flex gap-2">
                       <input
                         type="color"
@@ -393,7 +394,7 @@ const WhiteLabel = () => {
                         onChange={(e) => updateBranding({ sidebarBgColor: hexToHsl(e.target.value) })}
                         className="h-10 w-14 rounded cursor-pointer border-0"
                       />
-                      <Input 
+                      <Input
                         value={branding.sidebarBgColor}
                         onChange={(e) => updateBranding({ sidebarBgColor: e.target.value })}
                         placeholder="257 75% 10%"
@@ -408,30 +409,30 @@ const WhiteLabel = () => {
             {/* Live Preview */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Live Preview</CardTitle>
+                <CardTitle className="text-lg">{t("whiteLabel.livePreview")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-3">
-                    <Button className="w-full">Primary Button</Button>
-                    <Button variant="outline" className="w-full">Secondary Button</Button>
+                    <Button className="w-full">{t("whiteLabel.primaryButton")}</Button>
+                    <Button variant="outline" className="w-full">{t("whiteLabel.secondaryButton")}</Button>
                     <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">
-                      <p className="text-sm font-medium text-primary">Highlighted Card</p>
+                      <p className="text-sm font-medium text-primary">{t("whiteLabel.highlightedCard")}</p>
                     </div>
                   </div>
-                  <div 
+                  <div
                     className="p-4 rounded-lg text-white"
                     style={{ background: `hsl(${branding.sidebarBgColor})` }}
                   >
-                    <p className="text-sm font-medium mb-2">Sidebar Preview</p>
+                    <p className="text-sm font-medium mb-2">{t("whiteLabel.sidebarPreview")}</p>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 p-2 rounded-lg bg-white/10">
                         <div className="h-4 w-4 rounded bg-white/30" />
-                        <span className="text-sm">Dashboard</span>
+                        <span className="text-sm">{t("sidebar.dashboard")}</span>
                       </div>
                       <div className="flex items-center gap-2 p-2 rounded-lg">
                         <div className="h-4 w-4 rounded bg-white/30" />
-                        <span className="text-sm opacity-70">Inbox</span>
+                        <span className="text-sm opacity-70">{t("sidebar.inbox")}</span>
                       </div>
                     </div>
                   </div>
@@ -446,38 +447,38 @@ const WhiteLabel = () => {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Globe className="h-5 w-5" />
-                  Custom Domain
+                  {t("whiteLabel.customDomain")}
                 </CardTitle>
                 <CardDescription>
-                  Configure your custom domain for white-label access
+                  {t("whiteLabel.customDomainDesc")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Custom Domain</Label>
-                  <Input 
+                  <Label>{t("whiteLabel.customDomain")}</Label>
+                  <Input
                     value={branding.customDomain}
                     onChange={(e) => updateBranding({ customDomain: e.target.value })}
                     placeholder="app.yourdomain.com"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Point your domain's CNAME record to our servers to activate
+                    {t("whiteLabel.cnameInstruction")}
                   </p>
                 </div>
 
                 <div className="p-4 rounded-lg bg-muted/50 border">
-                  <h4 className="font-medium mb-2">DNS Configuration</h4>
+                  <h4 className="font-medium mb-2">{t("whiteLabel.dnsConfiguration")}</h4>
                   <div className="text-sm space-y-2">
                     <div className="flex justify-between p-2 bg-background rounded">
-                      <span className="text-muted-foreground">Type</span>
+                      <span className="text-muted-foreground">{t("whiteLabel.type")}</span>
                       <span className="font-mono">CNAME</span>
                     </div>
                     <div className="flex justify-between p-2 bg-background rounded">
-                      <span className="text-muted-foreground">Name</span>
+                      <span className="text-muted-foreground">{t("whiteLabel.name")}</span>
                       <span className="font-mono">app</span>
                     </div>
                     <div className="flex justify-between p-2 bg-background rounded">
-                      <span className="text-muted-foreground">Value</span>
+                      <span className="text-muted-foreground">{t("whiteLabel.value")}</span>
                       <span className="font-mono">custom.flyn.app</span>
                     </div>
                   </div>
@@ -486,7 +487,7 @@ const WhiteLabel = () => {
                 <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
                   <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
                   <span className="text-sm text-amber-700">
-                    Custom domains are available on Growth plan and above
+                    {t("whiteLabel.domainGrowthPlan")}
                   </span>
                 </div>
               </CardContent>
@@ -499,28 +500,28 @@ const WhiteLabel = () => {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Mail className="h-5 w-5" />
-                  Email Branding
+                  {t("whiteLabel.emailBranding")}
                 </CardTitle>
                 <CardDescription>
-                  Customize emails sent from your workspace
+                  {t("whiteLabel.emailBrandingDesc")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label>From Name</Label>
-                  <Input 
+                  <Label>{t("whiteLabel.fromName")}</Label>
+                  <Input
                     value={branding.emailFromName}
                     onChange={(e) => updateBranding({ emailFromName: e.target.value })}
                     placeholder="Your Company"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Appears as the sender name in recipient's inbox
+                    {t("whiteLabel.fromNameDesc")}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Email Footer Text</Label>
-                  <Input 
+                  <Label>{t("whiteLabel.emailFooter")}</Label>
+                  <Input
                     value={branding.emailFooterText}
                     onChange={(e) => updateBranding({ emailFooterText: e.target.value })}
                     placeholder="Powered by Your Company"
@@ -529,7 +530,7 @@ const WhiteLabel = () => {
 
                 {/* Email Preview */}
                 <div className="p-4 rounded-lg border bg-white dark:bg-gray-900">
-                  <p className="text-sm font-medium mb-3">Email Preview</p>
+                  <p className="text-sm font-medium mb-3">{t("whiteLabel.emailPreview")}</p>
                   <div className="border rounded-lg overflow-hidden">
                     <div className="p-4 bg-muted/30 border-b flex items-center gap-3">
                       {branding.logoUrl ? (
@@ -539,11 +540,11 @@ const WhiteLabel = () => {
                       )}
                     </div>
                     <div className="p-4 text-sm">
-                      <p className="text-muted-foreground mb-2">Hello,</p>
+                      <p className="text-muted-foreground mb-2">{t("whiteLabel.emailHello")}</p>
                       <p className="text-muted-foreground mb-4">
-                        This is a preview of how your branded emails will look.
+                        {t("whiteLabel.emailPreviewText")}
                       </p>
-                      <Button size="sm">Call to Action</Button>
+                      <Button size="sm">{t("whiteLabel.callToAction")}</Button>
                     </div>
                     <div className="p-3 bg-muted/30 border-t text-center text-xs text-muted-foreground">
                       {branding.emailFooterText}
@@ -563,7 +564,7 @@ const WhiteLabel = () => {
             className="fixed bottom-6 right-6 flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-full shadow-lg"
           >
             <Check className="h-4 w-4" />
-            <span className="text-sm font-medium">Changes saved automatically</span>
+            <span className="text-sm font-medium">{t("whiteLabel.changesSaved")}</span>
           </motion.div>
         )}
       </div>

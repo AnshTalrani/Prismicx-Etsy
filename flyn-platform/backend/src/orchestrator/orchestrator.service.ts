@@ -26,6 +26,7 @@ import {
     AIRouterExecutor,
     MongoDBExecutor,
 } from './node-executor/executors';
+import { CRMExecutor } from '../crm/crm.executor';
 
 /**
  * Main Orchestrator Service
@@ -56,6 +57,7 @@ export class OrchestratorService implements OnModuleInit {
         private readonly endExecutor: EndExecutor,
         private readonly aiRouterExecutor: AIRouterExecutor,
         private readonly mongoDBExecutor: MongoDBExecutor,
+        private readonly crmExecutor: CRMExecutor,
     ) { }
 
     onModuleInit() {
@@ -76,6 +78,7 @@ export class OrchestratorService implements OnModuleInit {
         this.executorRegistry.register(this.endExecutor);
         this.executorRegistry.register(this.aiRouterExecutor);
         this.executorRegistry.register(this.mongoDBExecutor);
+        this.executorRegistry.register(this.crmExecutor);
     }
 
     /**

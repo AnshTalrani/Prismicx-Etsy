@@ -1,11 +1,14 @@
 import { motion } from "framer-motion";
 import { Inbox as InboxIcon, MessageSquare, Filter, Search } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { UnifiedInbox } from "@/features/unifiedInbox/UnifiedInbox";
 
 const Inbox = () => {
+  const { t } = useTranslation();
+
   return (
     <AppLayout>
       <div className="h-[calc(100vh-3rem)] flex flex-col">
@@ -16,16 +19,16 @@ const Inbox = () => {
           className="flex items-center justify-between mb-6"
         >
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Unified Inbox</h1>
+            <h1 className="text-3xl font-bold text-foreground">{t("inbox.title")}</h1>
             <p className="text-muted-foreground mt-1">
-              All your conversations in one place
+              {t("inbox.subtitle")}
             </p>
           </div>
           <div className="flex items-center gap-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search conversations..."
+                placeholder={t("inbox.searchPlaceholder")}
                 className="pl-10 w-64"
               />
             </div>

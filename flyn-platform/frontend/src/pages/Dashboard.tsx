@@ -17,6 +17,7 @@ import {
   Zap,
   Sparkles,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { usePlan } from "@/contexts/PlanContext";
@@ -24,69 +25,70 @@ import { useUsage } from "@/contexts/UsageContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { UsageMeter } from "@/components/UsageMeter";
 
-const statsData = [
-  { label: "Active Conversations", value: "128", icon: MessageSquare, trend: "+12%" },
-  { label: "Calls Today", value: "47", icon: Phone, trend: "+8%" },
-  { label: "Automations Run", value: "234", icon: Zap, trend: "+23%" },
-  { label: "Response Time", value: "2.4m", icon: Clock, trend: "-15%" },
-];
-
-const moduleCards = [
-  {
-    icon: Users,
-    title: "CRM",
-    description: "Contacts, deals & pipelines",
-    path: "/dashboard/crm",
-    color: "from-violet-500 to-purple-600",
-  },
-  {
-    icon: Calendar,
-    title: "Events",
-    description: "Event management & RSVPs",
-    path: "/dashboard/events",
-    color: "from-blue-500 to-cyan-500",
-  },
-  {
-    icon: Briefcase,
-    title: "HR",
-    description: "Team & employee management",
-    path: "/dashboard/hr",
-    color: "from-emerald-500 to-teal-500",
-  },
-  {
-    icon: Church,
-    title: "Church",
-    description: "Ministry & congregation tools",
-    path: "/dashboard/church",
-    color: "from-amber-500 to-orange-500",
-  },
-  {
-    icon: GraduationCap,
-    title: "Coaches",
-    description: "Coaching & client sessions",
-    path: "/dashboard/coaches",
-    color: "from-pink-500 to-rose-500",
-  },
-  {
-    icon: Briefcase,
-    title: "Freelancers",
-    description: "Projects & invoicing",
-    path: "/dashboard/freelancers",
-    color: "from-indigo-500 to-violet-500",
-  },
-];
-
-const quickActions = [
-  { icon: Inbox, label: "Open Inbox", path: "/inbox", primary: true },
-  { icon: Phone, label: "Start Call", path: "/dialer", primary: true },
-  { icon: Bot, label: "AI Agents", path: "/ai-agents" },
-  { icon: GitBranch, label: "Automations", path: "/automations" },
-];
-
 const Dashboard = () => {
   const { isSandboxMode, currentPlan } = usePlan();
   const { notify } = useNotifications();
-  
+  const { t } = useTranslation();
+
+  const statsData = [
+    { labelKey: "dashboard.stats.activeConversations", value: "128", icon: MessageSquare, trend: "+12%" },
+    { labelKey: "dashboard.stats.callsToday", value: "47", icon: Phone, trend: "+8%" },
+    { labelKey: "dashboard.stats.automationsRun", value: "234", icon: Zap, trend: "+23%" },
+    { labelKey: "dashboard.stats.responseTime", value: "2.4m", icon: Clock, trend: "-15%" },
+  ];
+
+  const moduleCards = [
+    {
+      icon: Users,
+      titleKey: "dashboard.modules.crm",
+      descKey: "dashboard.modules.crmDesc",
+      path: "/dashboard/crm",
+      color: "from-violet-500 to-purple-600",
+    },
+    {
+      icon: Calendar,
+      titleKey: "dashboard.modules.events",
+      descKey: "dashboard.modules.eventsDesc",
+      path: "/dashboard/events",
+      color: "from-blue-500 to-cyan-500",
+    },
+    {
+      icon: Briefcase,
+      titleKey: "dashboard.modules.hr",
+      descKey: "dashboard.modules.hrDesc",
+      path: "/dashboard/hr",
+      color: "from-emerald-500 to-teal-500",
+    },
+    {
+      icon: Church,
+      titleKey: "dashboard.modules.church",
+      descKey: "dashboard.modules.churchDesc",
+      path: "/dashboard/church",
+      color: "from-amber-500 to-orange-500",
+    },
+    {
+      icon: GraduationCap,
+      titleKey: "dashboard.modules.coaches",
+      descKey: "dashboard.modules.coachesDesc",
+      path: "/dashboard/coaches",
+      color: "from-pink-500 to-rose-500",
+    },
+    {
+      icon: Briefcase,
+      titleKey: "dashboard.modules.freelancers",
+      descKey: "dashboard.modules.freelancersDesc",
+      path: "/dashboard/freelancers",
+      color: "from-indigo-500 to-violet-500",
+    },
+  ];
+
+  const quickActions = [
+    { icon: Inbox, labelKey: "dashboard.quickActions.openInbox", path: "/inbox", primary: true },
+    { icon: Phone, labelKey: "dashboard.quickActions.startCall", path: "/dialer", primary: true },
+    { icon: Bot, labelKey: "dashboard.quickActions.aiAgents", path: "/ai-agents" },
+    { icon: GitBranch, labelKey: "dashboard.quickActions.automations", path: "/automations" },
+  ];
+
   // Trigger welcome notification on first visit
   useEffect(() => {
     const hasSeenWelcome = localStorage.getItem("flyn_welcome_shown");
@@ -106,11 +108,11 @@ const Dashboard = () => {
           className="flex items-center justify-between"
         >
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
+            <h1 className="text-3xl font-bold text-foreground">{t("dashboard.title")}</h1>
             <p className="text-muted-foreground mt-1">
-              {isSandboxMode() 
-                ? "Explore the platform — all actions are simulated." 
-                : "Welcome back! Here's your business at a glance."}
+              {isSandboxMode()
+                ? t("dashboard.sandboxSubtitle")
+                : t("dashboard.welcomeSubtitle")}
             </p>
           </div>
         </motion.div>
@@ -128,14 +130,13 @@ const Dashboard = () => {
               <Link
                 key={action.path}
                 to={action.path}
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium transition-all duration-200 ${
-                  action.primary
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium transition-all duration-200 ${action.primary
                     ? "flyn-button-gradient"
                     : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                }`}
+                  }`}
               >
                 <Icon className="h-4 w-4" />
-                {action.label}
+                {t(action.labelKey)}
               </Link>
             );
           })}
@@ -150,16 +151,15 @@ const Dashboard = () => {
         >
           {statsData.map((stat, index) => {
             const Icon = stat.icon;
-            const isPositive = stat.trend.startsWith("+") || stat.trend.startsWith("-");
-            const trendColor = stat.trend.startsWith("+") 
-              ? "text-status-active" 
-              : stat.trend.startsWith("-") && stat.label === "Response Time"
+            const trendColor = stat.trend.startsWith("+")
               ? "text-status-active"
-              : "text-destructive";
+              : stat.trend.startsWith("-") && stat.labelKey === "dashboard.stats.responseTime"
+                ? "text-status-active"
+                : "text-destructive";
 
             return (
               <motion.div
-                key={stat.label}
+                key={stat.labelKey}
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.2 + index * 0.05 }}
@@ -168,7 +168,7 @@ const Dashboard = () => {
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="text-sm text-muted-foreground">{stat.label}</p>
+                        <p className="text-sm text-muted-foreground">{t(stat.labelKey)}</p>
                         <p className="text-3xl font-bold mt-1">{stat.value}</p>
                       </div>
                       <div className="p-2.5 rounded-xl bg-primary/10">
@@ -178,7 +178,7 @@ const Dashboard = () => {
                     <div className={`flex items-center gap-1 mt-3 text-sm ${trendColor}`}>
                       <TrendingUp className="h-4 w-4" />
                       <span className="font-medium">{stat.trend}</span>
-                      <span className="text-muted-foreground">vs last week</span>
+                      <span className="text-muted-foreground">{t("common.vsLastWeek")}</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -193,13 +193,13 @@ const Dashboard = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          <h2 className="text-xl font-semibold mb-4">Your Apps</h2>
+          <h2 className="text-xl font-semibold mb-4">{t("dashboard.yourApps")}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {moduleCards.map((module, index) => {
               const Icon = module.icon;
               return (
                 <motion.div
-                  key={module.title}
+                  key={module.titleKey}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.35 + index * 0.05 }}
@@ -215,10 +215,10 @@ const Dashboard = () => {
                           </div>
                           <div className="flex-1">
                             <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
-                              {module.title}
+                              {t(module.titleKey)}
                             </h3>
                             <p className="text-sm text-muted-foreground mt-1">
-                              {module.description}
+                              {t(module.descKey)}
                             </p>
                           </div>
                         </div>
@@ -238,7 +238,7 @@ const Dashboard = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.45 }}
           >
-            <h2 className="text-xl font-semibold mb-4">Usage This Month</h2>
+            <h2 className="text-xl font-semibold mb-4">{t("dashboard.usageThisMonth")}</h2>
             <Card className="flyn-card border-0">
               <CardContent className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

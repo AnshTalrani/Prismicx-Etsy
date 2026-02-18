@@ -13,7 +13,7 @@
  * - fields: Configuration fields for the PropertyPanel
  */
 
-import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal } from 'lucide-react';
+import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users } from 'lucide-react';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -44,7 +44,7 @@ export interface NodeSchema {
   icon: string;
   iconComponent: LucideIcon;
   color: string;
-  category: 'triggers' | 'actions' | 'logic' | 'ai' | 'data';
+  category: 'triggers' | 'actions' | 'logic' | 'ai' | 'data' | 'plugins';
   description: string;
   fields: SchemaField[];
 }
@@ -980,6 +980,67 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
       },
     ],
   },
+
+  // ========================================================================
+  // PLUGIN NODES
+  // ========================================================================
+
+  crm: {
+    type: 'crm',
+    label: 'CRM Action',
+    icon: 'Users',
+    iconComponent: Users,
+    color: 'from-emerald-500 to-teal-500',
+    category: 'plugins',
+    description: 'Perform CRM operations: create contacts, update deals, log activities',
+    fields: [
+      {
+        name: 'operation',
+        label: 'Operation',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'create_contact', label: 'Create Contact' },
+          { value: 'update_contact', label: 'Update Contact' },
+          { value: 'get_contacts', label: 'Get Contacts' },
+          { value: 'create_deal', label: 'Create Deal' },
+          { value: 'update_deal_stage', label: 'Update Deal Stage' },
+          { value: 'log_activity', label: 'Log Activity' },
+        ],
+        default: 'create_contact',
+      },
+      {
+        name: 'entity_data',
+        label: 'Entity Data (JSON)',
+        type: 'textarea',
+        placeholder: '{\n  "name": "{{trigger.name}}",\n  "email": "{{trigger.email}}",\n  "status": "lead"\n}',
+      },
+      {
+        name: 'contact_id',
+        label: 'Contact ID',
+        type: 'text',
+        placeholder: '{{previous_node.contact._id}}',
+      },
+      {
+        name: 'deal_id',
+        label: 'Deal ID',
+        type: 'text',
+        placeholder: '{{previous_node.deal._id}}',
+      },
+      {
+        name: 'filter',
+        label: 'Filter (JSON)',
+        type: 'textarea',
+        placeholder: '{"status": "lead", "search": "tech"}',
+      },
+      {
+        name: 'limit',
+        label: 'Result Limit',
+        type: 'number',
+        default: 20,
+      },
+    ],
+  },
 };
 
 // ============================================================================
@@ -1003,6 +1064,7 @@ export const getNodeSchemasByCategory = (): Record<string, NodeSchema[]> => {
     logic: [],
     ai: [],
     data: [],
+    plugins: [],
   };
 
   Object.values(NODE_SCHEMAS).forEach((schema) => {
@@ -1035,6 +1097,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   logic: 'Logic & Flow',
   ai: 'AI & Intelligence',
   data: 'Data & Integration',
+  plugins: 'Plugins',
 };
 
 export default NODE_SCHEMAS;
