@@ -120,33 +120,30 @@ export class TenantsService {
           chatwoot: null,
         });
 
-        // Try to provision Chatwoot account + inbox
-        try {
-          const acct = await this.chatwootService.createAccount(input.name);
-          const inbox = await this.chatwootService.createApiInbox(
-            acct.accountId,
-            acct.apiToken,
-            `${input.name} Inbox`,
-            chatwootBaseOrigin,
-          );
-          const chatwootCfg = {
-            baseUrl: `${chatwootBaseOrigin}/api/v1`,
-            accountId: acct.accountId,
-            apiToken: acct.apiToken,
-            inboxId: inbox.inboxId,
-          } as Tenant['chatwoot'];
-          await ref.set({ chatwoot: chatwootCfg, updatedAt: Date.now() }, { merge: true });
-        } catch {
-          // Leave chatwoot null if provisioning fails
-        }
+        // Try to provision Chatwoot account + inbox - NO ERROR CATCHING FOR DEBUG
+        const acct = await this.chatwootService.createAccount(input.name);
+        const inbox = await this.chatwootService.createApiInbox(
+          acct.accountId,
+          acct.apiToken,
+          `${input.name} Inbox`,
+          chatwootBaseOrigin,
+        );
+        const chatwootCfg = {
+          baseUrl: `${chatwootBaseOrigin}/api/v1`,
+          accountId: acct.accountId,
+          apiToken: acct.apiToken,
+          inboxId: inbox.inboxId,
+        } as Tenant['chatwoot'];
+        await ref.set({ chatwoot: chatwootCfg, updatedAt: Date.now() }, { merge: true });
 
         const doc = await ref.get();
         return { id: doc.id, ...(doc.data() as any) } as Tenant;
-      } catch {
-        this.logger.warn('Firestore unavailable; falling back to filesystem tenant storage.');
+      } catch (err: any) {
+        this.logger.error(`Firestore createTenant error: ${err?.message || String(err)}`);
+        // Fall back to filesystem
       }
     }
-    // FS fallback
+    // FS fallback - NO ERROR CATCHING FOR DEBUG
     const items = await this.readAllFromFs();
     const item: Tenant = {
       id: randomUUID(),
@@ -159,27 +156,23 @@ export class TenantsService {
     items.unshift(item);
     await this.writeAllToFs(items);
 
-    // Auto-create Chatwoot account (best-effort)
-    try {
-      const chatwootAccount = await this.chatwootService.createAccount(item.name);
-      const inbox = await this.chatwootService.createApiInbox(
-        chatwootAccount.accountId,
-        chatwootAccount.apiToken,
-        `${item.name} Inbox`,
-        chatwootBaseOrigin,
-      );
-      const updated = await this.updateTenant(item.id, {
-        chatwoot: {
-          baseUrl: `${chatwootBaseOrigin}/api/v1`,
-          accountId: chatwootAccount.accountId,
-          apiToken: chatwootAccount.apiToken,
-          inboxId: inbox.inboxId,
-        } as any,
-      });
-      return updated;
-    } catch {
-      return item;
-    }
+    // Auto-create Chatwoot account - NO ERROR CATCHING
+    const chatwootAccount = await this.chatwootService.createAccount(item.name);
+    const inbox = await this.chatwootService.createApiInbox(
+      chatwootAccount.accountId,
+      chatwootAccount.apiToken,
+      `${item.name} Inbox`,
+      chatwootBaseOrigin,
+    );
+    const updated = await this.updateTenant(item.id, {
+      chatwoot: {
+        baseUrl: `${chatwootBaseOrigin}/api/v1`,
+        accountId: chatwootAccount.accountId,
+        apiToken: chatwootAccount.apiToken,
+        inboxId: inbox.inboxId,
+      } as any,
+    });
+    return updated;
   }
 
   async getTenant(id: string): Promise<Tenant> {

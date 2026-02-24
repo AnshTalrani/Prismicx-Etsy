@@ -31,9 +31,10 @@ import LandingAdmin from "./pages/admin/LandingAdmin";
 import AdminLogin from "./pages/admin/AdminLogin";
 import ExecutionViewer from "./pages/ExecutionViewer";
 import NotFound from "./pages/NotFound";
+import { ChannelsPage } from "./components/channels";
 
-// Product Pages (Public Landing)
-import { ChurchPage, TelephonyPage, CoachingPage, EventsPage, InboxPage } from "./pages/product";
+// Public Content Pages (Legal / Support / Company)
+import PublicContentPageWithProvider, { RoutedPublicContentPage } from "./pages/PublicContentPage";
 
 const queryClient = new QueryClient();
 
@@ -81,12 +82,20 @@ const AppRoutes = () => {
       <Route path="/admin/dashboard" element={<OwnerRoute><Navigate to="/admin/landing" replace /></OwnerRoute>} />
       <Route path="/admin/landing" element={<OwnerRoute><LandingAdmin /></OwnerRoute>} />
 
-      {/* Product Pages (Public) */}
-      <Route path="/product/church" element={<ChurchPage />} />
-      <Route path="/product/telephony" element={<TelephonyPage />} />
-      <Route path="/product/coaches" element={<CoachingPage />} />
-      <Route path="/product/events" element={<EventsPage />} />
-      <Route path="/product/inbox" element={<InboxPage />} />
+      {/* Public Content Pages */}
+      <Route path="/legal/:slug" element={<RoutedPublicContentPage baseKey="legal" />} />
+      <Route path="/support/:slug" element={<RoutedPublicContentPage baseKey="support" />} />
+      <Route path="/product/:slug" element={<RoutedPublicContentPage baseKey="product" />} />
+      <Route path="/features/:slug" element={<RoutedPublicContentPage baseKey="features" />} />
+      <Route path="/product" element={<PublicContentPageWithProvider pageKey="product" />} />
+      <Route path="/about" element={<PublicContentPageWithProvider pageKey="about" />} />
+      <Route path="/company" element={<PublicContentPageWithProvider pageKey="company" />} />
+      <Route path="/contact" element={<PublicContentPageWithProvider pageKey="contact" />} />
+      <Route path="/blog" element={<PublicContentPageWithProvider pageKey="blog" />} />
+      <Route path="/jobs" element={<PublicContentPageWithProvider pageKey="jobs" />} />
+      <Route path="/brand" element={<PublicContentPageWithProvider pageKey="brand" />} />
+      <Route path="/customers" element={<PublicContentPageWithProvider pageKey="customers" />} />
+      <Route path="/events" element={<PublicContentPageWithProvider pageKey="events" />} />
       
       {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
@@ -99,7 +108,7 @@ const AppRoutes = () => {
       <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
       <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
-      <Route path="/settings/channels" element={<ProtectedRoute><ChannelSettings /></ProtectedRoute>} />
+      <Route path="/settings/channels" element={<ProtectedRoute><ChannelsPage tenantId="default" /></ProtectedRoute>} />
       <Route path="/execution-viewer" element={<ExecutionViewer />} />
       
       <Route path="*" element={<NotFound />} />

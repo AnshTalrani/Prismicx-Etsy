@@ -52,7 +52,7 @@ export class IntegrationsService {
     const payload = {
       name: name.trim(),
       channel: {
-        type: 'Channel::Api',
+        type: 'api',
         webhook_url: callbackUrl.trim(),
       },
     };

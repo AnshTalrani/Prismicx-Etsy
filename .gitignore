@@ -4,6 +4,9 @@ yarn.lock
 
 # Environment variables
 .env
+.env.*
+*.env
+*.env.*
 .env.local
 .env.development.local
 .env.test.local
@@ -50,9 +53,7 @@ temp/
 
 Exchanged_docs/
 
-# Chatwoot specific
-chatwoot/
-flyn-platform/chatwoot.env
+
 
 # Allow backend Chatwoot Nest module to be committed
 !/flyn-platform/backend/src/chatwoot/

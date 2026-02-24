@@ -20,6 +20,7 @@ async function bootstrap() {
         'http://192.168.1.9:8080',
         'http://localhost:5173',
         'http://127.0.0.1:5173',
+        'https://myflynai.com',
       ];
 
   app.enableCors({
@@ -33,6 +34,6 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization', 'x-tenant-id'],
   });
   app.setGlobalPrefix('api');
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(3000, '0.0.0.0');
 }
 bootstrap();

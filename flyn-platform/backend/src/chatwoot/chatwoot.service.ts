@@ -1,6 +1,7 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import type { AxiosError } from 'axios';
 
 @Injectable()
 export class ChatwootService {
@@ -39,18 +40,43 @@ export class ChatwootService {
       api_access_token: token,
     };
   }
+
+  private toHttpException(err: unknown): HttpException {
+    const ax = err as AxiosError;
+    const status = ax?.response?.status;
+    const data = ax?.response?.data;
+    const message = ax?.message;
+
+    if (typeof status === 'number') {
+      if (data !== undefined) {
+        return new HttpException(data as any, status);
+      }
+      return new HttpException({ message: message || 'Chatwoot request failed' }, status);
+    }
+
+    return new HttpException({ message: message || 'Chatwoot request failed' }, HttpStatus.BAD_GATEWAY);
+  }
+
   async proxyGet(path: string, cfg?: { baseUrl?: string; accountId?: string; apiToken?: string }) {
-    const url = this.buildUrl(path, cfg);
-    const headers = this.buildHeaders(cfg);
-    const response = await firstValueFrom(this.httpService.get(url, { headers }));
-    return response.data;
+    try {
+      const url = this.buildUrl(path, cfg);
+      const headers = this.buildHeaders(cfg);
+      const response = await firstValueFrom(this.httpService.get(url, { headers }));
+      return response.data;
+    } catch (err) {
+      throw this.toHttpException(err);
+    }
   }
 
   async proxyPost(path: string, data: any, cfg?: { baseUrl?: string; accountId?: string; apiToken?: string }) {
-    const url = this.buildUrl(path, cfg);
-    const headers = this.buildHeaders(cfg);
-    const response = await firstValueFrom(this.httpService.post(url, data, { headers }));
-    return response.data;
+    try {
+      const url = this.buildUrl(path, cfg);
+      const headers = this.buildHeaders(cfg);
+      const response = await firstValueFrom(this.httpService.post(url, data, { headers }));
+      return response.data;
+    } catch (err) {
+      throw this.toHttpException(err);
+    }
   }
 
   async createAccount(name: string): Promise<{ accountId: string; apiToken: string }> {
@@ -63,21 +89,27 @@ export class ChatwootService {
     const account = await firstValueFrom(this.httpService.post(accountUrl, { name }, { headers: this.buildHeaders({ apiToken: this.masterApiToken }) })).then(r => r.data);
     const accountId = account.id;
 
-    // 2. Create an admin user for the new account
-    const usersUrl = this.buildPlatformUrl(`platform/api/v1/accounts/${accountId}/users`);
-    const adminUser = await firstValueFrom(this.httpService.post(usersUrl, {
+    // 2. Create an admin user via Platform API
+    // Note: The /platform/api/v1/users endpoint is used to create a user and get their access_token
+    const usersUrl = this.buildPlatformUrl('platform/api/v1/users');
+    const userPayload = {
       name: 'Account Admin',
-      email: `admin-${accountId}@${name.toLowerCase().replace(/\s+/g, '-')}.local`,
-      role: 'administrator',
-    }, { headers: this.buildHeaders({ apiToken: this.masterApiToken }) })).then(r => r.data);
-
-    // 3. Create a personal access token for the new admin user
-    const tokensUrl = this.buildPlatformUrl(`platform/api/v1/accounts/${accountId}/users/${adminUser.id}/access_tokens`);
-    const tokenData = await firstValueFrom(this.httpService.post(tokensUrl, {}, { headers: this.buildHeaders({ apiToken: this.masterApiToken }) })).then(r => r.data);
+      email: `admin-${accountId}@${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}.local`,
+      password: `Pass${Math.random().toString(36).slice(-8)}!`,
+      custom_attributes: { created_by: 'flow-hub-backend' }
+    };
+    const adminUser = await firstValueFrom(this.httpService.post(usersUrl, userPayload, { headers: this.buildHeaders({ apiToken: this.masterApiToken }) })).then(r => r.data);
+    
+    // 3. Attach user to account as administrator
+    const accountUsersUrl = this.buildPlatformUrl(`platform/api/v1/accounts/${accountId}/account_users`);
+    await firstValueFrom(this.httpService.post(accountUsersUrl, {
+      user_id: adminUser.id,
+      role: 'administrator'
+    }, { headers: this.buildHeaders({ apiToken: this.masterApiToken }) }));
 
     return {
       accountId: accountId.toString(),
-      apiToken: tokenData.token,
+      apiToken: adminUser.access_token,
     };
   }
 
@@ -90,7 +122,7 @@ export class ChatwootService {
     const payload = {
       name,
       channel: {
-        type: 'Channel::Api',
+        type: 'api',
       },
     };
     const data = await this.proxyPost(

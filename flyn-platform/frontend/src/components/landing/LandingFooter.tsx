@@ -19,6 +19,7 @@ export const LandingFooter = () => {
         { label: "Telephony", href: "/product/telephony" },
       ],
       "About us": [
+        { label: "About us", href: "/about" },
         { label: "Our company", href: "/company" },
         { label: "Brand Assets", href: "/brand" },
         { label: "Contact us", href: "/contact" },

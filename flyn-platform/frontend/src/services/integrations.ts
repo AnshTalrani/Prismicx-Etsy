@@ -23,6 +23,15 @@ class ApiClient {
   private baseUrl = `${API_BASE_URL}/integrations`;
   private cachedTenantId: string | null | undefined;
 
+  private clearCachedTenantId() {
+    this.cachedTenantId = undefined;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('tenantId');
+      } catch {}
+    }
+  }
+
   private async resolveTenantId(): Promise<string | null> {
     if (typeof window === 'undefined') return null;
     if (this.cachedTenantId !== undefined) return this.cachedTenantId;
@@ -47,33 +56,59 @@ class ApiClient {
   }
 
   async get<T>(path: string): Promise<T> {
-    const tenantId = await this.resolveTenantId();
-    const response = await fetch(`${this.baseUrl}/${path}`, {
-      headers: {
-        ...(tenantId ? { 'x-tenant-id': tenantId } : {}),
-      },
-    });
+    const run = async () => {
+      const tenantId = await this.resolveTenantId();
+      return fetch(`${this.baseUrl}/${path}`, {
+        headers: {
+          ...(tenantId ? { 'x-tenant-id': tenantId } : {}),
+        },
+      });
+    };
+
+    let response = await run();
+    if (!response.ok) {
+      const details = await response.text().catch(() => response.statusText);
+      if (response.status === 404 && (details || '').toLowerCase().includes('tenant not found')) {
+        this.clearCachedTenantId();
+        response = await run();
+      }
+    }
+
     if (!response.ok) {
       const details = await response.text().catch(() => response.statusText);
       throw new Error(details || response.statusText);
     }
+
     return response.json();
   }
 
   async post<T>(path: string, data: any): Promise<T> {
-    const tenantId = await this.resolveTenantId();
-    const response = await fetch(`${this.baseUrl}/${path}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(tenantId ? { 'x-tenant-id': tenantId } : {}),
-      },
-      body: JSON.stringify(data),
-    });
+    const run = async () => {
+      const tenantId = await this.resolveTenantId();
+      return fetch(`${this.baseUrl}/${path}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tenantId ? { 'x-tenant-id': tenantId } : {}),
+        },
+        body: JSON.stringify(data),
+      });
+    };
+
+    let response = await run();
+    if (!response.ok) {
+      const details = await response.text().catch(() => response.statusText);
+      if (response.status === 404 && (details || '').toLowerCase().includes('tenant not found')) {
+        this.clearCachedTenantId();
+        response = await run();
+      }
+    }
+
     if (!response.ok) {
       const details = await response.text().catch(() => response.statusText);
       throw new Error(details || response.statusText);
     }
+
     return response.json();
   }
 }
