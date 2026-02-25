@@ -59,6 +59,14 @@ export const PublicContentPage = ({ pageKey }: { pageKey: string }) => {
 };
 
 export const RoutedPublicContentPage = ({ baseKey }: { baseKey: "legal" | "support" | "product" | "features" }) => {
+  return (
+    <LandingContentProvider>
+      <RoutedPublicContentPageInner baseKey={baseKey} />
+    </LandingContentProvider>
+  );
+};
+
+const RoutedPublicContentPageInner = ({ baseKey }: { baseKey: "legal" | "support" | "product" | "features" }) => {
   const params = useParams();
   const slug = params.slug;
 

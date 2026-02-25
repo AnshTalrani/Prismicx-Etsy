@@ -32,6 +32,7 @@ import AdminLogin from "./pages/admin/AdminLogin";
 import ExecutionViewer from "./pages/ExecutionViewer";
 import NotFound from "./pages/NotFound";
 import { ChannelsPage } from "./components/channels";
+import { ChurchPage, CoachingPage, EventsPage, InboxPage, TelephonyPage } from "./pages/product";
 
 // Public Content Pages (Legal / Support / Company)
 import PublicContentPageWithProvider, { RoutedPublicContentPage } from "./pages/PublicContentPage";
@@ -85,6 +86,14 @@ const AppRoutes = () => {
       {/* Public Content Pages */}
       <Route path="/legal/:slug" element={<RoutedPublicContentPage baseKey="legal" />} />
       <Route path="/support/:slug" element={<RoutedPublicContentPage baseKey="support" />} />
+
+      {/* Dedicated Product Pages */}
+      <Route path="/product/inbox" element={<InboxPage />} />
+      <Route path="/product/events" element={<EventsPage />} />
+      <Route path="/product/church" element={<ChurchPage />} />
+      <Route path="/product/coaches" element={<CoachingPage />} />
+      <Route path="/product/telephony" element={<TelephonyPage />} />
+
       <Route path="/product/:slug" element={<RoutedPublicContentPage baseKey="product" />} />
       <Route path="/features/:slug" element={<RoutedPublicContentPage baseKey="features" />} />
       <Route path="/product" element={<PublicContentPageWithProvider pageKey="product" />} />

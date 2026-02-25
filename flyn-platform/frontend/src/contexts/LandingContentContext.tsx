@@ -1,12 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-
-// ==========================================
-// FIREBASE INTEGRATION PLACEHOLDER
-// ==========================================
-// TODO: Replace mock data with Firebase Firestore
-// import { doc, getDoc, setDoc, onSnapshot } from "firebase/firestore";
-// import { db } from "@/lib/firebase";
-// ==========================================
+import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export interface HeroContent {
   headline: string;
@@ -1288,6 +1282,24 @@ export function LandingContentProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setIsLoading(true);
+
+    if (db) {
+      const unsub = onSnapshot(
+        doc(db, "landing", "content"),
+        (snap) => {
+          if (snap.exists()) {
+            const parsed = snap.data() as LandingContent;
+            setContent({ ...defaultContent, ...parsed, pages: { ...defaultContent.pages, ...(parsed.pages ?? {}) } });
+          }
+          setIsLoading(false);
+        },
+        () => {
+          setIsLoading(false);
+        },
+      );
+      return () => unsub();
+    }
+
     try {
       const raw = window.localStorage.getItem("flyn_landing_content");
       if (raw) {
@@ -1301,27 +1313,15 @@ export function LandingContentProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // ==========================================
-  // FIREBASE INTEGRATION PLACEHOLDER
-  // ==========================================
-  // useEffect(() => {
-  //   const unsubscribe = onSnapshot(doc(db, "landing", "content"), (doc) => {
-  //     if (doc.exists()) {
-  //       setContent(doc.data() as LandingContent);
-  //     }
-  //     setIsLoading(false);
-  //   });
-  //   return () => unsubscribe();
-  // }, []);
-  // ==========================================
-
   const saveToFirebase = async (updatedContent: LandingContent) => {
     setIsSaving(true);
-    // ==========================================
-    // FIREBASE INTEGRATION PLACEHOLDER
-    // ==========================================
-    // await setDoc(doc(db, "landing", "content"), updatedContent);
-    // ==========================================
+
+    if (db) {
+      await setDoc(doc(db, "landing", "content"), updatedContent, { merge: true } as any);
+      setContent(updatedContent);
+      setIsSaving(false);
+      return;
+    }
     
     try {
       window.localStorage.setItem("flyn_landing_content", JSON.stringify(updatedContent));
