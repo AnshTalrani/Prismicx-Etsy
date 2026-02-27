@@ -30,6 +30,7 @@ import LandingAdmin from "./pages/admin/LandingAdmin";
 import ExecutionViewer from "./pages/ExecutionViewer";
 import NotFound from "./pages/NotFound";
 import PluginRegistry from "./pages/PluginRegistry";
+import EsimLanding from "./pages/EsimLanding";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +53,7 @@ const AppRoutes = () => {
       <Route path="/" element={<Index />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/esim" element={<EsimLanding />} />
       <Route path="/onboarding" element={<Onboarding />} />
 
       {/* Protected Routes */}
