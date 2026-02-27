@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
@@ -39,6 +39,8 @@ export interface ContactInfo {
   address: string;
   supportEmail: string;
   salesEmail: string;
+  brandEmail: string;
+  careersEmail: string;
 }
 
 export interface SocialLinks {
@@ -82,6 +84,8 @@ interface LandingContentContextType {
   updateSocial: (social: Partial<SocialLinks>) => Promise<void>;
   updateFooter: (footer: Partial<FooterContent>) => Promise<void>;
   updatePage: (pageKey: string, page: Partial<PublicPageContent>) => Promise<void>;
+  patchContent: (patch: (current: LandingContent) => LandingContent) => Promise<void>;
+  saveToFirebase: (updatedContent: LandingContent) => Promise<void>;
   isLoading: boolean;
   isSaving: boolean;
 }
@@ -146,6 +150,8 @@ const defaultContent: LandingContent = {
     address: "123 Innovation Drive, San Francisco, CA 94105",
     supportEmail: "support@flyn.ai",
     salesEmail: "sales@flyn.ai",
+    brandEmail: "brand@flyn.ai",
+    careersEmail: "careers@flyn.ai",
   },
   social: {
     twitter: "https://twitter.com/flynai",
@@ -1280,6 +1286,13 @@ export function LandingContentProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  const contentRef = useRef<LandingContent>(defaultContent);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    contentRef.current = content;
+  }, [content]);
+
   useEffect(() => {
     setIsLoading(true);
 
@@ -1289,7 +1302,9 @@ export function LandingContentProvider({ children }: { children: ReactNode }) {
         (snap) => {
           if (snap.exists()) {
             const parsed = snap.data() as LandingContent;
-            setContent({ ...defaultContent, ...parsed, pages: { ...defaultContent.pages, ...(parsed.pages ?? {}) } });
+            const merged = { ...defaultContent, ...parsed, pages: { ...defaultContent.pages, ...(parsed.pages ?? {}) } };
+            contentRef.current = merged;
+            setContent(merged);
           }
           setIsLoading(false);
         },
@@ -1304,7 +1319,9 @@ export function LandingContentProvider({ children }: { children: ReactNode }) {
       const raw = window.localStorage.getItem("flyn_landing_content");
       if (raw) {
         const parsed = JSON.parse(raw) as LandingContent;
-        setContent({ ...defaultContent, ...parsed, pages: { ...defaultContent.pages, ...(parsed.pages ?? {}) } });
+        const merged = { ...defaultContent, ...parsed, pages: { ...defaultContent.pages, ...(parsed.pages ?? {}) } };
+        contentRef.current = merged;
+        setContent(merged);
       }
     } catch {
       // ignore
@@ -1313,73 +1330,109 @@ export function LandingContentProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const saveToFirebase = async (updatedContent: LandingContent) => {
-    setIsSaving(true);
+  const enqueueSave = (op: () => Promise<void>) => {
+    const run = async () => {
+      await op();
+    };
 
-    if (db) {
-      await setDoc(doc(db, "landing", "content"), updatedContent, { merge: true } as any);
-      setContent(updatedContent);
-      setIsSaving(false);
-      return;
+    saveQueueRef.current = saveQueueRef.current.then(run, run);
+    return saveQueueRef.current;
+  };
+
+  const persistContent = async (updatedContent: LandingContent) => {
+    setIsSaving(true);
+    console.log("Saving to Firestore...", updatedContent);
+
+    contentRef.current = updatedContent;
+    setContent(updatedContent);
+
+    try {
+      if (db) {
+        await setDoc(doc(db, "landing", "content"), updatedContent, { merge: true });
+        console.log("Firestore save successful");
+        return;
+      }
+    } catch (error) {
+      console.error("Error saving to Firestore:", error);
     }
-    
+
     try {
       window.localStorage.setItem("flyn_landing_content", JSON.stringify(updatedContent));
-    } catch {
-      // ignore
+      console.log("LocalStorage save successful");
+    } catch (e) {
+      console.error("Error saving to LocalStorage:", e);
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    setContent(updatedContent);
-    setIsSaving(false);
+    if (!db) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  };
+
+  const saveToFirebase = async (updatedContent: LandingContent) => {
+    return enqueueSave(() => persistContent(updatedContent)).finally(() => {
+      setIsSaving(false);
+    });
+  };
+
+  const patchContent = async (patch: (current: LandingContent) => LandingContent) => {
+    return enqueueSave(async () => {
+      const next = patch(contentRef.current);
+      await persistContent(next);
+    }).finally(() => {
+      setIsSaving(false);
+    });
   };
 
   const updateHero = async (hero: Partial<HeroContent>) => {
-    await saveToFirebase({ ...content, hero: { ...content.hero, ...hero } });
+    await patchContent((current) => ({ ...current, hero: { ...current.hero, ...hero } }));
   };
 
   const updatePricing = async (plans: PricingPlan[]) => {
-    await saveToFirebase({ ...content, pricing: plans });
+    await patchContent((current) => ({ ...current, pricing: plans }));
   };
 
   const updatePricingPlan = async (plan: PricingPlan) => {
-    const updatedPlans = content.pricing.map((p) => (p.id === plan.id ? plan : p));
-    await saveToFirebase({ ...content, pricing: updatedPlans });
+    await patchContent((current) => {
+      const updatedPlans = current.pricing.map((p) => (p.id === plan.id ? plan : p));
+      return { ...current, pricing: updatedPlans };
+    });
   };
 
   const addPricingPlan = async (plan: Omit<PricingPlan, "id">) => {
     const newPlan = { ...plan, id: `plan-${Date.now()}` };
-    await saveToFirebase({ ...content, pricing: [...content.pricing, newPlan] });
+    await patchContent((current) => ({ ...current, pricing: [...current.pricing, newPlan] }));
   };
 
   const deletePricingPlan = async (planId: string) => {
-    await saveToFirebase({ ...content, pricing: content.pricing.filter((p) => p.id !== planId) });
+    await patchContent((current) => ({ ...current, pricing: current.pricing.filter((p) => p.id !== planId) }));
   };
 
   const updateModules = async (modules: ModuleContent[]) => {
-    await saveToFirebase({ ...content, modules });
+    await patchContent((current) => ({ ...current, modules }));
   };
 
   const updateContact = async (contact: Partial<ContactInfo>) => {
-    await saveToFirebase({ ...content, contact: { ...content.contact, ...contact } });
+    await patchContent((current) => ({ ...current, contact: { ...current.contact, ...contact } }));
   };
 
   const updateSocial = async (social: Partial<SocialLinks>) => {
-    await saveToFirebase({ ...content, social: { ...content.social, ...social } });
+    await patchContent((current) => ({ ...current, social: { ...current.social, ...social } }));
   };
 
   const updateFooter = async (footer: Partial<FooterContent>) => {
-    await saveToFirebase({ ...content, footer: { ...content.footer, ...footer } });
+    await patchContent((current) => ({ ...current, footer: { ...current.footer, ...footer } }));
   };
 
   const updatePage = async (pageKey: string, page: Partial<PublicPageContent>) => {
-    const existing = content.pages[pageKey] ?? { title: pageKey, body: "" };
-    await saveToFirebase({
-      ...content,
-      pages: {
-        ...content.pages,
-        [pageKey]: { ...existing, ...page },
-      },
+    await patchContent((current) => {
+      const existing = current.pages[pageKey] ?? { title: pageKey, body: "" };
+      return {
+        ...current,
+        pages: {
+          ...current.pages,
+          [pageKey]: { ...existing, ...page },
+        },
+      };
     });
   };
 
@@ -1397,6 +1450,8 @@ export function LandingContentProvider({ children }: { children: ReactNode }) {
         updateSocial,
         updateFooter,
         updatePage,
+        patchContent,
+        saveToFirebase,
         isLoading,
         isSaving,
       }}

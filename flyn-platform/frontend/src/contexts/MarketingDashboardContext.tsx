@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect } from "react";
+import { collection, addDoc, updateDoc, doc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 // ==========================================
 // FIREBASE DATABASE PLACEHOLDER
@@ -255,12 +257,46 @@ function generateMockTeam(): TeamMember[] {
 }
 
 export function MarketingDashboardProvider({ children }: { children: ReactNode }) {
-  const [leads, setLeads] = useState<Lead[]>(generateMockLeads());
-  const [campaigns, setCampaigns] = useState<Campaign[]>(generateMockCampaigns());
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [onboardingChecklists, setOnboardingChecklists] = useState<OnboardingChecklist[]>(generateMockOnboarding());
-  const [contentAssets, setContentAssets] = useState<ContentAsset[]>(generateMockContent());
+  const [contentAssets, setContentAssets] = useState<ContentAsset[]>([]);
   const [teamMembers] = useState<TeamMember[]>(generateMockTeam());
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Subscribe to Leads
+  useEffect(() => {
+    if (!db) return;
+    const q = query(collection(db, "leads"), orderBy("createdAt", "desc"));
+    const unsub = onSnapshot(q, (snap) => {
+      const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Lead));
+      setLeads(data.length > 0 ? data : generateMockLeads());
+      setIsLoading(false);
+    });
+    return () => unsub();
+  }, []);
+
+  // Subscribe to Campaigns
+  useEffect(() => {
+    if (!db) return;
+    const q = query(collection(db, "campaigns"), orderBy("createdAt", "desc"));
+    const unsub = onSnapshot(q, (snap) => {
+      const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Campaign));
+      setCampaigns(data.length > 0 ? data : generateMockCampaigns());
+    });
+    return () => unsub();
+  }, []);
+
+  // Subscribe to Content Assets
+  useEffect(() => {
+    if (!db) return;
+    const q = query(collection(db, "content_assets"), orderBy("lastUpdated", "desc"));
+    const unsub = onSnapshot(q, (snap) => {
+      const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as ContentAsset));
+      setContentAssets(data.length > 0 ? data : generateMockContent());
+    });
+    return () => unsub();
+  }, []);
 
   const funnelMetrics: FunnelMetrics = {
     leads: leads.length,
@@ -277,11 +313,15 @@ export function MarketingDashboardProvider({ children }: { children: ReactNode }
     { id: "ai-4", type: "upgrade" as const, message: "TechStart is ready for Pro plan upgrade based on usage", priority: "medium" as const },
   ];
 
-  const addLead = useCallback((lead: Omit<Lead, "id" | "createdAt" | "lastActivity">) => {
-    // ==========================================
-    // FIREBASE: Replace with Firebase create
-    // await firebase.firestore().collection('leads').add({...lead, createdAt: serverTimestamp()})
-    // ==========================================
+  const addLead = useCallback(async (lead: Omit<Lead, "id" | "createdAt" | "lastActivity">) => {
+    if (db) {
+      await addDoc(collection(db, "leads"), {
+        ...lead,
+        createdAt: new Date().toISOString(),
+        lastActivity: new Date().toISOString()
+      });
+      return;
+    }
     const newLead: Lead = {
       ...lead,
       id: `lead-${Date.now()}`,
@@ -291,23 +331,33 @@ export function MarketingDashboardProvider({ children }: { children: ReactNode }
     setLeads(prev => [newLead, ...prev]);
   }, []);
 
-  const updateLead = useCallback((id: string, updates: Partial<Lead>) => {
-    // ==========================================
-    // FIREBASE: Replace with Firebase update
-    // await firebase.firestore().collection('leads').doc(id).update(updates)
-    // ==========================================
+  const updateLead = useCallback(async (id: string, updates: Partial<Lead>) => {
+    if (db) {
+      await updateDoc(doc(db, "leads", id), {
+        ...updates,
+        lastActivity: new Date().toISOString()
+      });
+      return;
+    }
     setLeads(prev => prev.map(l => l.id === id ? { ...l, ...updates, lastActivity: new Date().toISOString() } : l));
   }, []);
 
-  const deleteLead = useCallback((id: string) => {
-    // ==========================================
-    // FIREBASE: Replace with Firebase delete
-    // await firebase.firestore().collection('leads').doc(id).delete()
-    // ==========================================
+  const deleteLead = useCallback(async (id: string) => {
+    if (db) {
+      await deleteDoc(doc(db, "leads", id));
+      return;
+    }
     setLeads(prev => prev.filter(l => l.id !== id));
   }, []);
 
-  const addCampaign = useCallback((campaign: Omit<Campaign, "id" | "createdAt">) => {
+  const addCampaign = useCallback(async (campaign: Omit<Campaign, "id" | "createdAt">) => {
+    if (db) {
+      await addDoc(collection(db, "campaigns"), {
+        ...campaign,
+        createdAt: new Date().toISOString()
+      });
+      return;
+    }
     const newCampaign: Campaign = {
       ...campaign,
       id: `camp-${Date.now()}`,

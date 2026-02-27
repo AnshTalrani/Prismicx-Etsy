@@ -4,8 +4,10 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import FlynLogo from "@/components/FlynLogo";
 import { ArrowRight, Twitter, Linkedin, Instagram, Facebook, Youtube } from "lucide-react";
+import { useLandingContent } from "@/contexts/LandingContentContext";
 
 export const LandingFooter = () => {
+  const { content } = useLandingContent();
   const [openSection, setOpenSection] = useState<string | null>(null);
 
   const footerLinks = useMemo(
@@ -44,11 +46,11 @@ export const LandingFooter = () => {
   );
 
   const socialLinks = [
-    { icon: Twitter, href: "https://twitter.com/flynai", label: "Twitter" },
-    { icon: Linkedin, href: "https://linkedin.com/company/flynai", label: "LinkedIn" },
-    { icon: Instagram, href: "https://instagram.com/flynai", label: "Instagram" },
-    { icon: Facebook, href: "https://facebook.com/flynai", label: "Facebook" },
-    { icon: Youtube, href: "https://youtube.com/@flynai", label: "YouTube" },
+    { icon: Twitter, href: content.social.twitter, label: "Twitter" },
+    { icon: Linkedin, href: content.social.linkedin, label: "LinkedIn" },
+    { icon: Instagram, href: content.social.instagram, label: "Instagram" },
+    { icon: Facebook, href: content.social.facebook, label: "Facebook" },
+    { icon: Youtube, href: content.social.youtube, label: "YouTube" },
   ];
 
   const legalLinks = [
@@ -67,8 +69,8 @@ export const LandingFooter = () => {
             viewport={{ once: true }}
           >
             <h3 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
-              Start Running Your Organization Smarter —{" "}
-              <span className="flyn-gradient-text">Today</span>
+              {content.footer.ctaHeadline}{" "}
+              <span className="flyn-gradient-text">{content.footer.ctaHighlightedText}</span>
             </h3>
             <div className="mt-6 flex flex-col sm:flex-row items-center gap-3 justify-center">
               <Link to="/signup">
@@ -96,7 +98,7 @@ export const LandingFooter = () => {
                 <FlynLogo size="sm" />
               </div>
               <p className="mt-4 text-sm text-muted-foreground leading-relaxed max-w-sm">
-                FLYN AI helps modern teams run businesses, events, and communities with unified messaging, automation, and analytics.
+                {content.hero.description}
               </p>
               <div className="mt-5 flex items-center gap-4">
                 {socialLinks.map((social) => (
@@ -209,7 +211,7 @@ export const LandingFooter = () => {
               <FlynLogo size="sm" />
             </div>
             <p className="text-sm text-muted-foreground text-center">
-              © {new Date().getFullYear()} Flyn.AI. All rights reserved.
+              © {new Date().getFullYear()} {content.footer.copyrightText}
             </p>
           </div>
         </div>
