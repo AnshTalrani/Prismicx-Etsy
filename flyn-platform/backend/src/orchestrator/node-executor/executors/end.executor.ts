@@ -69,8 +69,25 @@ export class EndExecutor extends BaseExecutor {
     }
 
     private getNestedValue(obj: Record<string, unknown>, path: string): unknown {
-        return path.split('.').reduce((current, key) => {
-            if (current && typeof current === 'object' && key in current) {
+        const tokens = path
+            .replace(/\[(\d+)\]/g, '.$1')
+            .replace(/\["([^"]+)"\]/g, '.$1')
+            .replace(/\['([^']+)'\]/g, '.$1')
+            .split('.')
+            .filter(Boolean);
+
+        return tokens.reduce((current, key) => {
+            if (current === undefined || current === null) return undefined;
+            if (Array.isArray(current)) {
+                const idx = Number(key);
+                if (Number.isInteger(idx)) return current[idx];
+                const first = current[0];
+                if (first && typeof first === 'object') {
+                    return (first as Record<string, unknown>)[key];
+                }
+                return undefined;
+            }
+            if (typeof current === 'object') {
                 return (current as Record<string, unknown>)[key];
             }
             return undefined;

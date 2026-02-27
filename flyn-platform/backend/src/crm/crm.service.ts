@@ -52,6 +52,17 @@ export class CrmService implements OnModuleInit {
     }
 
     private async request(path: string, method = 'GET', body?: any, useAuth = true): Promise<any> {
+        // Lazy auth: if token is missing, try to authenticate now (handles backend
+        // starting before NocoBase is ready).
+        if (useAuth && !this.token) {
+            try {
+                await this.authenticate();
+            } catch (err) {
+                this.logger.warn('Lazy auth failed, NocoBase may not be ready yet');
+                throw err;
+            }
+        }
+
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (useAuth && this.token) {
             headers['Authorization'] = `Bearer ${this.token}`;
@@ -82,7 +93,10 @@ export class CrmService implements OnModuleInit {
     }
 
     private get isConnected(): boolean {
-        return this.token !== null;
+        // Always return true — the request() method handles lazy authentication
+        // automatically when the token is missing. This allows the service to
+        // recover if NocoBase wasn't ready when the module initialized.
+        return true;
     }
 
     // ─── Contacts ──────────────────────────────────────────────────────
@@ -116,10 +130,12 @@ export class CrmService implements OnModuleInit {
 
         if (query.sort) {
             const dir = query.sortDirection === 'desc' ? '-' : '';
-            params.set('sort', `${dir}${query.sort}`);
+            // NocoBase uses sort[0]=field array notation; -createdAt is not sortable
+            // on user-created collections, so we map createdAt → id
+            const field = query.sort === 'createdAt' || query.sort === 'updatedAt' ? 'id' : query.sort;
+            params.set('sort[0]', `${dir}${field}`);
         } else {
-            // Use -id as default sort (createdAt may not exist in NocoBase collection)
-            params.set('sort', '-id');
+            params.set('sort[0]', '-id'); // newest first
         }
 
         try {
@@ -236,7 +252,7 @@ export class CrmService implements OnModuleInit {
 
         const params = new URLSearchParams();
         params.set('pageSize', '50');
-        params.set('sort', '-id');
+        params.set('sort[0]', '-id'); // newest first; -createdAt not supported by NocoBase for user collections
 
         const filter: Record<string, any> = {};
         if (contactId) filter.contactId = Number(contactId);
@@ -287,8 +303,8 @@ export class CrmService implements OnModuleInit {
             const dealsResult = await this.request('/api/deals:list?pageSize=500');
             const deals = dealsResult?.data || [];
 
-            // Fetch recent activities
-            const activitiesResult = await this.request('/api/activities:list?pageSize=10&sort=-createdAt');
+            // Fetch recent activities (sort[0]=-id = newest first)
+            const activitiesResult = await this.request('/api/activities:list?pageSize=10&sort%5B0%5D=-id');
             const activities = (activitiesResult?.data || []).map(this.mapActivity);
 
             // Compute stats

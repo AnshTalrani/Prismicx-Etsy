@@ -67,26 +67,73 @@ services:
       - ./chatwoot.env:/app/chatwoot.env
     command: sh /app/setup_chatwoot.sh
 
+  # Dedicated PostgreSQL instance for NocoBase (keeps it isolated from chatwoot DB)
+  nocobase-db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=nocobase
+      - POSTGRES_PASSWORD=nocobase_password
+      - POSTGRES_DB=nocobase
+    volumes:
+      - nocobase_db_data:/var/lib/postgresql/data
+
   nocobase:
     image: nocobase/nocobase:latest
+    restart: unless-stopped
     ports:
       - "13000:80"
     depends_on:
-      - db
+      - nocobase-db
     environment:
       - APP_ENV=production
       - APP_KEY=flyn-nocobase-secret-key-change-me
       - DB_DIALECT=postgres
-      - DB_HOST=db
+      - DB_HOST=nocobase-db
       - DB_PORT=5432
       - DB_DATABASE=nocobase
-      - DB_USER=chatwoot
-      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_USER=nocobase
+      - DB_PASSWORD=nocobase_password
       - TZ=Asia/Kolkata
     volumes:
       - nocobase_storage:/app/nocobase/storage
+
+  # ============================================================================
+  # USER DATABASE PLUGINS — for workflow automation nodes
+  # ============================================================================
+
+  # PostgreSQL instance for user workflows
+  flyn-postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=flyn
+      - POSTGRES_PASSWORD=flyn_pg_password
+      - POSTGRES_DB=flyn_data
+    ports:
+      - "5434:5432"
+    volumes:
+      - flyn_postgres_data:/var/lib/postgresql/data
+
+  # MySQL instance for user workflows
+  flyn-mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=flyn_mysql_root
+      - MYSQL_DATABASE=flyn_data
+      - MYSQL_USER=flyn
+      - MYSQL_PASSWORD=flyn_mysql_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - flyn_mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
 
 volumes:
   postgres_data:
   redis_data:
   nocobase_storage:
+  nocobase_db_data:
+  flyn_postgres_data:
+  flyn_mysql_data:

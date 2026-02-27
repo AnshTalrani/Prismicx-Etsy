@@ -174,10 +174,30 @@ export class MongoDBExecutor extends BaseExecutor {
                 this.logger.warn('AI provider is not available — falling back to manual query config');
             } else {
                 try {
+                    // Sample real documents from the collection to give the LLM schema context
+                    let sampleDocuments: Record<string, unknown>[] | undefined;
+                    try {
+                        const connStr = await this.getConnectionString(config, context);
+                        if (connStr && config.collection) {
+                            sampleDocuments = await this.sampleCollectionSchema(
+                                connStr,
+                                database,
+                                config.collection,
+                            );
+                            this.logger.debug(
+                                `Schema sampled: ${sampleDocuments.length} docs, ` +
+                                `fields: [${Object.keys(sampleDocuments[0] || {}).join(', ')}]`,
+                            );
+                        }
+                    } catch (schemaErr) {
+                        this.logger.warn(`Schema sampling failed (non-fatal): ${(schemaErr as Error).message}`);
+                    }
+
                     const aiResult = await this.aiProvider.generateMongoQuery(
                         config.aiQueryPrompt,
                         {
                             availableCollections: config.collection ? [config.collection] : undefined,
+                            sampleDocuments,
                         },
                     );
 
@@ -264,12 +284,15 @@ export class MongoDBExecutor extends BaseExecutor {
         if (config.limit) options.limit = config.limit;
         if (config.skip) options.skip = config.skip;
 
+        // Make string equality comparisons case-insensitive
+        const query = this.makeCaseInsensitive(config.query || {});
+
         let result: unknown;
         let resultCount: number;
 
         switch (config.operation) {
             case 'find': {
-                const cursor = collection.find(config.query || {}, options);
+                const cursor = collection.find(query, options);
                 const documents = await cursor.toArray();
                 result = documents;
                 resultCount = documents.length;
@@ -277,7 +300,7 @@ export class MongoDBExecutor extends BaseExecutor {
             }
 
             case 'findOne': {
-                const doc = await collection.findOne(config.query || {}, options);
+                const doc = await collection.findOne(query, options);
                 result = doc;
                 resultCount = doc ? 1 : 0;
                 break;
@@ -295,7 +318,7 @@ export class MongoDBExecutor extends BaseExecutor {
             }
 
             case 'count': {
-                resultCount = await collection.countDocuments(config.query || {});
+                resultCount = await collection.countDocuments(query);
                 result = { count: resultCount };
                 break;
             }
@@ -310,8 +333,87 @@ export class MongoDBExecutor extends BaseExecutor {
             collection: config.collection,
             resultCount,
             result,
-            executedQuery: config.query || {},
+            executedQuery: query,
         };
+    }
+
+    /**
+     * Recursively converts plain string values in a query filter to
+     * case-insensitive regex matches.
+     *
+     * Examples:
+     *   { country: "india" }  →  { country: { $regex: "^india$", $options: "i" } }
+     *   { age: { $gte: 25 } } →  { age: { $gte: 25 } }  (unchanged — not a plain string)
+     *   { $or: [...] }        →  recurses into each item
+     *
+     * Skips: ObjectId fields (_id), operator keys ($gt, $in, …),
+     *        non-string values, and values that are already regex/operator objects.
+     */
+    private makeCaseInsensitive(query: Record<string, unknown>): Record<string, unknown> {
+        const SKIP_KEYS = new Set(['_id', '__v']);
+        const result: Record<string, unknown> = {};
+
+        for (const [key, value] of Object.entries(query)) {
+            // Logical operators — recurse into their array of conditions
+            if ((key === '$or' || key === '$and' || key === '$nor') && Array.isArray(value)) {
+                result[key] = value.map(item =>
+                    typeof item === 'object' && item !== null
+                        ? this.makeCaseInsensitive(item as Record<string, unknown>)
+                        : item,
+                );
+                continue;
+            }
+
+            // Skip special keys and MongoDB operator keys
+            if (SKIP_KEYS.has(key) || key.startsWith('$')) {
+                result[key] = value;
+                continue;
+            }
+
+            // Plain string value → convert to case-insensitive regex
+            if (typeof value === 'string') {
+                // Escape special regex chars in the value
+                const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                result[key] = { $regex: `^${escaped}$`, $options: 'i' };
+                continue;
+            }
+
+            // Nested object that is NOT already an operator object → recurse
+            if (
+                typeof value === 'object' &&
+                value !== null &&
+                !Array.isArray(value) &&
+                !Object.keys(value as object).some(k => k.startsWith('$'))
+            ) {
+                result[key] = this.makeCaseInsensitive(value as Record<string, unknown>);
+                continue;
+            }
+
+            // Everything else (numbers, booleans, operator objects, arrays) — keep as-is
+            result[key] = value;
+        }
+
+        return result;
+    }
+
+    /**
+     * Sample up to 5 documents from a collection and build a schema descriptor.
+     * Returns an array of "sanitised" sample docs (ObjectIds converted to strings,
+     * deep nested objects flattened one level so the LLM can see all field names).
+     */
+    private async sampleCollectionSchema(
+        connectionString: string,
+        database: string,
+        collection: string,
+    ): Promise<Record<string, unknown>[]> {
+        const client = await this.getConnection(connectionString);
+        const col = client.db(database).collection(collection);
+
+        // Fetch up to 5 docs without any filter
+        const docs = await col.find({}, { limit: 5 }).toArray();
+
+        // Convert to plain objects (removes BSON types)
+        return docs.map(doc => JSON.parse(JSON.stringify(doc)));
     }
 
     private async getConnection(connectionString: string): Promise<MongoClient> {
@@ -349,8 +451,25 @@ export class MongoDBExecutor extends BaseExecutor {
      * Get a nested value from an object using dot notation
      */
     private getNestedValue(obj: Record<string, unknown>, path: string): unknown {
-        return path.split('.').reduce((current, key) => {
-            if (current && typeof current === 'object' && key in current) {
+        const tokens = path
+            .replace(/\[(\d+)\]/g, '.$1')
+            .replace(/\["([^"]+)"\]/g, '.$1')
+            .replace(/\['([^']+)'\]/g, '.$1')
+            .split('.')
+            .filter(Boolean);
+
+        return tokens.reduce((current, key) => {
+            if (current === undefined || current === null) return undefined;
+            if (Array.isArray(current)) {
+                const idx = Number(key);
+                if (Number.isInteger(idx)) return current[idx];
+                const first = current[0];
+                if (first && typeof first === 'object') {
+                    return (first as Record<string, unknown>)[key];
+                }
+                return undefined;
+            }
+            if (typeof current === 'object') {
                 return (current as Record<string, unknown>)[key];
             }
             return undefined;

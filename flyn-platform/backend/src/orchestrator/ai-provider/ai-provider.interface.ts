@@ -87,10 +87,24 @@ export interface MongoQuerySchema {
 }
 
 /**
+ * Schema for SQL query generation (PostgreSQL / MySQL)
+ */
+export interface SQLQuerySchema {
+    intent: string;
+    confidence: number;
+    table: string;
+    operation: 'select' | 'insert' | 'update' | 'delete' | 'raw';
+    sql: string;
+    params?: unknown[];
+    description: string;
+}
+
+/**
  * Default models for each provider
+ * Override gemini model via GEMINI_MODEL env var
  */
 export const DEFAULT_MODELS: Record<AIProviderType, string> = {
-    gemini: 'gemini-2.0-flash',
+    gemini: process.env.GEMINI_MODEL || 'gemini-2.0-flash-lite',
     openai: 'gpt-4-turbo-preview',
     anthropic: 'claude-3-sonnet-20240229',
 };

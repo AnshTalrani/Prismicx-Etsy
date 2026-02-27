@@ -100,8 +100,9 @@ const PropertyPanel: React.FC = () => {
                 <NodeOutputPicker
                   currentNodeId={selectedNode.id}
                   onInsert={(template) => {
+                    // For single-line text: replace if empty, else append
                     const current = (fieldValue as string) || '';
-                    handleFieldChange(field.name, current + template);
+                    handleFieldChange(field.name, current ? current + template : template);
                   }}
                 />
               )}
@@ -210,6 +211,101 @@ const PropertyPanel: React.FC = () => {
           />
         );
 
+      case 'dynamic_group': {
+        if (!field.watchField || !field.conditionalFields) return null;
+        const watchValue = (config[field.watchField] as string) || '';
+        const subFields = field.conditionalFields[watchValue] || [];
+        if (subFields.length === 0) return null;
+        const groupValue = (fieldValue as Record<string, unknown>) || {};
+
+        return (
+          <div key={field.name} className="space-y-3">
+            <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-3">
+              {subFields.map((sub) => {
+                const subVal = groupValue[sub.name];
+
+                if (sub.type === 'select') {
+                  return (
+                    <SelectInput
+                      key={sub.name}
+                      name={sub.name}
+                      label={sub.label}
+                      value={(subVal as string) || (sub.default as string) || ''}
+                      onChange={(name, val) => handleNestedFieldChange(field.name, name, val)}
+                      options={sub.options || []}
+                      required={sub.required}
+                    />
+                  );
+                }
+
+                if (sub.type === 'number') {
+                  return (
+                    <NumberInput
+                      key={sub.name}
+                      name={sub.name}
+                      label={sub.label}
+                      value={(subVal as number) ?? (sub.default as number)}
+                      onChange={(name, val) => handleNestedFieldChange(field.name, name, val)}
+                      min={sub.min}
+                      max={sub.max}
+                      placeholder={sub.placeholder}
+                      required={sub.required}
+                    />
+                  );
+                }
+
+                if (sub.type === 'textarea') {
+                  return (
+                    <div key={sub.name}>
+                      <TextareaInput
+                        name={sub.name}
+                        label={sub.label}
+                        value={(subVal as string) || ''}
+                        onChange={(name, val) => handleNestedFieldChange(field.name, name, val)}
+                        placeholder={sub.placeholder}
+                        required={sub.required}
+                      />
+                      {selectedNode && (
+                        <NodeOutputPicker
+                          currentNodeId={selectedNode.id}
+                          onInsert={(template) => {
+                            const cur = (subVal as string) || '';
+                            handleNestedFieldChange(field.name, sub.name, cur + template);
+                          }}
+                        />
+                      )}
+                    </div>
+                  );
+                }
+
+                // Default: text — use VariableInput for variable support
+                return (
+                  <div key={sub.name}>
+                    <VariableInput
+                      name={sub.name}
+                      label={sub.label}
+                      value={(subVal as string) || ''}
+                      onChange={(name, val) => handleNestedFieldChange(field.name, name, val)}
+                      placeholder={sub.placeholder}
+                      required={sub.required}
+                    />
+                    {selectedNode && (
+                      <NodeOutputPicker
+                        currentNodeId={selectedNode.id}
+                        onInsert={(template) => {
+                          const cur = (subVal as string) || '';
+                          handleNestedFieldChange(field.name, sub.name, cur ? cur + template : template);
+                        }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
+
       default:
         return null;
     }
@@ -263,7 +359,7 @@ const PropertyPanel: React.FC = () => {
       </div>
 
       {/* Panel Body - Form Fields */}
-      <ScrollArea className="flex-1">
+      <ScrollArea className="flex-1 min-h-0">
         <div className="p-4 space-y-4">
           {schema?.fields?.map((field) => renderField(field))}
         </div>

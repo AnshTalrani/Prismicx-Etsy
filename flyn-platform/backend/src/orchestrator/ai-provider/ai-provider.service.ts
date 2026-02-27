@@ -14,6 +14,7 @@ import {
     AIResponse,
     AIStructuredResponse,
     MongoQuerySchema,
+    SQLQuerySchema,
     DEFAULT_MODELS,
 } from './ai-provider.interface';
 import { GeminiProvider } from './gemini.provider';
@@ -82,6 +83,7 @@ export class AIProviderService implements OnModuleInit {
         const config: AIProviderConfig = {
             provider: type,
             apiKey,
+            model: type === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-2.0-flash-lite') : undefined,
         };
 
         switch (type) {
@@ -202,14 +204,109 @@ User Request: "${naturalLanguageQuery}"`;
         }
 
         if (context?.sampleDocuments?.length) {
-            prompt += `\n\nSample document structure:\n${JSON.stringify(context.sampleDocuments[0], null, 2)}`;
+            // Build a rich schema description from the sample documents
+            const allFields = new Map<string, Set<string>>(); // field → set of observed types
+
+            for (const doc of context.sampleDocuments) {
+                for (const [field, value] of Object.entries(doc)) {
+                    if (!allFields.has(field)) allFields.set(field, new Set());
+                    const t = Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value;
+                    allFields.get(field)!.add(t);
+                }
+            }
+
+            // Show field names with their types
+            const schemaLines = Array.from(allFields.entries())
+                .map(([field, types]) => `  - ${field}: ${[...types].join(' | ')}`);
+
+            prompt += `\n\nCollection schema (inferred from real documents):\n${schemaLines.join('\n')}`;
+
+            // Show 2 sample docs so the LLM sees real values
+            const preview = context.sampleDocuments.slice(0, 2)
+                .map((d, i) => `  Document ${i + 1}: ${JSON.stringify(d)}`)
+                .join('\n');
+            prompt += `\n\nSample documents:\n${preview}`;
         }
 
         prompt += `
 
 Generate a MongoDB query that fulfills this request. Use standard MongoDB query operators like $gt, $lt, $eq, $in, $regex, etc.
-For the collection name, infer the most appropriate collection based on the context (e.g., "users" for user-related queries).`;
+Make sure to use the EXACT field names shown in the schema above.
+For the collection name, use one of the available collections listed above.`;
 
         return this.generateStructured<MongoQuerySchema>(prompt, schema);
+    }
+
+    /**
+     * Generate a SQL query from natural language (PostgreSQL or MySQL)
+     */
+    async generateSQLQuery(
+        naturalLanguageQuery: string,
+        dialect: 'postgresql' | 'mysql',
+        context?: {
+            availableTables?: string[];
+            tableSchemas?: Record<string, { column: string; type: string }[]>;
+        },
+    ): Promise<AIStructuredResponse<SQLQuerySchema>> {
+        const schema = {
+            type: 'object',
+            properties: {
+                intent: {
+                    type: 'string',
+                    description: 'What the user wants to achieve',
+                },
+                confidence: {
+                    type: 'number',
+                    description: 'Confidence score between 0 and 1',
+                },
+                table: {
+                    type: 'string',
+                    description: 'The primary table involved',
+                },
+                operation: {
+                    type: 'string',
+                    enum: ['select', 'insert', 'update', 'delete', 'raw'],
+                    description: 'The type of SQL operation',
+                },
+                sql: {
+                    type: 'string',
+                    description: 'The complete SQL query string. Use $1, $2, ... placeholders for PostgreSQL or ? placeholders for MySQL',
+                },
+                params: {
+                    type: 'array',
+                    description: 'Parameter values for the placeholders in the SQL query (optional)',
+                },
+                description: {
+                    type: 'string',
+                    description: 'Human-readable description of the query',
+                },
+            },
+            required: ['intent', 'confidence', 'table', 'operation', 'sql', 'description'],
+        };
+
+        const dialectLabel = dialect === 'postgresql' ? 'PostgreSQL' : 'MySQL';
+        const placeholderStyle = dialect === 'postgresql' ? '$1, $2, $3' : '?, ?, ?';
+
+        let prompt = `You are a ${dialectLabel} SQL expert. Convert the following natural language request into a SQL query.
+
+User Request: "${naturalLanguageQuery}"
+
+Use ${dialectLabel} syntax. Use ${placeholderStyle} style parameterized placeholders if values need to be parameterized.`;
+
+        if (context?.availableTables?.length) {
+            prompt += `\n\nAvailable tables: ${context.availableTables.join(', ')}`;
+        }
+
+        if (context?.tableSchemas) {
+            prompt += '\n\nTable schemas:';
+            for (const [table, columns] of Object.entries(context.tableSchemas)) {
+                const colDesc = columns.map(c => `  - ${c.column} (${c.type})`).join('\n');
+                prompt += `\n\nTable "${table}":\n${colDesc}`;
+            }
+        }
+
+        prompt += `\n\nGenerate a valid ${dialectLabel} SQL query that fulfills this request. Only return SELECT queries unless the user explicitly asks for INSERT/UPDATE/DELETE. Make sure to use the EXACT column names shown in the schema above.`;
+
+        return this.generateStructured<SQLQuerySchema>(prompt, schema);
     }
 }

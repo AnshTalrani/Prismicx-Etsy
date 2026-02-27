@@ -40,6 +40,13 @@ const SelectInput: React.FC<SelectInputProps> = ({
   required,
   disabled,
 }) => {
+  // Radix Select crashes if any <SelectItem> has value="".
+  // Filter them out and treat them as a visual placeholder instead.
+  const safeOptions = options.filter((o) => o.value !== '');
+  // If the current value is empty string, keep the Select in uncontrolled
+  // "show placeholder" state by passing undefined.
+  const safeValue = value || undefined;
+
   return (
     <div className="space-y-2">
       <Label htmlFor={name} className="text-sm font-medium text-muted-foreground">
@@ -47,7 +54,7 @@ const SelectInput: React.FC<SelectInputProps> = ({
         {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Select
-        value={value || ''}
+        value={safeValue}
         onValueChange={(val) => onChange(name, val)}
         disabled={disabled}
       >
@@ -55,9 +62,9 @@ const SelectInput: React.FC<SelectInputProps> = ({
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
-          {options.map((option) => (
-            <SelectItem 
-              key={option.value} 
+          {safeOptions.map((option) => (
+            <SelectItem
+              key={option.value}
               value={option.value}
             >
               {option.label}

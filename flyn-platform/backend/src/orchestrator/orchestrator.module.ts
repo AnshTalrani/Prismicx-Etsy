@@ -27,6 +27,8 @@ import {
     EndExecutor,
     AIRouterExecutor,
     MongoDBExecutor,
+    PostgreSQLExecutor,
+    MySQLExecutor,
 } from './node-executor';
 import { CrmModule } from '../crm/crm.module';
 import { CRMExecutor } from '../crm/crm.executor';
@@ -81,6 +83,8 @@ import { DataSourcesModule } from '../data-sources';
         EndExecutor,
         AIRouterExecutor,
         MongoDBExecutor,
+        PostgreSQLExecutor,
+        MySQLExecutor,
         CRMExecutor,
     ],
     exports: [

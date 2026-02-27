@@ -57,6 +57,8 @@ export enum NodeType {
 
     // Data nodes
     MONGODB = 'mongodb',
+    POSTGRESQL = 'postgresql',
+    MYSQL = 'mysql',
 
     // Plugin nodes
     CRM = 'crm',

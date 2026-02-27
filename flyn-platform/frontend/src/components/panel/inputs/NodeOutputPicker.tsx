@@ -8,7 +8,8 @@
  * instead of static schema guesses.
  */
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import ReactDOM from 'react-dom';
 import { useFlowStore } from '@/hooks/useFlowStore';
 import { useTestRunStore, extractOutputPaths, OutputPath } from '@/hooks/useTestRunStore';
 import { getUpstreamNodes } from '@/utils/variableSuggestions';
@@ -67,7 +68,28 @@ const NodeOutputPicker: React.FC<NodeOutputPickerProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const updateDropdownPosition = useCallback(() => {
+    if (!wrapperRef.current) return;
+    const rect = wrapperRef.current.getBoundingClientRect();
+    const viewportHeight = window.innerHeight;
+    const dropdownHeight = 600; // approx max height
+    const spaceBelow = viewportHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const showAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+    setDropdownStyle({
+      position: 'fixed',
+      left: rect.left,
+      width: 420,
+      zIndex: 9999,
+      ...(showAbove
+        ? { bottom: viewportHeight - rect.top + 6, top: 'auto' }
+        : { top: rect.bottom + 6, bottom: 'auto' }),
+    });
+  }, []);
 
   const nodes = useFlowStore((s) => s.nodes);
   const edges = useFlowStore((s) => s.edges) as Edge[];
@@ -77,7 +99,10 @@ const NodeOutputPicker: React.FC<NodeOutputPickerProps> = ({
   // Close on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current && !dropdownRef.current.contains(e.target as Node) &&
+        wrapperRef.current && !wrapperRef.current.contains(e.target as Node)
+      ) {
         setIsOpen(false);
       }
     };
@@ -85,21 +110,30 @@ const NodeOutputPicker: React.FC<NodeOutputPickerProps> = ({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  // Get upstream nodes that have test data
-  const upstreamWithData = useMemo(() => {
-    if (!hasTestData) return [];
-    const upstream = getUpstreamNodes(currentNodeId, nodes, edges);
-    return upstream
-      .filter((n) => nodeOutputs[n.id] != null)
-      .map((n) => ({
-        node: n,
-        output: nodeOutputs[n.id],
-        paths: extractOutputPaths(nodeOutputs[n.id]),
-      }));
-  }, [currentNodeId, nodes, edges, hasTestData, nodeOutputs]);
+  // Update position when open
+  useEffect(() => {
+    if (!isOpen) return;
+    updateDropdownPosition();
+    window.addEventListener('scroll', updateDropdownPosition, true);
+    window.addEventListener('resize', updateDropdownPosition);
+    return () => {
+      window.removeEventListener('scroll', updateDropdownPosition, true);
+      window.removeEventListener('resize', updateDropdownPosition);
+    };
+  }, [isOpen, updateDropdownPosition]);
 
-  if (!hasTestData || upstreamWithData.length === 0) {
-    return null; // Don't show if no test data available
+  // Get all upstream nodes, annotated with test data if available
+  const upstreamWithData = useMemo(() => {
+    const upstream = getUpstreamNodes(currentNodeId, nodes, edges);
+    return upstream.map((n) => ({
+      node: n,
+      output: nodeOutputs[n.id] ?? null,
+      paths: nodeOutputs[n.id] ? extractOutputPaths(nodeOutputs[n.id]) : [],
+    }));
+  }, [currentNodeId, nodes, edges, nodeOutputs]);
+
+  if (upstreamWithData.length === 0) {
+    return null; // No upstream nodes at all
   }
 
   const handleSelect = (nodeId: string, path: string) => {
@@ -109,29 +143,9 @@ const NodeOutputPicker: React.FC<NodeOutputPickerProps> = ({
     setTimeout(() => setCopiedPath(null), 1500);
   };
 
-  return (
-    <div className={`relative ${className}`} ref={dropdownRef}>
-      {/* Trigger Button */}
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className={`
-          inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium
-          transition-all duration-150
-          ${isOpen
-            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-            : 'bg-emerald-500/10 text-emerald-400/80 border border-emerald-500/20 hover:bg-emerald-500/20 hover:text-emerald-400'
-          }
-        `}
-      >
-        <Database className="h-3 w-3" />
-        Test Data
-        <ChevronDown className={`h-3 w-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-
-      {/* Dropdown */}
-      {isOpen && (
-        <div className="absolute z-[100] top-full left-0 mt-1.5 w-[380px] bg-popover border border-border rounded-xl shadow-2xl overflow-hidden">
+  const dropdownContent = isOpen && (
+    <div ref={dropdownRef} style={dropdownStyle}>
+      <div className="bg-popover border border-border rounded-xl shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="px-3 py-2 bg-card border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -144,7 +158,7 @@ const NodeOutputPicker: React.FC<NodeOutputPickerProps> = ({
           </div>
 
           {/* Body */}
-          <div className="max-h-[360px] overflow-y-auto">
+          <div className="max-h-[55vh] overflow-y-auto">
             {upstreamWithData.map(({ node, paths }) => {
               const nodeLabel = node.data.label || node.data.nodeType;
 
@@ -159,7 +173,12 @@ const NodeOutputPicker: React.FC<NodeOutputPickerProps> = ({
                     </span>
                   </div>
 
-                  {/* Paths */}
+                  {/* Paths — show placeholder if no test data */}
+                  {paths.length === 0 && (
+                    <div className="px-3 py-2 text-[11px] text-muted-foreground/50 italic">
+                      Run a test to see live values
+                    </div>
+                  )}
                   {paths.map((p: OutputPath) => (
                     <button
                       key={`${node.id}-${p.path}`}
@@ -191,13 +210,37 @@ const NodeOutputPicker: React.FC<NodeOutputPickerProps> = ({
           </div>
 
           {/* Footer hint */}
-          <div className="px-3 py-1.5 bg-card border-t border-border">
+          <div className="px-3 py-2 bg-card border-t border-border">
             <p className="text-[10px] text-muted-foreground/60">
-              Click a path to insert as <code className="text-primary/60">{'{{nodeId.path}}'}</code> template variable
+              Click to insert as <code className="text-primary/60">{'{{nodeId.path}}'}</code> · Run a test to populate values
             </p>
           </div>
-        </div>
-      )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className={`relative ${className}`} ref={wrapperRef}>
+      {/* Trigger Button */}
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        title={hasTestData ? 'Insert from test data' : 'Insert variable (run test to see live values)'}
+        className={`
+          inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium
+          transition-all duration-150
+          ${isOpen
+            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+            : 'bg-emerald-500/10 text-emerald-400/80 border border-emerald-500/20 hover:bg-emerald-500/20 hover:text-emerald-400'
+          }
+        `}
+      >
+        <Database className="h-3 w-3" />
+        Test Data
+        <ChevronDown className={`h-3 w-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {dropdownContent && ReactDOM.createPortal(dropdownContent, document.body)}
     </div>
   );
 };

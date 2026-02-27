@@ -252,6 +252,44 @@ const FlowCanvas: React.FC = () => {
 
   // Right sidebar state (starts closed, opens when node selected)
   const [showPropertyPanel, setShowPropertyPanel] = useState(false);
+  const [panelWidth, setPanelWidth] = useState(360);
+  const isResizingRef = useRef(false);
+  const [isResizingPanel, setIsResizingPanel] = useState(false);
+  const resizeStartXRef = useRef(0);
+  const resizeStartWidthRef = useRef(360);
+
+  // Resize handlers for right sidebar
+  const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizingRef.current = true;
+    setIsResizingPanel(true);
+    resizeStartXRef.current = e.clientX;
+    resizeStartWidthRef.current = panelWidth;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, [panelWidth]);
+
+  useEffect(() => {
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isResizingRef.current) return;
+      const delta = resizeStartXRef.current - e.clientX;
+      const newWidth = Math.min(700, Math.max(280, resizeStartWidthRef.current + delta));
+      setPanelWidth(newWidth);
+    };
+    const onMouseUp = () => {
+      if (!isResizingRef.current) return;
+      isResizingRef.current = false;
+      setIsResizingPanel(false);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, []);
 
   // Trigger data dialog state
   const [showTriggerDialog, setShowTriggerDialog] = useState(false);
@@ -730,12 +768,18 @@ const FlowCanvas: React.FC = () => {
           {showPropertyPanel && (
             <motion.div
               initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 360, opacity: 1 }}
+              animate={{ width: panelWidth, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-              className="h-full border-l border-border bg-card overflow-hidden"
+              transition={isResizingPanel ? { duration: 0 } : { duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
+              className="relative h-full border-l border-border bg-card overflow-hidden"
+              style={{ width: panelWidth }}
             >
-              <div className="w-[360px] h-full">
+              {/* Drag-to-resize handle on left edge */}
+              <div
+                onMouseDown={handleResizeMouseDown}
+                className="absolute left-0 top-0 w-1 h-full cursor-col-resize z-20 hover:bg-primary/40 transition-colors duration-150"
+              />
+              <div className="h-full" style={{ width: panelWidth }}>
                 <PropertyPanel />
               </div>
             </motion.div>

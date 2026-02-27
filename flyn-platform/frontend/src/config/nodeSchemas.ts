@@ -13,7 +13,7 @@
  * - fields: Configuration fields for the PropertyPanel
  */
 
-import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users } from 'lucide-react';
+import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users, Table2, CircleDot } from 'lucide-react';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -27,11 +27,14 @@ export interface FieldOption {
 export interface SchemaField {
   name: string;
   label: string;
-  type: 'text' | 'select' | 'textarea' | 'toggle' | 'checkbox' | 'number' | 'slider' | 'section';
+  type: 'text' | 'select' | 'textarea' | 'toggle' | 'checkbox' | 'number' | 'slider' | 'section' | 'dynamic_group';
   required?: boolean;
   placeholder?: string;
   options?: FieldOption[];
   fields?: SchemaField[]; // For nested sections
+  // dynamic_group: renders different sub-fields based on the value of watchField
+  watchField?: string;
+  conditionalFields?: Record<string, SchemaField[]>;
   min?: number;
   max?: number;
   step?: number;
@@ -833,6 +836,188 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
   },
 
   // ---------------------------------------------------------------------------
+  // POSTGRESQL QUERY NODE - Execute PostgreSQL queries in workflows
+  // ---------------------------------------------------------------------------
+  postgresql: {
+    type: 'postgresql',
+    label: 'PostgreSQL Query',
+    icon: 'Table2',
+    iconComponent: Table2,
+    color: 'from-blue-500 to-indigo-600',
+    category: 'data',
+    description: 'Execute PostgreSQL queries — manual SQL or AI-generated from natural language.',
+    fields: [
+      {
+        name: 'connectionString',
+        label: 'Connection String',
+        type: 'text',
+        placeholder: 'postgresql://user:password@localhost:5434/flyn_data',
+      },
+      {
+        name: 'host',
+        label: 'Host',
+        type: 'text',
+        placeholder: 'localhost (used if Connection String is empty)',
+      },
+      {
+        name: 'port',
+        label: 'Port',
+        type: 'number',
+        default: 5434,
+        placeholder: '5434',
+      },
+      {
+        name: 'database',
+        label: 'Database',
+        type: 'text',
+        placeholder: 'e.g., flyn_data',
+      },
+      {
+        name: 'user',
+        label: 'User',
+        type: 'text',
+        placeholder: 'flyn',
+      },
+      {
+        name: 'password',
+        label: 'Password',
+        type: 'text',
+        placeholder: 'password',
+      },
+      {
+        name: 'table',
+        label: 'Table (for AI schema context)',
+        type: 'text',
+        placeholder: 'e.g., users, orders',
+      },
+      {
+        name: 'useAiQuery',
+        label: 'Use AI-Generated Query',
+        type: 'toggle',
+        default: false,
+      },
+      {
+        name: 'aiQueryPrompt',
+        label: 'Describe your query',
+        type: 'text',
+        placeholder: 'e.g., all users older than 30 sorted by name',
+      },
+      {
+        name: 'query',
+        label: 'SQL Query (manual)',
+        type: 'textarea',
+        placeholder: 'SELECT * FROM users WHERE age > $1',
+      },
+      {
+        name: 'params',
+        label: 'Query Parameters (JSON array)',
+        type: 'textarea',
+        placeholder: '[30]',
+      },
+      {
+        name: 'limit',
+        label: 'Limit',
+        type: 'number',
+        min: 1,
+        max: 10000,
+        default: 100,
+        placeholder: 'Max rows to return',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // MYSQL QUERY NODE - Execute MySQL queries in workflows
+  // ---------------------------------------------------------------------------
+  mysql: {
+    type: 'mysql',
+    label: 'MySQL Query',
+    icon: 'CircleDot',
+    iconComponent: CircleDot,
+    color: 'from-orange-500 to-amber-600',
+    category: 'data',
+    description: 'Execute MySQL queries — manual SQL or AI-generated from natural language.',
+    fields: [
+      {
+        name: 'connectionString',
+        label: 'Connection String',
+        type: 'text',
+        placeholder: 'mysql://user:password@localhost:3307/flyn_data',
+      },
+      {
+        name: 'host',
+        label: 'Host',
+        type: 'text',
+        placeholder: 'localhost (used if Connection String is empty)',
+      },
+      {
+        name: 'port',
+        label: 'Port',
+        type: 'number',
+        default: 3307,
+        placeholder: '3307',
+      },
+      {
+        name: 'database',
+        label: 'Database',
+        type: 'text',
+        placeholder: 'e.g., flyn_data',
+      },
+      {
+        name: 'user',
+        label: 'User',
+        type: 'text',
+        placeholder: 'flyn',
+      },
+      {
+        name: 'password',
+        label: 'Password',
+        type: 'text',
+        placeholder: 'password',
+      },
+      {
+        name: 'table',
+        label: 'Table (for AI schema context)',
+        type: 'text',
+        placeholder: 'e.g., users, orders',
+      },
+      {
+        name: 'useAiQuery',
+        label: 'Use AI-Generated Query',
+        type: 'toggle',
+        default: false,
+      },
+      {
+        name: 'aiQueryPrompt',
+        label: 'Describe your query',
+        type: 'text',
+        placeholder: 'e.g., all orders placed this month above $100',
+      },
+      {
+        name: 'query',
+        label: 'SQL Query (manual)',
+        type: 'textarea',
+        placeholder: 'SELECT * FROM orders WHERE total > ?',
+      },
+      {
+        name: 'params',
+        label: 'Query Parameters (JSON array)',
+        type: 'textarea',
+        placeholder: '[100]',
+      },
+      {
+        name: 'limit',
+        label: 'Limit',
+        type: 'number',
+        min: 1,
+        max: 10000,
+        default: 100,
+        placeholder: 'Max rows to return',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
   // AI ROUTER NODE - Natural language to MongoDB query + routing
   // ---------------------------------------------------------------------------
   ai_router: {
@@ -1010,34 +1195,102 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
         default: 'create_contact',
       },
       {
-        name: 'entity_data',
-        label: 'Entity Data (JSON)',
-        type: 'textarea',
-        placeholder: '{\n  "name": "{{trigger.name}}",\n  "email": "{{trigger.email}}",\n  "status": "lead"\n}',
-      },
-      {
-        name: 'contact_id',
-        label: 'Contact ID',
-        type: 'text',
-        placeholder: '{{previous_node.contact._id}}',
-      },
-      {
-        name: 'deal_id',
-        label: 'Deal ID',
-        type: 'text',
-        placeholder: '{{previous_node.deal._id}}',
-      },
-      {
-        name: 'filter',
-        label: 'Filter (JSON)',
-        type: 'textarea',
-        placeholder: '{"status": "lead", "search": "tech"}',
-      },
-      {
-        name: 'limit',
-        label: 'Result Limit',
-        type: 'number',
-        default: 20,
+        // dynamic_group: switches input fields based on the selected operation
+        name: 'op_fields',
+        label: 'Operation Fields',
+        type: 'dynamic_group',
+        watchField: 'operation',
+        conditionalFields: {
+          create_contact: [
+            { name: 'name',    label: 'Name',    type: 'text', required: true,  placeholder: '{{mongodb_0.result.name}} or {{trigger.data.name}}' },
+            { name: 'email',   label: 'Email',   type: 'text',                  placeholder: '{{mongodb_0.result.email}}' },
+            { name: 'phone',   label: 'Phone',   type: 'text',                  placeholder: '{{mongodb_0.result.phone}}' },
+            { name: 'company', label: 'Company', type: 'text',                  placeholder: '{{mongodb_0.result.company}}' },
+            { name: 'status',  label: 'Status',  type: 'select', default: 'lead',
+              options: [
+                { value: 'lead',      label: 'Lead' },
+                { value: 'qualified', label: 'Qualified' },
+                { value: 'customer',  label: 'Customer' },
+                { value: 'inactive',  label: 'Inactive' },
+              ],
+            },
+            { name: 'source', label: 'Source', type: 'text', placeholder: '{{mongodb_0.result.source}} or Website' },
+            { name: 'notes',  label: 'Notes',  type: 'textarea', placeholder: 'Any additional notes...' },
+          ],
+          update_contact: [
+            { name: 'contactId', label: 'Contact ID', type: 'text', required: true, placeholder: '{{crm_0.contact._id}}' },
+            { name: 'name',    label: 'Name',    type: 'text', placeholder: 'Updated name' },
+            { name: 'email',   label: 'Email',   type: 'text', placeholder: 'Updated email' },
+            { name: 'phone',   label: 'Phone',   type: 'text', placeholder: 'Updated phone' },
+            { name: 'company', label: 'Company', type: 'text', placeholder: 'Updated company' },
+            { name: 'status',  label: 'Status',  type: 'select',
+              options: [
+                { value: 'lead',      label: 'Lead' },
+                { value: 'qualified', label: 'Qualified' },
+                { value: 'customer',  label: 'Customer' },
+                { value: 'inactive',  label: 'Inactive' },
+              ],
+            },
+            { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Updated notes...' },
+          ],
+          get_contacts: [
+            { name: 'search', label: 'Search',          type: 'text',   placeholder: 'Search by name or email' },
+            { name: 'status', label: 'Filter by Status', type: 'select', default: 'all',
+              options: [
+                { value: 'all',      label: 'All' },
+                { value: 'lead',     label: 'Lead' },
+                { value: 'qualified', label: 'Qualified' },
+                { value: 'customer', label: 'Customer' },
+                { value: 'inactive', label: 'Inactive' },
+              ],
+            },
+            { name: 'limit', label: 'Limit', type: 'number', default: 20, min: 1, max: 100 },
+          ],
+          create_deal: [
+            { name: 'title',     label: 'Deal Title',      type: 'text', required: true, placeholder: '{{mongodb_0.result.company}} - New Deal' },
+            { name: 'value',     label: 'Deal Value ($)',   type: 'text',                 placeholder: '{{mongodb_0.result.deal_value}} or 5000' },
+            { name: 'stage',     label: 'Stage',            type: 'select', default: 'new',
+              options: [
+                { value: 'new',          label: 'New' },
+                { value: 'qualified',    label: 'Qualified' },
+                { value: 'proposal',     label: 'Proposal' },
+                { value: 'negotiation',  label: 'Negotiation' },
+                { value: 'won',          label: 'Won' },
+                { value: 'lost',         label: 'Lost' },
+              ],
+            },
+            { name: 'contactId',   label: 'Contact ID',       type: 'text', placeholder: '{{crm_0.contact._id}}' },
+            { name: 'probability', label: 'Probability (%)',   type: 'number', min: 0, max: 100 },
+            { name: 'notes',       label: 'Notes',             type: 'textarea', placeholder: 'Deal notes...' },
+          ],
+          update_deal_stage: [
+            { name: 'dealId', label: 'Deal ID',    type: 'text',   required: true, placeholder: '{{crm_0.deal._id}}' },
+            { name: 'stage',  label: 'New Stage',  type: 'select', required: true,
+              options: [
+                { value: 'new',         label: 'New' },
+                { value: 'qualified',   label: 'Qualified' },
+                { value: 'proposal',    label: 'Proposal' },
+                { value: 'negotiation', label: 'Negotiation' },
+                { value: 'won',         label: 'Won' },
+                { value: 'lost',        label: 'Lost' },
+              ],
+            },
+          ],
+          log_activity: [
+            { name: 'type', label: 'Activity Type', type: 'select', required: true, default: 'call',
+              options: [
+                { value: 'call',    label: 'Call' },
+                { value: 'email',   label: 'Email' },
+                { value: 'meeting', label: 'Meeting' },
+                { value: 'note',    label: 'Note' },
+                { value: 'task',    label: 'Task' },
+              ],
+            },
+            { name: 'description', label: 'Description', type: 'textarea', placeholder: 'What happened? e.g. Initial outreach call' },
+            { name: 'actor',       label: 'Actor',        type: 'text',     placeholder: 'AI Workflow', default: 'AI Workflow' },
+            { name: 'contactId',   label: 'Contact ID',   type: 'text',     placeholder: '{{crm_0.contact._id}}' },
+          ],
+        },
       },
     ],
   },

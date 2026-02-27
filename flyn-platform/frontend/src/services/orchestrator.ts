@@ -541,6 +541,35 @@ class OrchestratorApiClient {
                 };
             }
 
+            case 'crm': {
+                // Build entityData from individual op_fields (new dynamic form),
+                // falling back to raw entity_data textarea (legacy / manual JSON).
+                let entityData: string | undefined = config.entity_data as string | undefined;
+
+                if (config.op_fields && typeof config.op_fields === 'object') {
+                    const raw = config.op_fields as Record<string, unknown>;
+                    // Strip empty / undefined / 'all' (placeholder) values so we don't send noise
+                    const clean = Object.fromEntries(
+                        Object.entries(raw).filter(([, v]) => v !== undefined && v !== '' && v !== null && v !== 'all')
+                    );
+                    if (Object.keys(clean).length > 0) {
+                        entityData = JSON.stringify(clean);
+                    }
+                }
+
+                const opFields = (config.op_fields || {}) as Record<string, unknown>;
+
+                return {
+                    operation: config.operation || 'create_contact',
+                    entityData,
+                    // contactId / dealId can come from dedicated op_fields sub-keys
+                    contactId: (opFields.contactId as string) || config.contact_id,
+                    dealId:    (opFields.dealId    as string) || config.deal_id,
+                    filter: config.filter,
+                    limit: (opFields.limit as number) || config.limit || 20,
+                };
+            }
+
             default:
                 // Return config as-is for unknown types
                 return config;

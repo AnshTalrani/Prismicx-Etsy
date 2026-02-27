@@ -320,11 +320,29 @@ ${config.context?.customInstructions || ''}`;
     }
 
     /**
-     * Get a nested value from an object using dot notation
+     * Get a nested value from an object using dot/bracket notation.
+     * Supports: a.b.c, a.b[0].c, a[0], a["key"]
      */
     private getNestedValue(obj: Record<string, unknown>, path: string): unknown {
-        return path.split('.').reduce((current, key) => {
-            if (current && typeof current === 'object' && key in current) {
+        const tokens = path
+            .replace(/\[(\d+)\]/g, '.$1')
+            .replace(/\["([^"]+)"\]/g, '.$1')
+            .replace(/\['([^']+)'\]/g, '.$1')
+            .split('.')
+            .filter(Boolean);
+
+        return tokens.reduce((current, key) => {
+            if (current === undefined || current === null) return undefined;
+            if (Array.isArray(current)) {
+                const idx = Number(key);
+                if (Number.isInteger(idx)) return current[idx];
+                const first = current[0];
+                if (first && typeof first === 'object') {
+                    return (first as Record<string, unknown>)[key];
+                }
+                return undefined;
+            }
+            if (typeof current === 'object') {
                 return (current as Record<string, unknown>)[key];
             }
             return undefined;
