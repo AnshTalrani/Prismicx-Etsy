@@ -474,6 +474,7 @@ class OrchestratorApiClient {
                 }
 
                 return {
+                    dataSourceId: config.data_source_id,
                     connectionString: config.connection_string,
                     database: config.database,
                     operation: config.operation || 'find',

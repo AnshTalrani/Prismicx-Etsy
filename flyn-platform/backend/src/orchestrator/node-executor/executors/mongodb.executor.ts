@@ -11,8 +11,12 @@ import { MongoClient, Db, Collection, Document, FindOptions } from 'mongodb';
 import { BaseExecutor } from '../base-executor';
 import { CompiledNode, NodeExecutionContext, NodeResult, NodeType } from '../../types';
 import { AIProviderService } from '../../ai-provider';
+import { DataSourcesService } from '../../../data-sources';
 
 export interface MongoDBConfig {
+    // Saved data source ID (preferred — resolves connection string automatically)
+    dataSourceId?: string;
+
     // Connection string (can be from secrets)
     connectionString?: string;
 
@@ -69,7 +73,10 @@ export class MongoDBExecutor extends BaseExecutor {
     // Connection pool for reuse
     private connections: Map<string, MongoClient> = new Map();
 
-    constructor(private readonly aiProvider: AIProviderService) {
+    constructor(
+        private readonly aiProvider: AIProviderService,
+        private readonly dataSourcesService: DataSourcesService,
+    ) {
         super();
     }
 
@@ -124,6 +131,17 @@ export class MongoDBExecutor extends BaseExecutor {
         config: MongoDBConfig,
         context: NodeExecutionContext,
     ): Promise<string | undefined> {
+        // Priority 0: Resolve from saved data source
+        if (config.dataSourceId && this.dataSourcesService) {
+            try {
+                const connStr = this.dataSourcesService.getConnectionString(config.dataSourceId);
+                this.logger.log(`Resolved connection from data source ${config.dataSourceId}`);
+                return connStr;
+            } catch (error) {
+                this.logger.warn(`Data source ${config.dataSourceId} not found, falling through`);
+            }
+        }
+
         // Try to get from secrets first
         const secretConn = await context.services.getSecret('MONGODB_URI');
         if (secretConn) return secretConn;
@@ -139,8 +157,14 @@ export class MongoDBExecutor extends BaseExecutor {
         config: MongoDBConfig,
         context: NodeExecutionContext,
     ): Promise<MongoDBConfig> {
-        // Use default database from environment if not specified
-        const database = config.database || process.env.MONGODB_DEFAULT_DATABASE || 'test';
+        // Use default database: data source default > env > 'test'
+        let database = config.database;
+        if (!database && config.dataSourceId && this.dataSourcesService) {
+            try {
+                database = this.dataSourcesService.getDefaultDatabase(config.dataSourceId);
+            } catch { /* ignore */ }
+        }
+        database = database || process.env.MONGODB_DEFAULT_DATABASE || 'test';
 
         // ── Priority 1: AI-generated query from natural language prompt ──
         if (config.aiQueryPrompt) {

@@ -20,6 +20,7 @@ import {
   AlertCircle,
   Zap,
   ChevronDown,
+  Database,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -82,6 +83,7 @@ const navGroups: NavGroup[] = [
     items: [
       { icon: Bot, labelKey: "sidebar.aiAgents", path: "/ai-agents", featureKey: "ai.agent.builder", usageMetric: "ai.tokens" },
       { icon: GitBranch, labelKey: "sidebar.automations", path: "/automations", featureKey: "automation.builder" },
+      { icon: Database, labelKey: "sidebar.dataSources", path: "/data-sources" },
     ],
     defaultOpen: true,
   },
