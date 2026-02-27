@@ -16,7 +16,7 @@ const Settings = () => {
     { icon: Bell, titleKey: "settings.notifications", descKey: "settings.notificationsDesc", href: null },
     { icon: Shield, titleKey: "settings.security", descKey: "settings.securityDesc", href: null },
     { icon: Palette, titleKey: "settings.appearance", descKey: "settings.appearanceDesc", href: null },
-    { icon: Globe, titleKey: "settings.integrations", descKey: "settings.integrationsDesc", href: "/settings/channels" },
+    { icon: Globe, titleKey: "settings.integrations", descKey: "settings.integrationsDesc", href: null },
     { icon: CreditCard, titleKey: "settings.billing", descKey: "settings.billingDesc", href: "/settings/billing" },
   ];
 

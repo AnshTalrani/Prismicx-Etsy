@@ -47,7 +47,7 @@ const LandingAdmin = () => {
     { id: "pricing", label: t("admin.pricing"), icon: DollarSign },
     { id: "modules", label: t("admin.modules"), icon: Boxes },
     { id: "contact", label: t("admin.contact"), icon: Phone },
-    { id: "pages", label: "Pages", icon: FileText },
+    { id: "pages", label: t("admin.pages") || "Pages", icon: FileText },
     { id: "stripe", label: t("admin.stripe"), icon: CreditCard },
   ];
 
