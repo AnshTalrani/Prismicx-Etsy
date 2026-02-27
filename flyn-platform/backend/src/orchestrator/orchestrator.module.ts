@@ -30,6 +30,7 @@ import {
 } from './node-executor';
 import { CrmModule } from '../crm/crm.module';
 import { CRMExecutor } from '../crm/crm.executor';
+import { DataSourcesModule } from '../data-sources';
 
 /**
  * Orchestrator Module
@@ -42,6 +43,7 @@ import { CRMExecutor } from '../crm/crm.executor';
     imports: [
         FirebaseModule,
         CrmModule,
+        DataSourcesModule,
         HttpModule.register({
             timeout: 30000,
             maxRedirects: 5,

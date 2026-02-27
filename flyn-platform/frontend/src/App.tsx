@@ -39,6 +39,7 @@ import { ChurchPage, CoachingPage, EventsPage, InboxPage, TelephonyPage } from "
 import PublicContentPageWithProvider, { RoutedPublicContentPage } from "./pages/PublicContentPage";
 import PluginRegistry from "./pages/PluginRegistry";
 import EsimLanding from "./pages/EsimLanding";
+import DataSources from "./pages/DataSources";
 
 const queryClient = new QueryClient();
 
@@ -155,6 +156,7 @@ const AppRoutes = () => {
       <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
       <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
       <Route path="/plugins" element={<ProtectedRoute><PluginRegistry /></ProtectedRoute>} />
+      <Route path="/data-sources" element={<ProtectedRoute><DataSources /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
       <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />

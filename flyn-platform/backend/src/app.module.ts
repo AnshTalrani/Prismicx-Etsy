@@ -9,6 +9,7 @@ import { OrchestratorModule } from './orchestrator';
 import { ChannelsModule } from './channels/channels.module';
 import { CrmModule } from './crm';
 import { TranslationModule } from './translation/translation.module';
+import { DataSourcesModule } from './data-sources';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { TranslationModule } from './translation/translation.module';
     OrchestratorModule,
     ChannelsModule,
     CrmModule,
+    DataSourcesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
