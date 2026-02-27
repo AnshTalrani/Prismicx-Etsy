@@ -148,6 +148,16 @@ const CRMDashboard = () => {
     const [contactsPage, setContactsPage] = useState(1);
     const [totalContacts, setTotalContacts] = useState(0);
 
+    // Add Contact Modal state
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [addFormData, setAddFormData] = useState({
+        name: '', email: '', phone: '', company: '',
+        status: 'lead' as 'lead' | 'qualified' | 'customer' | 'churned' | 'inactive',
+        source: '', score: 0, notes: '',
+    });
+    const [addLoading, setAddLoading] = useState(false);
+    const [addError, setAddError] = useState('');
+
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
@@ -185,11 +195,115 @@ const CRMDashboard = () => {
         }
     };
 
+    const handleAddContact = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!addFormData.name || !addFormData.email) {
+            setAddError('Name and Email are required.');
+            return;
+        }
+        setAddLoading(true);
+        setAddError('');
+        try {
+            await crmService.createContact({
+                ...addFormData,
+                score: Number(addFormData.score) || 0,
+            });
+            setShowAddModal(false);
+            setAddFormData({
+                name: '', email: '', phone: '', company: '',
+                status: 'lead', source: '', score: 0, notes: '',
+            });
+            await fetchData();
+        } catch (err) {
+            setAddError(`Failed to create contact: ${(err as Error).message}`);
+        } finally {
+            setAddLoading(false);
+        }
+    };
+
     const totalPipelineValue = stats.pipelineBreakdown.reduce((sum, s) => sum + s.value, 0);
 
     return (
         <AppLayout>
             <div className="flex-1 overflow-auto">
+                {/* Add Contact Modal */}
+                {showAddModal && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowAddModal(false)}>
+                        <div className="w-full max-w-lg mx-4 rounded-xl border border-white/10 bg-[#1a1d23] shadow-2xl" onClick={e => e.stopPropagation()}>
+                            <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+                                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                                    <UserPlus className="w-5 h-5 text-emerald-400" /> Add New Contact
+                                </h2>
+                                <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-white transition-colors text-xl leading-none">&times;</button>
+                            </div>
+                            <form onSubmit={handleAddContact} className="p-6 space-y-4">
+                                {addError && (
+                                    <div className="px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">{addError}</div>
+                                )}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <label className="block">
+                                        <span className="text-xs text-slate-400 mb-1 block">Name *</span>
+                                        <input type="text" value={addFormData.name} onChange={e => setAddFormData(p => ({ ...p, name: e.target.value }))}
+                                            className="w-full px-3 py-2 rounded-lg text-sm bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors" placeholder="John Doe" />
+                                    </label>
+                                    <label className="block">
+                                        <span className="text-xs text-slate-400 mb-1 block">Email *</span>
+                                        <input type="email" value={addFormData.email} onChange={e => setAddFormData(p => ({ ...p, email: e.target.value }))}
+                                            className="w-full px-3 py-2 rounded-lg text-sm bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors" placeholder="john@example.com" />
+                                    </label>
+                                    <label className="block">
+                                        <span className="text-xs text-slate-400 mb-1 block">Phone</span>
+                                        <input type="text" value={addFormData.phone} onChange={e => setAddFormData(p => ({ ...p, phone: e.target.value }))}
+                                            className="w-full px-3 py-2 rounded-lg text-sm bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors" placeholder="+1-555-0100" />
+                                    </label>
+                                    <label className="block">
+                                        <span className="text-xs text-slate-400 mb-1 block">Company</span>
+                                        <input type="text" value={addFormData.company} onChange={e => setAddFormData(p => ({ ...p, company: e.target.value }))}
+                                            className="w-full px-3 py-2 rounded-lg text-sm bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors" placeholder="Acme Corp" />
+                                    </label>
+                                    <label className="block">
+                                        <span className="text-xs text-slate-400 mb-1 block">Status</span>
+                                        <select value={addFormData.status} onChange={e => setAddFormData(p => ({ ...p, status: e.target.value as any }))}
+                                            className="w-full px-3 py-2 rounded-lg text-sm bg-white/5 border border-white/10 text-slate-300 focus:outline-none focus:border-emerald-500/50 transition-colors appearance-none cursor-pointer">
+                                            <option value="lead">Lead</option>
+                                            <option value="qualified">Qualified</option>
+                                            <option value="customer">Customer</option>
+                                            <option value="churned">Churned</option>
+                                            <option value="inactive">Inactive</option>
+                                        </select>
+                                    </label>
+                                    <label className="block">
+                                        <span className="text-xs text-slate-400 mb-1 block">Source</span>
+                                        <input type="text" value={addFormData.source} onChange={e => setAddFormData(p => ({ ...p, source: e.target.value }))}
+                                            className="w-full px-3 py-2 rounded-lg text-sm bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors" placeholder="Website, Referral..." />
+                                    </label>
+                                    <label className="block">
+                                        <span className="text-xs text-slate-400 mb-1 block">Score (0-100)</span>
+                                        <input type="number" min="0" max="100" value={addFormData.score} onChange={e => setAddFormData(p => ({ ...p, score: Number(e.target.value) }))}
+                                            className="w-full px-3 py-2 rounded-lg text-sm bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors" />
+                                    </label>
+                                </div>
+                                <label className="block">
+                                    <span className="text-xs text-slate-400 mb-1 block">Notes</span>
+                                    <textarea value={addFormData.notes} onChange={e => setAddFormData(p => ({ ...p, notes: e.target.value }))} rows={2}
+                                        className="w-full px-3 py-2 rounded-lg text-sm bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors resize-none" placeholder="Optional notes..." />
+                                </label>
+                                <div className="flex items-center justify-end gap-3 pt-2">
+                                    <button type="button" onClick={() => setShowAddModal(false)}
+                                        className="px-4 py-2 rounded-lg text-xs font-medium text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 transition-colors">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" disabled={addLoading}
+                                        className="px-4 py-2 rounded-lg text-xs font-medium bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-50 flex items-center gap-1.5">
+                                        {addLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                                        {addLoading ? 'Creating...' : 'Create Contact'}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+
                 {/* Header */}
                 <div className="relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-br from-emerald-600/10 via-teal-600/5 to-transparent" />
@@ -226,7 +340,7 @@ const CRMDashboard = () => {
                                 >
                                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> {t('crmDashboard.refresh')}
                                 </button>
-                                <button className="px-4 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-1.5">
+                                <button onClick={() => setShowAddModal(true)} className="px-4 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-1.5">
                                     <Plus className="w-3.5 h-3.5" /> {t('crmDashboard.addContact')}
                                 </button>
                             </div>
