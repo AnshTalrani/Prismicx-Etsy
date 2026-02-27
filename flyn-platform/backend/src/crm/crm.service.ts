@@ -118,20 +118,35 @@ export class CrmService implements OnModuleInit {
             const dir = query.sortDirection === 'desc' ? '-' : '';
             params.set('sort', `${dir}${query.sort}`);
         } else {
-            params.set('sort', '-createdAt');
+            // Use -id as default sort (createdAt may not exist in NocoBase collection)
+            params.set('sort', '-id');
         }
 
-        const result = await this.request(`/api/contacts:list?${params.toString()}`);
-        const data = result?.data || [];
-        const total = result?.meta?.count || data.length;
+        try {
+            const result = await this.request(`/api/contacts:list?${params.toString()}`);
+            if (result?.errors) {
+                // Sort field might not exist — retry without sort
+                this.logger.warn(`contacts:list failed with sort, retrying without: ${result.errors[0]?.message}`);
+                params.delete('sort');
+                const retry = await this.request(`/api/contacts:list?${params.toString()}`);
+                const data = retry?.data || [];
+                const total = retry?.meta?.count || data.length;
+                return { data: data.map(this.mapContact), total, page, limit, totalPages: Math.ceil(total / limit) };
+            }
+            const data = result?.data || [];
+            const total = result?.meta?.count || data.length;
 
-        return {
-            data: data.map(this.mapContact),
-            total,
-            page,
-            limit,
-            totalPages: Math.ceil(total / limit),
-        };
+            return {
+                data: data.map(this.mapContact),
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit),
+            };
+        } catch (error) {
+            this.logger.error(`getContacts failed: ${(error as Error).message}`);
+            return { data: [], total: 0, page, limit, totalPages: 0 };
+        }
     }
 
     async getContact(id: string): Promise<Contact | null> {
@@ -221,7 +236,7 @@ export class CrmService implements OnModuleInit {
 
         const params = new URLSearchParams();
         params.set('pageSize', '50');
-        params.set('sort', '-createdAt');
+        params.set('sort', '-id');
 
         const filter: Record<string, any> = {};
         if (contactId) filter.contactId = Number(contactId);
