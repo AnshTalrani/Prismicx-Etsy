@@ -202,14 +202,38 @@ export class MongoDBExecutor extends BaseExecutor {
                     );
 
                     const aiQuery = aiResult.data;
-                    this.logger.log(`AI generated query: ${JSON.stringify(aiQuery.query)} (confidence: ${aiQuery.confidence})`);
+                    const finalOp = (aiQuery.operation as MongoDBConfig['operation']) || config.operation;
+                    this.logger.log(`AI generated query: ${JSON.stringify(aiQuery.query)} (op: ${finalOp}, confidence: ${aiQuery.confidence})`);
+
+                    // When the AI returns an aggregate operation, the "query" field
+                    // actually contains the pipeline array — map it to `pipeline`.
+                    const isAggregate = finalOp === 'aggregate';
+                    const aiQueryValue = aiQuery.query || config.query;
+
+                    // The AI may return the pipeline as:
+                    //   1. A direct array: [{ $match: ... }, ...]
+                    //   2. Wrapped in an object: { pipeline: [{ $match: ... }, ...] }
+                    let pipelineValue = config.pipeline;
+                    if (isAggregate && aiQueryValue) {
+                        if (Array.isArray(aiQueryValue)) {
+                            pipelineValue = aiQueryValue;
+                        } else if (
+                            typeof aiQueryValue === 'object' &&
+                            Array.isArray((aiQueryValue as any).pipeline)
+                        ) {
+                            pipelineValue = (aiQueryValue as any).pipeline;
+                        } else {
+                            pipelineValue = [aiQueryValue];
+                        }
+                    }
 
                     return {
                         ...config,
                         database,
                         collection: aiQuery.collection || config.collection,
-                        operation: (aiQuery.operation as MongoDBConfig['operation']) || config.operation,
-                        query: aiQuery.query || config.query,
+                        operation: finalOp,
+                        query: isAggregate ? config.query : aiQueryValue,
+                        pipeline: pipelineValue,
                         projection: aiQuery.projection || config.projection,
                         sort: aiQuery.sort || config.sort,
                         limit: aiQuery.limit || config.limit,
