@@ -38,6 +38,7 @@ import { ChurchPage, CoachingPage, EventsPage, InboxPage, TelephonyPage } from "
 // Public Content Pages (Legal / Support / Company)
 import PublicContentPageWithProvider, { RoutedPublicContentPage } from "./pages/PublicContentPage";
 import PluginRegistry from "./pages/PluginRegistry";
+import EsimLanding from "./pages/EsimLanding";
 
 const queryClient = new QueryClient();
 
@@ -115,6 +116,7 @@ const AppRoutes = () => {
       <Route path="/" element={<Index />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/esim" element={<EsimLanding />} />
       <Route path="/onboarding" element={<Onboarding />} />
 
       {/* Owner Admin (Global) */}
