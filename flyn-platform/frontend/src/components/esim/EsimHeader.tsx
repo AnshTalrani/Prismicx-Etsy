@@ -60,11 +60,6 @@ export const EsimHeader = () => {
                                 Login
                             </Button>
                         </Link>
-                        <Link to="/signup">
-                            <Button size="sm" className="bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-white border-0 shadow-lg shadow-emerald-500/25">
-                                Become a Reseller
-                            </Button>
-                        </Link>
                     </div>
 
                     {/* Mobile Menu Button */}
@@ -100,11 +95,6 @@ export const EsimHeader = () => {
                                 <Link to="/login" className="block">
                                     <Button variant="outline" className="w-full border-white/10 text-white hover:bg-white/5">
                                         Login
-                                    </Button>
-                                </Link>
-                                <Link to="/signup" className="block">
-                                    <Button className="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 text-white border-0">
-                                        Become a Reseller
                                     </Button>
                                 </Link>
                             </div>

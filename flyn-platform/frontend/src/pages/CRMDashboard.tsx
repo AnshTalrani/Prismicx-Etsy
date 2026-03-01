@@ -24,28 +24,16 @@ import * as crmService from '@/services/crm';
 // ============================================================================
 
 const FALLBACK_STATS: CRMDashboardStats = {
-    totalContacts: 20,
-    totalLeads: 8,
-    qualifiedLeads: 6,
-    totalDeals: 10,
-    dealsWonValue: 115500,
-    dealsWonCount: 3,
-    conversionRate: 25,
+    totalContacts: 0,
+    totalLeads: 0,
+    qualifiedLeads: 0,
+    totalDeals: 0,
+    dealsWonValue: 0,
+    dealsWonCount: 0,
+    conversionRate: 0,
     recentActivities: [],
-    pipelineBreakdown: [
-        { stage: 'new', count: 2, value: 7500 },
-        { stage: 'qualified', count: 2, value: 57000 },
-        { stage: 'proposal', count: 2, value: 60000 },
-        { stage: 'negotiation', count: 1, value: 78000 },
-        { stage: 'won', count: 3, value: 115500 },
-    ],
-    leadSources: [
-        { source: 'Website', count: 7 },
-        { source: 'Referral', count: 4 },
-        { source: 'Social', count: 3 },
-        { source: 'Event', count: 3 },
-        { source: 'LinkedIn', count: 2 },
-    ],
+    pipelineBreakdown: [],
+    leadSources: [],
 };
 
 const STAGE_COLORS: Record<string, string> = {
@@ -176,6 +164,9 @@ const CRMDashboard = () => {
             setIsLive(true);
         } catch (err) {
             console.warn('CRM API unavailable, using fallback data:', err);
+            setStats(FALLBACK_STATS);
+            setContacts([]);
+            setTotalContacts(0);
             setIsLive(false);
         } finally {
             setLoading(false);
@@ -355,32 +346,24 @@ const CRMDashboard = () => {
                             title={t('crmDashboard.kpi.totalContacts')}
                             value={String(stats.totalContacts)}
                             icon={<Users className="w-4 h-4 text-indigo-400" />}
-                            trend="+12%"
-                            trendDirection="up"
                         />
                         <KPICard
                             title={t('crmDashboard.kpi.qualifiedLeads')}
                             value={String(stats.qualifiedLeads)}
                             subtitle={t('crmDashboard.kpi.leadsTotal', { count: stats.totalLeads })}
                             icon={<UserPlus className="w-4 h-4 text-purple-400" />}
-                            trend="+5"
-                            trendDirection="up"
                         />
                         <KPICard
                             title={t('crmDashboard.kpi.dealsWonValue')}
                             value={formatCurrency(stats.dealsWonValue)}
                             subtitle={t('crmDashboard.kpi.dealsClosed', { count: stats.dealsWonCount })}
                             icon={<DollarSign className="w-4 h-4 text-emerald-400" />}
-                            trend="+23%"
-                            trendDirection="up"
                         />
                         <KPICard
                             title={t('crmDashboard.kpi.conversionRate')}
                             value={`${stats.conversionRate}%`}
                             subtitle={t('crmDashboard.kpi.leadsToCustomers')}
                             icon={<TrendingUp className="w-4 h-4 text-teal-400" />}
-                            trend="+2%"
-                            trendDirection="up"
                         />
                     </div>
 

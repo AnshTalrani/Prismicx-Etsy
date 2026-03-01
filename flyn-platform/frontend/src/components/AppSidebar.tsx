@@ -69,7 +69,7 @@ const navGroups: NavGroup[] = [
     labelKey: "sidebar.modules",
     items: [
       { icon: LayoutDashboard, labelKey: "sidebar.dashboard", path: "/dashboard" },
-      { icon: Users, labelKey: "sidebar.crm", path: "/dashboard/crm", featureKey: "crm.contacts" },
+      { icon: Users, labelKey: "sidebar.crmDashboard", path: "/dashboard/crm" },
       { icon: Calendar, labelKey: "sidebar.events", path: "/dashboard/events" },
       { icon: Briefcase, labelKey: "sidebar.hr", path: "/dashboard/hr" },
       { icon: Church, labelKey: "sidebar.church", path: "/dashboard/church" },

@@ -37,6 +37,7 @@ import { ChurchPage, CoachingPage, EventsPage, InboxPage, TelephonyPage } from "
 
 // Public Content Pages (Legal / Support / Company)
 import PublicContentPageWithProvider, { RoutedPublicContentPage } from "./pages/PublicContentPage";
+import { LandingContentProvider } from "./contexts/LandingContentContext";
 import PluginRegistry from "./pages/PluginRegistry";
 import EsimLanding from "./pages/EsimLanding";
 import DataSources from "./pages/DataSources";
@@ -73,6 +74,8 @@ const OwnerRoute = ({ children }: { children: React.ReactNode }) => {
 
 const AppRoutes = () => {
   useSmoothScroll();
+  const hostname = window.location.hostname.toLowerCase();
+  const isEsimSubdomain = hostname.startsWith('esim.') || hostname.includes('esim-');
 
   // If user hits app-only routes on the marketing domain, redirect to app subdomain.
   // This avoids Cloudflare Pages redirect loops when the same build is served on app.myflynai.com.
@@ -113,12 +116,13 @@ const AppRoutes = () => {
   }, []);
 
   return (
-    <Routes>
-      <Route path="/" element={<Index />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
-      <Route path="/esim" element={<EsimLanding />} />
-      <Route path="/onboarding" element={<Onboarding />} />
+    <LandingContentProvider>
+      <Routes>
+        <Route path="/" element={isEsimSubdomain ? <EsimLanding /> : <Index />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/esim" element={<EsimLanding />} />
+        <Route path="/onboarding" element={<Onboarding />} />
 
       {/* Owner Admin (Global) */}
       <Route path="/admin/login" element={<AdminLogin />} />
@@ -129,43 +133,37 @@ const AppRoutes = () => {
       <Route path="/legal/:slug" element={<RoutedPublicContentPage baseKey="legal" />} />
       <Route path="/support/:slug" element={<RoutedPublicContentPage baseKey="support" />} />
 
-      {/* Dedicated Product Pages */}
-      <Route path="/product/inbox" element={<InboxPage />} />
-      <Route path="/product/events" element={<EventsPage />} />
-      <Route path="/product/church" element={<ChurchPage />} />
-      <Route path="/product/coaches" element={<CoachingPage />} />
-      <Route path="/product/telephony" element={<TelephonyPage />} />
+        <Route path="/product/:slug" element={<RoutedPublicContentPage baseKey="product" />} />
+        <Route path="/features/:slug" element={<RoutedPublicContentPage baseKey="features" />} />
+        <Route path="/product" element={<PublicContentPageWithProvider pageKey="product" />} />
+        <Route path="/about" element={<PublicContentPageWithProvider pageKey="about" />} />
+        <Route path="/company" element={<PublicContentPageWithProvider pageKey="company" />} />
+        <Route path="/contact" element={<PublicContentPageWithProvider pageKey="contact" />} />
+        <Route path="/blog" element={<PublicContentPageWithProvider pageKey="blog" />} />
+        <Route path="/jobs" element={<PublicContentPageWithProvider pageKey="jobs" />} />
+        <Route path="/brand" element={<PublicContentPageWithProvider pageKey="brand" />} />
+        <Route path="/customers" element={<PublicContentPageWithProvider pageKey="customers" />} />
+        <Route path="/events" element={<PublicContentPageWithProvider pageKey="events" />} />
 
-      <Route path="/product/:slug" element={<RoutedPublicContentPage baseKey="product" />} />
-      <Route path="/features/:slug" element={<RoutedPublicContentPage baseKey="features" />} />
-      <Route path="/product" element={<PublicContentPageWithProvider pageKey="product" />} />
-      <Route path="/about" element={<PublicContentPageWithProvider pageKey="about" />} />
-      <Route path="/company" element={<PublicContentPageWithProvider pageKey="company" />} />
-      <Route path="/contact" element={<PublicContentPageWithProvider pageKey="contact" />} />
-      <Route path="/blog" element={<PublicContentPageWithProvider pageKey="blog" />} />
-      <Route path="/jobs" element={<PublicContentPageWithProvider pageKey="jobs" />} />
-      <Route path="/brand" element={<PublicContentPageWithProvider pageKey="brand" />} />
-      <Route path="/customers" element={<PublicContentPageWithProvider pageKey="customers" />} />
-      <Route path="/events" element={<PublicContentPageWithProvider pageKey="events" />} />
+        {/* Protected Routes */}
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/dashboard/:module" element={<ProtectedRoute><DashboardModule /></ProtectedRoute>} />
+        <Route path="/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
+        <Route path="/dialer" element={<ProtectedRoute><Dialer /></ProtectedRoute>} />
+        <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
+        <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
+        <Route path="/plugins" element={<ProtectedRoute><PluginRegistry /></ProtectedRoute>} />
+        <Route path="/data-sources" element={<ProtectedRoute><DataSources /></ProtectedRoute>} />
+        <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
+        <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
+        <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
+        <Route path="/settings/channels" element={<ProtectedRoute><ChannelsPage tenantId={channelsTenantId} /></ProtectedRoute>} />
+        <Route path="/execution-viewer" element={<ExecutionViewer />} />
 
-      {/* Protected Routes */}
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/dashboard/:module" element={<ProtectedRoute><DashboardModule /></ProtectedRoute>} />
-      <Route path="/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
-      <Route path="/dialer" element={<ProtectedRoute><Dialer /></ProtectedRoute>} />
-      <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
-      <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
-      <Route path="/plugins" element={<ProtectedRoute><PluginRegistry /></ProtectedRoute>} />
-      <Route path="/data-sources" element={<ProtectedRoute><DataSources /></ProtectedRoute>} />
-      <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-      <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
-      <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
-      <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
-      <Route path="/settings/channels" element={<ProtectedRoute><ChannelsPage tenantId={channelsTenantId} /></ProtectedRoute>} />
-      <Route path="/execution-viewer" element={<ExecutionViewer />} />
-
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </LandingContentProvider>
   );
 };
 

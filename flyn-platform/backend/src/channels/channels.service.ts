@@ -6,12 +6,15 @@ import { TelegramConnector } from './connectors/telegram.connector';
 import { SlackConnector } from './connectors/slack.connector';
 import { GenericConnector } from './connectors/generic.connector';
 import { ChannelType, ChannelConfig, ChannelStatus } from './types/channel.types';
+import { FirebaseService } from '../firebase/firebase.service';
 
 @Injectable()
 export class ChannelsService {
   private readonly logger = new Logger(ChannelsService.name);
+  private readonly collectionName = 'channels';
 
   constructor(
+    private readonly firebase: FirebaseService,
     private readonly credentialsService: ChannelCredentialsService,
     private readonly chatwootService: ChatwootIntegrationService,
     private readonly whatsappConnector: WhatsAppConnector,
@@ -130,9 +133,20 @@ export class ChannelsService {
   }
 
   async getTenantChannels(tenantId: string): Promise<any[]> {
-    // Query Firestore for all channels belonging to this tenant
-    // Implementation depends on your Firebase service
-    return [];
+    const db = this.firebase.firestore();
+    if (!db) {
+      this.logger.warn('Firestore unavailable: returning empty channels list');
+      return [];
+    }
+
+    const snap = await db
+      .collection('tenants')
+      .doc(tenantId)
+      .collection(this.collectionName)
+      .orderBy('createdAt', 'desc')
+      .get();
+
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
   }
 
   async handleIncomingWebhook(
@@ -240,22 +254,66 @@ export class ChannelsService {
   }
 
   private async storeChannelConfig(tenantId: string, config: any): Promise<string> {
-    // Store in Firestore via FirebaseService
-    // Implementation depends on your Firebase setup
-    return config.id;
+    const db = this.firebase.firestore();
+    if (!db) {
+      this.logger.warn('Firestore unavailable: channel config not persisted');
+      return config.id;
+    }
+
+    const id = String(config.id);
+    await db
+      .collection('tenants')
+      .doc(tenantId)
+      .collection(this.collectionName)
+      .doc(id)
+      .set(config, { merge: true });
+    return id;
   }
 
   private async getChannelConfig(tenantId: string, channelId: string): Promise<any | null> {
-    // Retrieve from Firestore
-    return null;
+    const db = this.firebase.firestore();
+    if (!db) return null;
+
+    const doc = await db
+      .collection('tenants')
+      .doc(tenantId)
+      .collection(this.collectionName)
+      .doc(channelId)
+      .get();
+    if (!doc.exists) return null;
+    return { id: doc.id, ...(doc.data() as any) };
   }
 
   private async findChannelByExternalId(channelType: ChannelType, externalId: string): Promise<any | null> {
-    // Query Firestore for channel by external ID
+    const db = this.firebase.firestore();
+    if (!db) return null;
+
+    // Scan across tenants is not ideal, but keeps webhook routing working without a global index.
+    // Recommended: add a dedicated index collection later if needed.
+    const tenantsSnap = await db.collection('tenants').get();
+    for (const tenantDoc of tenantsSnap.docs) {
+      const channelsSnap = await tenantDoc.ref
+        .collection(this.collectionName)
+        .where('type', '==', channelType)
+        .where('id', '==', externalId)
+        .limit(1)
+        .get();
+      if (!channelsSnap.empty) {
+        const ch = channelsSnap.docs[0];
+        return { id: ch.id, ...(ch.data() as any) };
+      }
+    }
     return null;
   }
 
   private async updateChannelStatus(tenantId: string, channelId: string, status: ChannelStatus): Promise<void> {
-    // Update Firestore document
+    const db = this.firebase.firestore();
+    if (!db) return;
+    await db
+      .collection('tenants')
+      .doc(tenantId)
+      .collection(this.collectionName)
+      .doc(channelId)
+      .set({ status, updatedAt: Date.now() }, { merge: true });
   }
 }

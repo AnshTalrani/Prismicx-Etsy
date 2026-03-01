@@ -1,3 +1,4 @@
+import { LandingFooter } from "@/components/landing/LandingFooter";
 import {
     EsimHeader,
     EsimHero,
@@ -9,10 +10,12 @@ import {
     EsimTestimonials,
     EsimFAQ,
     EsimCTA,
-    EsimFooter,
 } from "@/components/esim";
 
 const EsimLanding = () => {
+    // Detect if we are on the esim subdomain
+    const isSubdomain = window.location.hostname === 'esim.myflynai.com' || window.location.hostname.startsWith('esim.');
+
     return (
         <div className="min-h-screen bg-[#0a0a1a] scroll-smooth">
             <EsimHeader />
@@ -27,7 +30,7 @@ const EsimLanding = () => {
                 <EsimFAQ />
                 <EsimCTA />
             </main>
-            <EsimFooter />
+            <LandingFooter />
         </div>
     );
 };
