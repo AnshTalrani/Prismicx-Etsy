@@ -47,12 +47,43 @@ export class GraphTraversalService {
             return [];
         }
 
+        // ── Iterator / Loop special routing by sourceHandle ────────────────
+        // Loop nodes have two outgoing edges tagged by sourceHandle:
+        //   loop_body      → execute for this iteration
+        //   loop_complete  → all iterations done
+        // We filter here so both edges aren't fired simultaneously.
+        const currentNode = this.getNode(workflow, currentNodeId);
+        if (
+            result.status === 'COMPLETED' &&
+            (currentNode?.type === 'iterator' || currentNode?.type === 'loop')
+        ) {
+            const output = result.output as Record<string, unknown>;
+            if (output._loopContinue) {
+                const bodyEdge = outgoingEdges.find(
+                    (e) => e.sourceHandle === 'loop_body' || (!e.sourceHandle && e.target !== this.findLoopCompleteTarget(outgoingEdges)),
+                );
+                if (bodyEdge) return [bodyEdge.target];
+            }
+            if (output._loopEnd) {
+                const doneEdge = outgoingEdges.find((e) => e.sourceHandle === 'loop_complete');
+                if (doneEdge) return [doneEdge.target];
+            }
+        }
+
         // Evaluate edge conditions
         const matchingEdges = this.evaluateEdgeConditions(outgoingEdges, context);
         const nextNodeIds = matchingEdges.map(edge => edge.target);
 
         this.logger.debug(`Next nodes from ${currentNodeId}: ${nextNodeIds.join(', ') || 'none'}`);
         return nextNodeIds;
+    }
+
+    /**
+     * Helper: find the target of the loop_complete edge so we can exclude it when
+     * picking the loop_body edge (when sourceHandle might not be set).
+     */
+    private findLoopCompleteTarget(edges: CompiledEdge[]): string | undefined {
+        return edges.find((e) => e.sourceHandle === 'loop_complete')?.target;
     }
 
     /**

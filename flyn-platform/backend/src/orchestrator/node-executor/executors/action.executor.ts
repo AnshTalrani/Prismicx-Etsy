@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { AxiosError, AxiosRequestConfig, Method } from 'axios';
+import * as vm from 'vm';
 import { BaseExecutor } from '../base-executor';
 import { CompiledNode, NodeExecutionContext, NodeResult, NodeType } from '../../types';
 
@@ -35,7 +36,8 @@ export class ActionExecutor extends BaseExecutor {
         context: NodeExecutionContext,
     ): Promise<NodeResult> {
         const { config } = node;
-        const actionType = config.actionType as string;
+        // Support both camelCase (JSON/API) and snake_case (UI form) field names
+        const actionType = (config.actionType || config.action_type) as string;
 
         context.services.log('info', `Executing action: ${actionType}`, {
             nodeId: node.id,
@@ -254,12 +256,57 @@ export class ActionExecutor extends BaseExecutor {
 
     /**
      * Execute Transform Action
+     *
+     * Supports:
+     *   - transformType: 'merge' | 'pick' | 'map'  (simple built-ins)
+     *   - script: string  (custom JS — receives `inputs` object, must return a value)
+     *
+     * Script example:
+     *   const customers = inputs['pg_ai_1'].result || [];
+     *   const orderMap = {};
+     *   for (const o of (inputs['mysql_ai_1'].result || [])) {
+     *     orderMap[String(o.customer_id)] = o;
+     *   }
+     *   return customers.map(c => ({
+     *     ...c,
+     *     total_revenue: orderMap[String(c.id)]?.total_revenue || 0,
+     *     lead_score: Math.min(100, Math.round((orderMap[String(c.id)]?.total_revenue || 0) / 1000))
+     *   }));
      */
     private executeTransform(
         config: Record<string, unknown>,
         context: NodeExecutionContext,
     ): Record<string, unknown> {
         const input = context.previousOutputs;
+
+        // ── Custom script execution (sandboxed via Node.js vm) ───────────────
+        const scriptSrc = config.script as string | undefined;
+        if (scriptSrc && scriptSrc.trim()) {
+            try {
+                // Wrap in an IIFE so bare `return` statements work
+                const wrapped = `(function(inputs) { ${scriptSrc} })(inputs)`;
+                const sandbox = vm.createContext({
+                    inputs: input,
+                    Math,
+                    JSON,
+                    String,
+                    Number,
+                    Boolean,
+                    Array,
+                    Object,
+                    parseFloat,
+                    parseInt,
+                    isNaN,
+                    console: { log: (...a: unknown[]) => this.logger.debug('[transform script]', ...a) },
+                });
+                const result = vm.runInContext(wrapped, sandbox, { timeout: 5000 });
+                return { result };
+            } catch (err) {
+                throw new Error(`Transform script error: ${(err as Error).message}`);
+            }
+        }
+
+        // ── Built-in transform types ─────────────────────────────────────────
         const transformType = config.transformType as string;
 
         switch (transformType) {

@@ -167,6 +167,39 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
         placeholder: '{"page": "1", "limit": "10"}',
       },
       {
+        name: 'transform_config',
+        label: 'Transform Script',
+        type: 'dynamic_group',
+        watchField: 'action_type',
+        conditionalFields: {
+          transform: [
+            {
+              name: 'script',
+              label: 'Transform Script (JS)',
+              type: 'textarea',
+              placeholder:
+`// Available: inputs — an object keyed by upstream node IDs
+// Must end with a return statement
+
+const customers = inputs['pg_ai_1'].result || [];
+const orderMap = {};
+for (const o of (inputs['mysql_ai_1'].result || [])) {
+  orderMap[String(o.customer_id)] = o;
+}
+return customers.map(c => ({
+  ...c,
+  total_orders:   orderMap[String(c.id)]?.total_orders  || 0,
+  total_revenue:  orderMap[String(c.id)]?.total_revenue || 0,
+  last_order_date: orderMap[String(c.id)]?.last_order_date || null,
+  lead_score: Math.min(100, Math.round(
+    parseFloat(orderMap[String(c.id)]?.total_revenue || 0) / 1000
+  ))
+}));`,
+            },
+          ],
+        },
+      },
+      {
         name: 'retry_policy',
         label: 'Retry Policy',
         type: 'section',
@@ -1013,6 +1046,90 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
         max: 10000,
         default: 100,
         placeholder: 'Max rows to return',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // MERGE NODE — visual join of two upstream datasets, no scripting needed
+  // ---------------------------------------------------------------------------
+  merge: {
+    type: 'merge',
+    label: 'Merge / Join',
+    icon: 'GitMerge',
+    iconComponent: GitMerge,
+    color: 'from-teal-500 to-cyan-600',
+    category: 'data',
+    description: 'Join two upstream datasets by a shared key and add computed fields — no scripting needed.',
+    fields: [
+      // ── Left dataset ──────────────────────────────────────────────────────
+      {
+        name: 'leftSourceId',
+        label: 'Left Dataset — Node ID',
+        type: 'text',
+        required: true,
+        placeholder: 'e.g.  pg_ai_1  (copy from the upstream node)',
+      },
+      {
+        name: 'leftPath',
+        label: 'Left Data Path',
+        type: 'text',
+        placeholder: 'result  (the field inside the node output that holds the array)',
+        default: 'result',
+      },
+      {
+        name: 'leftKey',
+        label: 'Left Join Key',
+        type: 'text',
+        required: true,
+        placeholder: 'e.g.  id',
+      },
+      // ── Right dataset ─────────────────────────────────────────────────────
+      {
+        name: 'rightSourceId',
+        label: 'Right Dataset — Node ID',
+        type: 'text',
+        required: true,
+        placeholder: 'e.g.  mysql_ai_1',
+      },
+      {
+        name: 'rightPath',
+        label: 'Right Data Path',
+        type: 'text',
+        placeholder: 'result',
+        default: 'result',
+      },
+      {
+        name: 'rightKey',
+        label: 'Right Join Key',
+        type: 'text',
+        required: true,
+        placeholder: 'e.g.  customer_id',
+      },
+      // ── Join type ─────────────────────────────────────────────────────────
+      {
+        name: 'joinType',
+        label: 'Join Type',
+        type: 'select',
+        default: 'left',
+        options: [
+          { value: 'left',  label: 'Left Join  (keep all left rows)' },
+          { value: 'inner', label: 'Inner Join (only matching rows)' },
+        ],
+      },
+      // ── Computed fields ───────────────────────────────────────────────────
+      {
+        name: 'computedFields',
+        label: 'Computed Fields  (optional)',
+        type: 'textarea',
+        placeholder:
+`// One line per field:  fieldName = expression
+// Use left.FIELD and right.FIELD to access joined row values
+
+lead_score = Math.min(100, Math.round(right.total_revenue / 1000))
+total_orders = right.total_orders
+total_revenue = right.total_revenue
+last_order_date = right.last_order_date`,
       },
     ],
   },

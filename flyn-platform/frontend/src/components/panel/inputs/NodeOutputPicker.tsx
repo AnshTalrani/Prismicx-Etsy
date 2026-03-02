@@ -158,7 +158,10 @@ const NodeOutputPicker: React.FC<NodeOutputPickerProps> = ({
           </div>
 
           {/* Body */}
-          <div className="max-h-[55vh] overflow-y-auto">
+          <div
+            className="max-h-[55vh] overflow-y-auto custom-scrollbar"
+            onWheel={(e) => e.stopPropagation()}
+          >
             {upstreamWithData.map(({ node, paths }) => {
               const nodeLabel = node.data.label || node.data.nodeType;
 

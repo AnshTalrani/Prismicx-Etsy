@@ -1,147 +1,73 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { BaseExecutor } from '../base-executor';
-import { CompiledNode, NodeExecutionContext, NodeResult, NodeType, EventResumeCondition } from '../../types';
+import { CompiledNode, NodeExecutionContext, NodeResult, NodeType } from '../../types';
 
 /**
- * Join Executor
- * 
- * Waits for multiple parallel branches to complete before continuing.
- * Acts as a synchronization point for parallel execution paths.
- * 
+ * Join Executor (Parallel Join / "Wait for Both")
+ *
+ * The orchestrator runs parallel branches sequentially in the same process.
+ * All node outputs are accumulated in workflowRun.context.nodeOutputs and
+ * surfaced via context.previousOutputs.
+ *
+ * Strategy:
+ *   1. Read the `waitFor` list from config (upstream node IDs to wait for).
+ *   2. Check previousOutputs for each ID.
+ *   3. If NOT all present → early-arriving token; silently dead-end it
+ *      (nextNodeIds: []) so the other branch keeps running.
+ *   4. If ALL present → merge all branch outputs and continue downstream.
+ *
  * Config:
- * - expectedBranches: number - How many branches to wait for
- * - mergeStrategy: 'all' | 'first' | 'any' - How to merge branch outputs
- *   - 'all': Wait for all branches and merge all outputs
- *   - 'first': Continue when first branch completes
- *   - 'any': Wait for any N branches (configurable)
- * - requiredCount: number - For 'any' strategy, how many branches needed
+ *   waitFor: string[]   – upstream node IDs that must have outputs
+ *   strategy: 'all'     – always 'all' in this MVP
  */
 @Injectable()
 export class JoinExecutor extends BaseExecutor {
     private readonly logger = new Logger(JoinExecutor.name);
     readonly nodeType = NodeType.JOIN;
-    readonly displayName = 'Join';
+    readonly displayName = 'Parallel Join';
     readonly description = 'Waits for parallel branches to complete';
 
     async execute(
         node: CompiledNode,
         context: NodeExecutionContext,
     ): Promise<NodeResult> {
-        const { config } = node;
-        const expectedBranches = (config.expectedBranches as number) || 2;
-        const mergeStrategy = (config.mergeStrategy as string) || 'all';
+        const waitFor: string[] = Array.isArray(node.config.waitFor)
+            ? (node.config.waitFor as string[])
+            : [];
 
-        // Check how many branches have completed
-        // The orchestrator tracks branch completions in the token data
-        const completedBranches = (context.token.data._completedBranches as string[]) || [];
-        const branchOutputs = (context.token.data._branchOutputs as Record<string, unknown>) || {};
+        const prev = context.previousOutputs as Record<string, unknown>;
+        const ready   = waitFor.filter((id) => prev[id] !== undefined);
+        const missing = waitFor.filter((id) => prev[id] === undefined);
 
         this.logger.log(
-            `Join node ${node.id}: ${completedBranches.length}/${expectedBranches} branches completed`,
+            `Join ${node.id}: ready=[${ready.join(', ')}]  missing=[${missing.join(', ')}]`,
         );
 
-        // Determine if we should continue based on strategy
-        const shouldContinue = this.checkContinueCondition(
-            mergeStrategy,
-            completedBranches.length,
-            expectedBranches,
-            config.requiredCount as number,
-        );
-
-        if (!shouldContinue) {
-            // Still waiting for more branches
-            context.services.log('info', `Waiting for branches: ${completedBranches.length}/${expectedBranches}`, {
-                nodeId: node.id,
-                completedBranches,
-            });
-
-            const resumeCondition: EventResumeCondition = {
-                type: 'event',
-                eventType: 'branch_complete',
-                eventFilter: { joinNodeId: node.id },
-            };
-
+        if (missing.length > 0) {
+            // Early arrival — silently consume this token; let other branches run.
+            this.logger.log(
+                `Join ${node.id}: early arrival, dead-ending token (missing: ${missing.join(', ')})`,
+            );
             return {
-                status: 'WAIT',
-                resumeCondition,
-                partialOutput: {
-                    waitingFor: expectedBranches - completedBranches.length,
-                    completedBranches,
-                },
+                status: 'COMPLETED' as const,
+                output: { _joinEarlyExit: true, missing },
+                nextNodeIds: [],
             };
         }
 
-        // All required branches completed - merge and continue
-        context.services.log('info', `All branches completed, merging outputs`, {
-            nodeId: node.id,
-            strategy: mergeStrategy,
-        });
+        // All branches done — collect and continue.
+        const branchData: Record<string, unknown> = {};
+        for (const id of waitFor) {
+            branchData[id] = prev[id];
+        }
 
-        const mergedOutput = this.mergeOutputs(branchOutputs, mergeStrategy);
+        this.logger.log(`Join ${node.id}: all branches ready — continuing downstream`);
 
         return this.completed({
             joinedAt: new Date().toISOString(),
-            branchCount: completedBranches.length,
-            mergeStrategy,
-            mergedOutput,
-            // Signal that this was a join completion
-            _parallelJoin: true,
+            branchCount: waitFor.length,
+            branchData,
+            ...branchData, // flatten so downstream nodes can access pg_ai_1, mysql_ai_1, etc.
         });
-    }
-
-    private checkContinueCondition(
-        strategy: string,
-        completed: number,
-        expected: number,
-        requiredCount?: number,
-    ): boolean {
-        switch (strategy) {
-            case 'first':
-                return completed >= 1;
-            case 'any':
-                return completed >= (requiredCount || 1);
-            case 'all':
-            default:
-                return completed >= expected;
-        }
-    }
-
-    private mergeOutputs(
-        branchOutputs: Record<string, unknown>,
-        strategy: string,
-    ): Record<string, unknown> {
-        const outputs = Object.values(branchOutputs);
-
-        switch (strategy) {
-            case 'first':
-                return outputs[0] as Record<string, unknown> || {};
-            case 'all':
-            default:
-                // Merge all outputs into a single object, keyed by branch
-                return {
-                    branches: branchOutputs,
-                    merged: outputs.reduce<Record<string, unknown>>((acc, output) => {
-                        if (typeof output === 'object' && output !== null) {
-                            return { ...acc, ...(output as Record<string, unknown>) };
-                        }
-                        return acc;
-                    }, {} as Record<string, unknown>),
-                };
-        }
-    }
-
-    validate(node: CompiledNode) {
-        const config = node.config;
-        if (config.expectedBranches && typeof config.expectedBranches !== 'number') {
-            return {
-                valid: false,
-                errors: [{
-                    field: 'expectedBranches',
-                    message: 'expectedBranches must be a number',
-                    code: 'INVALID_TYPE',
-                }],
-            };
-        }
-        return { valid: true };
     }
 }

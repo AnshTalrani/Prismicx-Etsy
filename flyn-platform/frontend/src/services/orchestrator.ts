@@ -54,6 +54,10 @@ export interface ExecuteWorkflowResponse {
     workflowRunId: string;
     status: WorkflowRunStatus;
     currentNodes?: string[];
+    context?: {
+        nodeOutputs?: Record<string, unknown>;
+        [key: string]: unknown;
+    };
 }
 
 export interface ExecutionHistoryResponse {
@@ -501,9 +505,14 @@ class OrchestratorApiClient {
 
                 return {
                     loopType: loopType || 'forEach',
-                    itemsSource: config.list_source,
+                    // Use 'collection' (the field the loop executor reads) AND keep
+                    // 'list_source' so both camelCase-legacy and snake_case paths work.
+                    collection: config.list_source,
+                    list_source: config.list_source,
                     itemVariable: config.item_variable || 'item',
+                    item_variable: config.item_variable || 'item',
                     indexVariable: config.index_variable || 'index',
+                    index_variable: config.index_variable || 'index',
                     iterations: config.iterations,
                     condition: config.condition,
                     maxIterations: config.max_iterations || 1000,
@@ -520,6 +529,10 @@ class OrchestratorApiClient {
 
             case 'join':
                 return {
+                    // Preserve waitFor array so the backend JoinExecutor knows which upstream
+                    // node IDs to wait for. If not set directly, fall back to an empty array
+                    // (caller must configure this via the node config's waitFor field).
+                    waitFor: Array.isArray(config.waitFor) ? config.waitFor : [],
                     expectedBranches: config.required_branches || 2,
                     strategy: config.strategy || 'all',
                     requiredCount: config.strategy === 'any' ? (config.required_branches || 1) : undefined,
@@ -544,7 +557,8 @@ class OrchestratorApiClient {
             case 'crm': {
                 // Build entityData from individual op_fields (new dynamic form),
                 // falling back to raw entity_data textarea (legacy / manual JSON).
-                let entityData: string | undefined = config.entity_data as string | undefined;
+                // Accept both snake_case (entity_data) and camelCase (entityData) from pasted JSON.
+                let entityData: string | undefined = (config.entity_data || config.entityData) as string | undefined;
 
                 if (config.op_fields && typeof config.op_fields === 'object') {
                     const raw = config.op_fields as Record<string, unknown>;

@@ -46,7 +46,9 @@ import {
   Layers,
   PanelRightClose,
   PanelRightOpen,
-  Settings2
+  Settings2,
+  FolderOpen,
+  FileJson2,
 } from "lucide-react";
 
 // Schema & Store
@@ -73,6 +75,8 @@ import { compileAndValidate, CompileResult } from "@/utils/flowCompiler";
 
 // Orchestrator Service
 import { orchestratorService } from "@/services/orchestrator";
+
+
 
 // ============================================================================
 // PROFESSIONAL PALETTE COLORS
@@ -213,7 +217,10 @@ const NodePalette: React.FC = () => {
       </div>
 
       {/* Palette Items */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-4 custom-scrollbar">
+      <div
+        className="flex-1 overflow-y-auto p-3 space-y-4 custom-scrollbar"
+        onWheel={(e) => e.stopPropagation()}
+      >
         {Object.entries(schemasByCategory).map(([category, schemas]) => (
           schemas.length > 0 && (
             <div key={category}>
@@ -298,9 +305,16 @@ const FlowCanvas: React.FC = () => {
   const [pendingWorkflow, setPendingWorkflow] = useState<CompileResult | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
 
+  // Import JSON dialog state
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const [importJson, setImportJson] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
+
   // Store actions
   const nodes = useFlowStore((state) => state.nodes);
   const edges = useFlowStore((state) => state.edges);
+  const setNodes = useFlowStore((state) => state.setNodes);
+  const setEdges = useFlowStore((state) => state.setEdges);
   const selectedNodeId = useFlowStore((state) => state.selectedNodeId);
   const onNodesChange = useFlowStore((state) => state.onNodesChange);
   const onEdgesChange = useFlowStore((state) => state.onEdgesChange);
@@ -392,6 +406,83 @@ const FlowCanvas: React.FC = () => {
     },
     [setSelectedNode]
   );
+
+  // ---------------------------------------------------------------------------
+  // IMPORT FLOW HELPERS
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Convert raw compiled_nodes (from JSON or example constant) into FlowNodes
+   * that the visual builder understands, then load into the store.
+   */
+  const loadFlowFromData = useCallback(
+    (rawNodes: Array<{ id: string; type: string; name: string; config: Record<string, unknown>; position: { x: number; y: number } }>,
+     rawEdges: Array<{ id: string; source: string; target: string; sourceHandle?: string }>) => {
+      const flowNodes: FlowNode[] = rawNodes.map((n) => {
+        const schema = NODE_SCHEMAS[n.type] ?? NODE_SCHEMAS['action'];
+        return {
+          id: n.id,
+          type: n.type === 'decision' ? 'decision' : 'generic',
+          position: n.position,
+          data: {
+            label: n.name,
+            nodeType: n.type,
+            schema,
+            config: { ...n.config },
+          },
+        } as FlowNode;
+      });
+
+      const flowEdges = rawEdges.map((e) => ({
+        id: e.id,
+        source: e.source,
+        target: e.target,
+        sourceHandle: e.sourceHandle,
+        type: 'colored',
+        style: { stroke: 'hsl(var(--border))', strokeWidth: 2 },
+      }));
+
+      setNodes(flowNodes);
+      setEdges(flowEdges as any);
+      clearSelection();
+    },
+    [setNodes, setEdges, clearSelection],
+  );
+
+  /** Parse and load from user-pasted JSON */
+  const handleImportJson = useCallback(() => {
+    setImportError(null);
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(importJson);
+    } catch (e) {
+      setImportError(`Invalid JSON: ${(e as Error).message}`);
+      return;
+    }
+
+    // Accept both compiled workflow format (compiled_nodes) and raw {nodes, edges}
+    const rawNodes =
+      (parsed.compiled_nodes as any[]) ??
+      (parsed.nodes as any[]) ??
+      [];
+    const rawEdges =
+      (parsed.compiled_edges as any[]) ??
+      (parsed.edges as any[]) ??
+      [];
+
+    if (!Array.isArray(rawNodes) || rawNodes.length === 0) {
+      setImportError('No nodes found. Expected `compiled_nodes` or `nodes` array.');
+      return;
+    }
+
+    loadFlowFromData(rawNodes, rawEdges);
+    setShowImportDialog(false);
+    setImportJson('');
+    toast({
+      title: `✅ Flow imported`,
+      description: `${rawNodes.length} nodes, ${rawEdges.length} edges loaded.`,
+    });
+  }, [importJson, loadFlowFromData, toast]);
 
   // Handle save
   const handleSave = useCallback(() => {
@@ -640,6 +731,18 @@ const FlowCanvas: React.FC = () => {
 
           {/* Right - Actions */}
           <div className="flex items-center gap-2">
+            {/* Import JSON button */}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => { setImportJson(''); setImportError(null); setShowImportDialog(true); }}
+              title="Import a flow from JSON"
+              className="h-9 px-3 gap-2 bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
+            >
+              <FolderOpen className="h-4 w-4" />
+              <span className="hidden sm:inline">Import</span>
+            </Button>
+
             {/* Test Button */}
             <Button
               size="sm"
@@ -877,6 +980,53 @@ const FlowCanvas: React.FC = () => {
                   Execute Workflow
                 </>
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Import JSON Dialog ─────────────────────────────────────────────── */}
+      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+        <DialogContent className="sm:max-w-[600px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileJson2 className="h-5 w-5 text-primary" />
+              Import Flow from JSON
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Paste a compiled workflow JSON. Accepts both{' '}
+              <code className="text-primary/80">compiled_nodes</code> /{' '}
+              <code className="text-primary/80">compiled_edges</code> (backend format)
+              or <code className="text-primary/80">nodes</code> /{' '}
+              <code className="text-primary/80">edges</code> (builder format).
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            <Textarea
+              value={importJson}
+              onChange={(e) => { setImportJson(e.target.value); setImportError(null); }}
+              placeholder={'{ "compiled_nodes": [...], "compiled_edges": [...] }'}
+              className="font-mono text-xs min-h-[260px] bg-background border-border"
+              spellCheck={false}
+              onWheel={(e) => e.stopPropagation()}
+            />
+            {importError && (
+              <p className="text-sm text-red-400 flex items-center gap-1">⚠️ {importError}</p>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setShowImportDialog(false)} className="text-muted-foreground">
+              Cancel
+            </Button>
+            <Button
+              onClick={handleImportJson}
+              disabled={!importJson.trim()}
+              className="bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-white"
+            >
+              <FolderOpen className="h-4 w-4 mr-2" />
+              Import Flow
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -19,8 +19,8 @@ import { CompiledNode, NodeExecutionContext, NodeResult, NodeType } from '../../
 @Injectable()
 export class LoopExecutor extends BaseExecutor {
     private readonly logger = new Logger(LoopExecutor.name);
-    readonly nodeType = NodeType.LOOP;
-    readonly displayName = 'Loop';
+    readonly nodeType = NodeType.ITERATOR;
+    readonly displayName = 'Iterator';
     readonly description = 'Iterates over a collection or condition';
 
     async execute(
@@ -28,12 +28,16 @@ export class LoopExecutor extends BaseExecutor {
         context: NodeExecutionContext,
     ): Promise<NodeResult> {
         const { config } = node;
-        const loopType = (config.loopType as string) || 'forEach';
+        // accept both camelCase (backend format) and snake_case (frontend schema format)
+        const loopType = (config.loopType as string) || (config.loop_type as string) || 'forEach';
         const maxIterations = (config.maxIterations as number) || 1000;
 
-        // Get current loop state from token
-        const currentIndex = (context.token.data._loopIndex as number) || 0;
-        const loopStarted = context.token.data._loopStarted === true;
+        // Read loop index from persistent variables (survives CRM/body node overwriting token.data)
+        // Fall back to token.data for backward-compat, then default to 0.
+        const currentIndex =
+            (context.variables?.[`_loopIdx_${node.id}`] as number) ??
+            (context.token.data._loopIndex as number) ??
+            0;
 
         this.logger.log(`Loop node ${node.id}: type=${loopType}, index=${currentIndex}`);
 
@@ -56,21 +60,26 @@ export class LoopExecutor extends BaseExecutor {
         maxIterations: number,
     ): NodeResult {
         const { config } = node;
-        const collectionPath = config.collection as string;
-        const itemVariable = (config.itemVariable as string) || 'item';
-        const indexVariable = (config.indexVariable as string) || 'index';
+        // accept both camelCase and snake_case field names
+        const collectionPath = (config.collection || config.list_source) as string;
+        const itemVariable = (config.itemVariable || config.item_variable || 'item') as string;
+        const indexVariable = (config.indexVariable || config.index_variable || 'index') as string;
 
         if (!collectionPath) {
             return this.failed('MISSING_COLLECTION', 'forEach loop requires a collection path', false);
         }
 
+        // Strip Mustache-style template brackets: {{merge_1.result}} → merge_1.result
+        // so getNestedValue can walk it as a dot-path key.
+        const resolvedPath = collectionPath.replace(/^\{\{(.+)\}\}$/, '$1');
+
         // Get the collection from previous outputs
-        const collection = this.getNestedValue(context.previousOutputs, collectionPath);
+        const collection = this.getNestedValue(context.previousOutputs, resolvedPath);
 
         if (!Array.isArray(collection)) {
             return this.failed(
                 'INVALID_COLLECTION',
-                `Collection at path "${collectionPath}" is not an array`,
+                `Collection at path "${resolvedPath}" is not an array (got ${typeof collection})`,
                 false,
             );
         }

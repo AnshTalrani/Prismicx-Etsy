@@ -9,7 +9,6 @@ import { X, Trash2 } from 'lucide-react';
 import { useFlowStore, useSelectedNode } from '@/hooks/useFlowStore';
 import { SchemaField } from '@/config/nodeSchemas';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   TextInput,
   SelectInput,
@@ -39,6 +38,7 @@ const VARIABLE_ENABLED_FIELDS = [
   'content',
   'body',
   'template',
+  'script',
 ];
 
 // ============================================================================
@@ -359,11 +359,14 @@ const PropertyPanel: React.FC = () => {
       </div>
 
       {/* Panel Body - Form Fields */}
-      <ScrollArea className="flex-1 min-h-0">
+      <div
+        className="flex-1 min-h-0 overflow-y-auto custom-scrollbar"
+        onWheel={(e) => e.stopPropagation()}
+      >
         <div className="p-4 space-y-4">
           {schema?.fields?.map((field) => renderField(field))}
         </div>
-      </ScrollArea>
+      </div>
 
       {/* Panel Footer - Delete Button */}
       <div className="p-4 border-t border-border">

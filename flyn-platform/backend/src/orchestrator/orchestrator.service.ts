@@ -27,6 +27,7 @@ import {
     MongoDBExecutor,
     PostgreSQLExecutor,
     MySQLExecutor,
+    MergeExecutor,
 } from './node-executor/executors';
 import { CRMExecutor } from '../crm/crm.executor';
 
@@ -61,6 +62,7 @@ export class OrchestratorService implements OnModuleInit {
         private readonly mongoDBExecutor: MongoDBExecutor,
         private readonly postgresqlExecutor: PostgreSQLExecutor,
         private readonly mysqlExecutor: MySQLExecutor,
+        private readonly mergeExecutor: MergeExecutor,
         private readonly crmExecutor: CRMExecutor,
     ) { }
 
@@ -79,11 +81,14 @@ export class OrchestratorService implements OnModuleInit {
         this.executorRegistry.register(this.splitExecutor);
         this.executorRegistry.register(this.joinExecutor);
         this.executorRegistry.register(this.loopExecutor);
+        // 'loop' is the legacy NodeType.LOOP value; register alias so old JSON still works
+        this.executorRegistry.registerAlias('loop', this.loopExecutor);
         this.executorRegistry.register(this.endExecutor);
         this.executorRegistry.register(this.aiRouterExecutor);
         this.executorRegistry.register(this.mongoDBExecutor);
         this.executorRegistry.register(this.postgresqlExecutor);
         this.executorRegistry.register(this.mysqlExecutor);
+        this.executorRegistry.register(this.mergeExecutor);
         this.executorRegistry.register(this.crmExecutor);
     }
 
@@ -150,6 +155,18 @@ export class OrchestratorService implements OnModuleInit {
                 await this.runtime.updateContext(workflowRun.id, {
                     nodeOutputs: { [nodeId]: result.output },
                 });
+
+                // ── Persist loop state so next iteration reads the right index ──
+                // The CRM (or other body) node overwrites token.data, so we
+                // stash the next index in context.variables keyed by loop node ID.
+                if (
+                    result.output._loopContinue === true &&
+                    result.output._nextLoopIndex !== undefined
+                ) {
+                    await this.runtime.updateContext(workflowRun.id, {
+                        variables: { [`_loopIdx_${nodeId}`]: result.output._nextLoopIndex },
+                    });
+                }
 
                 // Get next nodes (use enriched outputs so edge conditions can resolve type aliases)
                 const outputsWithCurrent = { ...workflowRun.context.nodeOutputs, [nodeId]: result.output };
@@ -362,6 +379,24 @@ export class OrchestratorService implements OnModuleInit {
                 const safeName = node.name.toLowerCase().replace(/[^a-z0-9_]/g, '_');
                 if (!enriched[safeName]) {
                     enriched[safeName] = output;
+                }
+            }
+
+            // ── Loop / Iterator — flatten current item variables to root ────
+            // When a loop node returns _loopContinue:true, it holds the current
+            // item as e.g. { customer: {...}, index: 0, _loopContinue: true }.
+            // Flatten every non-underscore-prefixed key to root so that
+            // {{customer.name}} resolves directly instead of needing {{loop_1.customer.name}}.
+            if (
+                output &&
+                typeof output === 'object' &&
+                !Array.isArray(output) &&
+                (output as Record<string, unknown>)._loopContinue === true
+            ) {
+                for (const [k, v] of Object.entries(output as Record<string, unknown>)) {
+                    if (!k.startsWith('_')) {
+                        enriched[k] = v; // e.g. enriched['customer'] = currentItem
+                    }
                 }
             }
         }

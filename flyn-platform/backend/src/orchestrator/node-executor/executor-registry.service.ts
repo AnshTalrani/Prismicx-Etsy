@@ -41,6 +41,15 @@ export class ExecutorRegistryService implements OnModuleInit {
     }
 
     /**
+     * Register an executor under an additional alias type string.
+     * Used for backward-compat when a node type was renamed.
+     */
+    registerAlias(alias: string, executor: BaseExecutor): void {
+        this.registry.set(alias, executor);
+        this.logger.debug(`Registered alias '${alias}' → ${executor.displayName}`);
+    }
+
+    /**
      * Get the executor for a specific node type
      * @throws Error if no executor is registered for the type
      */

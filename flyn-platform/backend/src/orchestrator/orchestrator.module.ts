@@ -29,6 +29,7 @@ import {
     MongoDBExecutor,
     PostgreSQLExecutor,
     MySQLExecutor,
+    MergeExecutor,
 } from './node-executor';
 import { CrmModule } from '../crm/crm.module';
 import { CRMExecutor } from '../crm/crm.executor';
@@ -85,6 +86,7 @@ import { DataSourcesModule } from '../data-sources';
         MongoDBExecutor,
         PostgreSQLExecutor,
         MySQLExecutor,
+        MergeExecutor,
         CRMExecutor,
     ],
     exports: [

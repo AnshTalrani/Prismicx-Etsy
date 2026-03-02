@@ -16,6 +16,11 @@ export const NODE_TYPE_COLORS: Record<string, string> = {
   approval: '#6366f1',     // Indigo
   query_records: '#06b6d4', // Cyan
   iterator: '#f97316',     // Orange
+  merge: '#14b8a6',        // Teal
+  postgresql: '#336791',   // PG Blue
+  mysql: '#f29111',        // MySQL Orange
+  mongodb: '#00ed64',      // Mongo Green
+  crm: '#6f42c1',          // Purple
 };
 
 // Default color for unknown node types

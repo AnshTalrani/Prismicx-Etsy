@@ -53,12 +53,14 @@ export enum NodeType {
 
     // Control nodes
     LOOP = 'loop',
+    ITERATOR = 'iterator',  // frontend palette name for the loop node
     END = 'end',
 
     // Data nodes
     MONGODB = 'mongodb',
     POSTGRESQL = 'postgresql',
     MYSQL = 'mysql',
+    MERGE = 'merge',
 
     // Plugin nodes
     CRM = 'crm',
