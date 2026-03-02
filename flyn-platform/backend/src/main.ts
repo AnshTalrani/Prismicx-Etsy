@@ -4,7 +4,22 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    /**
+     * rawBody: true is REQUIRED for webhook signature verification.
+     *
+     * Stripe, Ziina, and Flutterwave all require the exact raw request body
+     * (as a Buffer) to compute and verify the HMAC signature.  NestJS applies
+     * JSON body-parsing middleware by default which transforms the Buffer into
+     * a JavaScript object — making signature verification impossible.
+     *
+     * With rawBody: true, the unprocessed Buffer is available on
+     * `req.rawBody` for ALL routes.  The three webhook controllers use it;
+     * all other routes use the parsed JSON body as normal.
+     */
+    rawBody: true,
+  });
+
   app.enableCors({
     origin: (origin, callback) => {
       const allowedOrigins = [
@@ -25,6 +40,7 @@ async function bootstrap() {
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization', 'x-tenant-id'],
   });
+
   app.setGlobalPrefix('api');
   await app.listen(process.env.PORT ?? 3000);
 }
