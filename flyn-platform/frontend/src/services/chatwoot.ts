@@ -105,6 +105,8 @@ class ApiClient {
 
 class ChatwootDataMapper {
   static mapConversation(cwConversation: ChatwootConversationResponse): Conversation {
+    const mappedMessages = (cwConversation.messages || []).map(this.mapMessage);
+
     return {
       id: cwConversation.id.toString(),
       inboxId: cwConversation.inbox_id.toString(),
@@ -115,10 +117,10 @@ class ChatwootDataMapper {
         phone: cwConversation.meta.sender.phone_number,
         avatar: cwConversation.meta.sender.thumbnail,
       },
-      messages: cwConversation.messages.map(this.mapMessage),
+      messages: mappedMessages,
       status: cwConversation.status as any,
       channel: cwConversation.meta.channel as any,
-      lastMessage: this.mapMessage(cwConversation.messages[cwConversation.messages.length - 1]),
+      lastMessage: mappedMessages.length ? mappedMessages[mappedMessages.length - 1] : undefined,
       unreadCount: cwConversation.unread_count,
       createdAt: new Date(cwConversation.created_at * 1000),
       updatedAt: new Date(cwConversation.updated_at * 1000),
@@ -126,6 +128,53 @@ class ChatwootDataMapper {
   }
 
   static mapMessage(cwMessage: any): Message {
+    const attachments = Array.isArray(cwMessage?.attachments)
+      ? cwMessage.attachments.map((a: any) => ({
+          id: a.id?.toString?.() || String(a.id || ''),
+          fileType: a.file_type || a.fileType || 'unknown',
+          url: a.data_url || a.url || a.file_url || '',
+          fileName: a.file_name || a.filename,
+        }))
+      : undefined;
+
+    const attrs = cwMessage?.content_attributes || cwMessage?.contentAttributes || {};
+
+    const statusRaw =
+      cwMessage?.status ||
+      attrs?.status ||
+      attrs?.message_status ||
+      attrs?.delivery_status ||
+      attrs?.deliveryStatus;
+
+    const normalizedStatus =
+      statusRaw === 'sent' || statusRaw === 'delivered' || statusRaw === 'read' || statusRaw === 'failed'
+        ? statusRaw
+        : undefined;
+
+    const emailSubject =
+      attrs?.email_subject ||
+      attrs?.emailSubject ||
+      attrs?.email?.subject ||
+      attrs?.email?.Subject;
+
+    const emailText =
+      attrs?.email_text ||
+      attrs?.emailText ||
+      attrs?.email?.text ||
+      attrs?.email?.body_text;
+
+    const emailHtml =
+      attrs?.email_html ||
+      attrs?.emailHtml ||
+      attrs?.email?.html ||
+      attrs?.email?.body_html;
+
+    const transcript = attrs?.transcript || attrs?.call_transcript || attrs?.callTranscript;
+
+    const audioUrlFromAttachments = attachments?.find((a: any) =>
+      String(a.fileType || '').toLowerCase().includes('audio'),
+    )?.url;
+
     return {
       id: cwMessage.id.toString(),
       content: cwMessage.content,
@@ -136,6 +185,13 @@ class ChatwootDataMapper {
         name: cwMessage.sender.name,
         avatar: cwMessage.sender.thumbnail,
       },
+      attachments,
+      status: normalizedStatus,
+      emailSubject: typeof emailSubject === 'string' ? emailSubject : undefined,
+      emailText: typeof emailText === 'string' ? emailText : undefined,
+      emailHtml: typeof emailHtml === 'string' ? emailHtml : undefined,
+      audioUrl: typeof audioUrlFromAttachments === 'string' && audioUrlFromAttachments ? audioUrlFromAttachments : undefined,
+      transcript: typeof transcript === 'string' ? transcript : undefined,
     };
   }
 }

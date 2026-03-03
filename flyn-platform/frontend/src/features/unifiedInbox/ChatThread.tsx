@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Send, ChevronLeft } from "lucide-react";
+import { Send, ChevronLeft, Check, CheckCheck, AlertCircle, Mail, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Conversation, Message, QuickReply } from "@/types/inbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,8 +21,26 @@ function formatTime(date: Date): string {
   });
 }
 
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function MessageStatusIcon({ status }: { status?: Message["status"] }) {
+  if (!status) return null;
+  if (status === "read") return <CheckCheck className="w-3.5 h-3.5 text-primary" />;
+  if (status === "delivered") return <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />;
+  if (status === "sent") return <Check className="w-3.5 h-3.5 text-muted-foreground" />;
+  if (status === "failed") return <AlertCircle className="w-3.5 h-3.5 text-destructive" />;
+  return null;
+}
+
 function MessageBubble({ message, contact }: { message: Message; contact?: { name: string; avatar?: string } }) {
   const isOutgoing = message.messageType === "outgoing";
+  const isEmail = Boolean(message.emailSubject || message.emailHtml || message.emailText);
+  const isVoice = Boolean(message.audioUrl || message.transcript);
+
+  const emailBody = message.emailText || (message.emailHtml ? stripHtml(message.emailHtml) : "");
+  const voiceTranscript = message.transcript || "";
 
   return (
     <div
@@ -47,10 +65,47 @@ function MessageBubble({ message, contact }: { message: Message; contact?: { nam
             : "bg-message-incoming text-foreground rounded-bl-md"
         )}
       >
-        {message.content}
+        {isEmail ? (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Mail className={cn("w-4 h-4", isOutgoing ? "text-primary-foreground/80" : "text-muted-foreground")} />
+              <div className={cn("font-semibold", isOutgoing ? "text-primary-foreground" : "text-foreground")}>
+                {message.emailSubject || "(no subject)"}
+              </div>
+            </div>
+            <div className={cn("whitespace-pre-wrap break-words", isOutgoing ? "text-primary-foreground/90" : "text-foreground")}>
+              {emailBody || message.content}
+            </div>
+          </div>
+        ) : isVoice ? (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Volume2 className={cn("w-4 h-4", isOutgoing ? "text-primary-foreground/80" : "text-muted-foreground")} />
+              <div className={cn("font-semibold", isOutgoing ? "text-primary-foreground" : "text-foreground")}>
+                Voice
+              </div>
+            </div>
+            {message.audioUrl && (
+              <audio controls preload="none" className="w-full">
+                <source src={message.audioUrl} />
+              </audio>
+            )}
+            {(voiceTranscript || message.content) && (
+              <div className={cn("whitespace-pre-wrap break-words", isOutgoing ? "text-primary-foreground/90" : "text-foreground")}>
+                {voiceTranscript || message.content}
+              </div>
+            )}
+          </div>
+        ) : (
+          message.content
+        )}
       </div>
-      <span className="self-end text-[10px] text-muted-foreground whitespace-nowrap">
-        {formatTime(message.createdAt)}
+      <span className={cn(
+        "self-end text-[10px] text-muted-foreground whitespace-nowrap flex items-center gap-1",
+        isOutgoing && "justify-end"
+      )}>
+        <span>{formatTime(message.createdAt)}</span>
+        {isOutgoing && <MessageStatusIcon status={message.status} />}
       </span>
     </div>
   );
