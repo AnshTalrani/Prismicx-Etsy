@@ -5,7 +5,7 @@
  * All endpoints are under /api/crm/
  */
 
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, Logger, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, Logger, HttpCode, HttpStatus, InternalServerErrorException } from '@nestjs/common';
 import { CrmService } from './crm.service';
 import { ContactCreateDto, ContactUpdateDto, DealCreateDto, DealUpdateDto, ActivityCreateDto, ContactStatus } from './crm.types';
 
@@ -121,33 +121,9 @@ export class CrmController {
         try {
             return await this.crmService.getDashboardStats();
         } catch (error) {
-            this.logger.warn(`Dashboard stats failed: ${(error as Error).message}`);
-            // Return demo stats as fallback
-            return {
-                totalContacts: 20,
-                totalLeads: 8,
-                qualifiedLeads: 6,
-                totalDeals: 10,
-                dealsWonValue: 115500,
-                dealsWonCount: 3,
-                conversionRate: 25,
-                recentActivities: [],
-                pipelineBreakdown: [
-                    { stage: 'new', count: 2, value: 7500 },
-                    { stage: 'qualified', count: 2, value: 57000 },
-                    { stage: 'proposal', count: 2, value: 60000 },
-                    { stage: 'negotiation', count: 1, value: 78000 },
-                    { stage: 'won', count: 3, value: 115500 },
-                ],
-                leadSources: [
-                    { source: 'Website', count: 7 },
-                    { source: 'Referral', count: 4 },
-                    { source: 'Social', count: 3 },
-                    { source: 'Event', count: 3 },
-                    { source: 'LinkedIn', count: 2 },
-                    { source: 'Cold Outreach', count: 1 },
-                ],
-            };
+            const message = (error as Error)?.message || 'Dashboard stats failed';
+            this.logger.warn(`Dashboard stats failed: ${message}`);
+            throw new InternalServerErrorException(message);
         }
     }
 

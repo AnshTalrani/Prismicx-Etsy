@@ -93,10 +93,7 @@ export class CrmService implements OnModuleInit {
     }
 
     private get isConnected(): boolean {
-        // Always return true — the request() method handles lazy authentication
-        // automatically when the token is missing. This allows the service to
-        // recover if NocoBase wasn't ready when the module initialized.
-        return true;
+        return this.token !== null;
     }
 
     // ─── Contacts ──────────────────────────────────────────────────────
@@ -130,12 +127,10 @@ export class CrmService implements OnModuleInit {
 
         if (query.sort) {
             const dir = query.sortDirection === 'desc' ? '-' : '';
-            // NocoBase uses sort[0]=field array notation; -createdAt is not sortable
-            // on user-created collections, so we map createdAt → id
-            const field = query.sort === 'createdAt' || query.sort === 'updatedAt' ? 'id' : query.sort;
-            params.set('sort[0]', `${dir}${field}`);
+            params.set('sort', `${dir}${query.sort}`);
         } else {
-            params.set('sort[0]', '-id'); // newest first
+            // Use -id as default sort (createdAt may not exist in NocoBase collection)
+            params.set('sort', '-id');
         }
 
         try {
@@ -252,7 +247,7 @@ export class CrmService implements OnModuleInit {
 
         const params = new URLSearchParams();
         params.set('pageSize', '50');
-        params.set('sort[0]', '-id'); // newest first; -createdAt not supported by NocoBase for user collections
+        params.set('sort', '-id');
 
         const filter: Record<string, any> = {};
         if (contactId) filter.contactId = Number(contactId);
@@ -303,8 +298,8 @@ export class CrmService implements OnModuleInit {
             const dealsResult = await this.request('/api/deals:list?pageSize=500');
             const deals = dealsResult?.data || [];
 
-            // Fetch recent activities (sort[0]=-id = newest first)
-            const activitiesResult = await this.request('/api/activities:list?pageSize=10&sort%5B0%5D=-id');
+            // Fetch recent activities
+            const activitiesResult = await this.request('/api/activities:list?pageSize=10&sort=-createdAt');
             const activities = (activitiesResult?.data || []).map(this.mapActivity);
 
             // Compute stats
