@@ -15,6 +15,12 @@ export function ChannelsPage({ tenantId }: ChannelsPageProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!tenantId) {
+      setChannels([]);
+      setIsLoading(false);
+      setError(null);
+      return;
+    }
     loadChannels();
   }, [tenantId]);
 

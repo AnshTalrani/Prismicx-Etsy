@@ -77,6 +77,8 @@ const AppRoutes = () => {
   const hostname = window.location.hostname.toLowerCase();
   const isEsimSubdomain = hostname.startsWith('esim.') || hostname.includes('esim-');
 
+  const { user, isAuthenticated } = useAuth();
+
   // If user hits app-only routes on the marketing domain, redirect to app subdomain.
   // This avoids Cloudflare Pages redirect loops when the same build is served on app.myflynai.com.
   const location = useLocation();
@@ -109,11 +111,16 @@ const AppRoutes = () => {
     }
   }, [location.hash, location.pathname, location.search]);
 
-  const [channelsTenantId, setChannelsTenantId] = useState<string>('default');
+  const [channelsTenantId, setChannelsTenantId] = useState<string>('');
   useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setChannelsTenantId('');
+      return;
+    }
+
     const tid = window.localStorage.getItem('tenantId');
-    if (tid) setChannelsTenantId(tid);
-  }, []);
+    setChannelsTenantId(tid || '');
+  }, [isAuthenticated, user?.id]);
 
   return (
     <LandingContentProvider>

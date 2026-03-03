@@ -17,20 +17,34 @@ class ApiClient {
     try {
       const lsId = localStorage.getItem('tenantId');
       if (lsId) {
-        this.cachedTenantId = lsId;
-        return lsId;
+        // If it looks like a Firestore ID (length ~20), use it
+        if (lsId.length >= 15 && !lsId.includes(' ')) {
+          this.cachedTenantId = lsId;
+          return lsId;
+        }
       }
-      // auto-pick first tenant
+
+      // If no valid ID in localStorage, fetch from backend
       const resp = await fetch(`${API_BASE_URL}/tenants`);
       if (resp.ok) {
         const list = await resp.json();
-        if (Array.isArray(list) && list.length > 0 && list[0].id) {
-          localStorage.setItem('tenantId', list[0].id);
-          this.cachedTenantId = list[0].id;
-          return list[0].id;
+        if (Array.isArray(list) && list.length > 0) {
+          // Find 'testing whatsapp inbox' specifically if it exists, otherwise pick first
+          const target = list.find((t: any) => 
+            t.name?.toLowerCase().includes('testing whatsapp inbox') || 
+            t.id === '0qf9jPKHsbovXIMDL0Q3'
+          ) || list[0];
+
+          if (target && target.id) {
+            localStorage.setItem('tenantId', target.id);
+            this.cachedTenantId = target.id;
+            return target.id;
+          }
         }
       }
-    } catch {}
+    } catch (err) {
+      console.error('Failed to resolve tenantId:', err);
+    }
     this.cachedTenantId = null;
     return null;
   }
@@ -129,8 +143,19 @@ class ChatwootDataMapper {
 class ChatwootService {
   private apiClient = new ApiClient();
 
+  private unwrapArray(input: any): any[] {
+    if (Array.isArray(input)) return input;
+    if (Array.isArray(input?.payload)) return input.payload;
+    if (Array.isArray(input?.data)) return input.data;
+    if (Array.isArray(input?.conversations)) return input.conversations;
+    if (Array.isArray(input?.inboxes)) return input.inboxes;
+    if (Array.isArray(input?.canned_responses)) return input.canned_responses;
+    return [];
+  }
+
   async getChannels(): Promise<Channel[]> {
-    const inboxes = await this.apiClient.get<any[]>('inboxes');
+    const raw = await this.apiClient.get<any>('inboxes');
+    const inboxes = this.unwrapArray(raw);
     return inboxes.map((inbox) => ({
       id: inbox.id.toString(),
       name: inbox.name,
@@ -140,8 +165,9 @@ class ChatwootService {
   }
 
   async getConversations(): Promise<Conversation[]> {
-    const conversations = await this.apiClient.get<ChatwootConversationResponse[]>('conversations');
-    return conversations.map(ChatwootDataMapper.mapConversation);
+    const raw = await this.apiClient.get<any>('conversations');
+    const conversations = this.unwrapArray(raw);
+    return (conversations as ChatwootConversationResponse[]).map(ChatwootDataMapper.mapConversation);
   }
 
   async sendMessage(conversationId: string, content: string): Promise<Message> {
@@ -150,7 +176,8 @@ class ChatwootService {
   }
 
   async getQuickReplies(): Promise<QuickReply[]> {
-    const cannedResponses = await this.apiClient.get<any[]>('canned_responses');
+    const raw = await this.apiClient.get<any>('canned_responses');
+    const cannedResponses = this.unwrapArray(raw);
     return cannedResponses.map((res) => ({
       id: res.id.toString(),
       text: res.short_code,
