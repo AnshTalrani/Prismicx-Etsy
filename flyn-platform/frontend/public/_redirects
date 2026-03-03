@@ -1,6 +1,2 @@
-/login https://app.myflynai.com/login 302
-/signup https://app.myflynai.com/signup 302
-/onboarding https://app.myflynai.com/onboarding 302
-/dashboard/* https://app.myflynai.com/dashboard/:splat 302
-/settings/* https://app.myflynai.com/settings/:splat 302
+/esim https://esim.myflynai.com 302
 /* /index.html 200

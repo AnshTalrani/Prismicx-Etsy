@@ -13,6 +13,19 @@ import { FirebaseError } from "firebase/app";
 import { createUserWithEmailAndPassword, getIdToken } from "firebase/auth";
 import { API_BASE_URL } from "@/lib/api";
 
+const firebaseAuthErrorMessage = (err: FirebaseError): string => {
+  switch (err.code) {
+    case "auth/email-already-in-use":
+      return "Email already in use.";
+    case "auth/invalid-email":
+      return "Please enter a valid email address.";
+    case "auth/weak-password":
+      return "Password is too weak. Please use at least 6 characters.";
+    default:
+      return "Signup failed. Please try again.";
+  }
+};
+
 const Signup = () => {
   const [companyName, setCompanyName] = useState("");
   const [email, setEmail] = useState("");
@@ -47,14 +60,16 @@ const Signup = () => {
         body: JSON.stringify({ idToken, name: companyName }),
       });
       if (!res.ok) {
-        const t = await res.text();
-        throw new Error(t || "Provisioning failed");
+        const t = await res.text().catch(() => "");
+        const hint =
+          "Provisioning failed. Your account was created, but setup didn't complete. Please log in, or contact support if this persists.";
+        throw new Error(t ? `${hint}` : hint);
       }
       // 4) Proceed to onboarding
       navigate("/onboarding");
     } catch (err) {
       if (err instanceof FirebaseError) {
-        setError(`${err.code}: ${err.message}`);
+        setError(firebaseAuthErrorMessage(err));
       } else if (err instanceof Error) {
         setError(err.message || t("auth.signupFailed"));
       } else {

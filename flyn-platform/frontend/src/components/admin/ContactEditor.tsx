@@ -9,7 +9,7 @@ import { Save, Loader2, Mail, Phone, MapPin, Twitter, Linkedin, Instagram, Faceb
 import { toast } from "@/hooks/use-toast";
 
 export function ContactEditor() {
-  const { content, updateContact, updateSocial, updateFooter, isSaving } = useLandingContent();
+  const { content, patchContent, isSaving } = useLandingContent();
   const [contact, setContact] = useState(content.contact);
   const [social, setSocial] = useState(content.social);
   const [footer, setFooter] = useState(content.footer);
@@ -37,11 +37,13 @@ export function ContactEditor() {
   };
 
   const handleSave = async () => {
-    await Promise.all([
-      updateContact(contact),
-      updateSocial(social),
-      updateFooter(footer),
-    ]);
+    await patchContent((current) => ({
+      ...current,
+      contact: { ...current.contact, ...contact },
+      social: { ...current.social, ...social },
+      footer: { ...current.footer, ...footer },
+    }));
+    
     setHasChanges(false);
     toast({ title: "Settings updated", description: "Contact & social information saved." });
   };
@@ -91,14 +93,30 @@ export function ContactEditor() {
               />
             </div>
             <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-muted-foreground" />
-                Support Email
-              </Label>
+              <Label htmlFor="supportEmail">Support Email</Label>
               <Input
+                id="supportEmail"
                 value={contact.supportEmail}
                 onChange={(e) => handleContactChange("supportEmail", e.target.value)}
-                placeholder="support@example.com"
+                placeholder="support@flyn.ai"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="brandEmail">Brand/Press Email</Label>
+              <Input
+                id="brandEmail"
+                value={contact.brandEmail}
+                onChange={(e) => handleContactChange("brandEmail", e.target.value)}
+                placeholder="brand@flyn.ai"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="careersEmail">Careers Email</Label>
+              <Input
+                id="careersEmail"
+                value={contact.careersEmail}
+                onChange={(e) => handleContactChange("careersEmail", e.target.value)}
+                placeholder="careers@flyn.ai"
               />
             </div>
             <div className="space-y-2">

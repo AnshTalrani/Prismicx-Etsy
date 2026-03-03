@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Get, InternalServerErrorException, Logger, Param, Patch, Post, UnauthorizedException } from '@nestjs/common';
 import { TenantsService, Tenant } from './tenants.service';
 import { FirebaseService } from '../firebase/firebase.service';
+import { ChatwootService } from '../chatwoot/chatwoot.service';
 
 @Controller('tenants')
 export class TenantsController {
@@ -9,6 +10,7 @@ export class TenantsController {
   constructor(
     private readonly tenants: TenantsService,
     private readonly firebase: FirebaseService,
+    private readonly chatwoot: ChatwootService,
   ) {}
 
   @Get()
@@ -40,6 +42,16 @@ export class TenantsController {
     @Body() body: { baseUrl: string; accountId: string; apiToken: string },
   ): Promise<Tenant> {
     return this.tenants.updateTenant(id, { chatwoot: { baseUrl: body.baseUrl, accountId: body.accountId, apiToken: body.apiToken } as any });
+  }
+
+  @Post('debug-chatwoot')
+  async debugChatwoot(@Body() body: { name: string }) {
+    try {
+      const account = await this.chatwoot.createAccount(body.name);
+      return { success: true, account };
+    } catch (err) {
+      return { success: false, error: (err as Error).message, stack: (err as Error).stack };
+    }
   }
 
   @Post('provision')

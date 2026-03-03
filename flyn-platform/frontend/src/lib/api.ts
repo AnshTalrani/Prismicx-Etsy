@@ -4,4 +4,4 @@ export const API_BASE_URL = envBaseUrl?.trim()
   ? envBaseUrl.trim().replace(/\/$/, '')
   : import.meta.env.DEV
     ? 'http://localhost:3000/api'
-    : '/api';
+    : 'https://pjpmzvu7wn.us-east-1.awsapprunner.com/api';

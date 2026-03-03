@@ -1,7 +1,10 @@
 import 'dotenv/config';
 import 'reflect-metadata';
+import { config as loadEnv } from 'dotenv';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+
+loadEnv();
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -27,6 +30,7 @@ async function bootstrap() {
         'http://localhost:8081',
         'http://localhost:5173',
         'http://127.0.0.1:5173',
+        'https://myflynai.com',
       ];
       // allow non-browser requests (no Origin header)
       if (!origin) return callback(null, true);
@@ -42,6 +46,6 @@ async function bootstrap() {
   });
 
   app.setGlobalPrefix('api');
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(3000, '0.0.0.0');
 }
 bootstrap();

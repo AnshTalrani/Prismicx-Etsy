@@ -2,7 +2,25 @@
 
 export type ConversationStatus = 'open' | 'pending' | 'resolved' | 'snoozed';
 
-export type ChannelType = 'whatsapp' | 'email' | 'facebook' | 'sms' | 'web';
+export type ChannelType =
+  | 'whatsapp'
+  | 'email'
+  | 'facebook'
+  | 'instagram'
+  | 'telegram'
+  | 'slack'
+  | 'slack_connect'
+  | 'sms'
+  | 'mms'
+  | 'voice'
+  | 'web'
+  | 'webchat'
+  | 'teams'
+  | 'apple_business_chat'
+  | 'google_business_messages'
+  | 'twitter'
+  | 'tiktok'
+  | 'linkedin';
 
 export type MessageType = 'incoming' | 'outgoing' | 'activity';
 

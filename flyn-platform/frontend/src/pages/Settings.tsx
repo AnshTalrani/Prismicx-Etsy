@@ -6,19 +6,53 @@ import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-
 const Settings = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
   const settingsSections = [
-    { icon: User, titleKey: "settings.profile", descKey: "settings.profileDesc", href: null },
-    { icon: Users, titleKey: "settings.teamManagement", descKey: "settings.teamManagementDesc", href: "/settings/team" },
-    { icon: Bell, titleKey: "settings.notifications", descKey: "settings.notificationsDesc", href: null },
-    { icon: Shield, titleKey: "settings.security", descKey: "settings.securityDesc", href: null },
-    { icon: Palette, titleKey: "settings.appearance", descKey: "settings.appearanceDesc", href: null },
-    { icon: Globe, titleKey: "settings.integrations", descKey: "settings.integrationsDesc", href: null },
-    { icon: CreditCard, titleKey: "settings.billing", descKey: "settings.billingDesc", href: "/settings/billing" },
+    {
+      icon: User,
+      title: t("settings.profile"),
+      description: "Personal information and preferences",
+      href: null,
+    },
+    {
+      icon: Users,
+      title: t("settings.teamManagement"),
+      description: "Manage your team members and roles",
+      href: "/settings/team",
+    },
+    {
+      icon: Bell,
+      title: t("settings.notifications"),
+      description: "Configure alerts and updates",
+      href: null,
+    },
+    {
+      icon: Shield,
+      title: t("settings.security"),
+      description: "Password and 2FA settings",
+      href: null,
+    },
+    {
+      icon: Palette,
+      title: t("settings.appearance"),
+      description: "Theme and display options",
+      href: null,
+    },
+    {
+      icon: Globe,
+      title: t("settings.integrations"),
+      description: "Connect and manage your messaging channels",
+      href: "/settings/channels",
+    },
+    {
+      icon: CreditCard,
+      title: t("settings.billing"),
+      description: "Plans and payment methods",
+      href: "/settings/billing",
+    },
   ];
 
   return (
@@ -38,36 +72,36 @@ const Settings = () => {
 
         {/* Settings Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {settingsSections.map((section, index) => {
-            const Icon = section.icon;
-            return (
-              <motion.div
-                key={section.titleKey}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 + index * 0.05 }}
+          {settingsSections.map((section, index) => (
+            <motion.div
+              key={index}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.05 }}
+            >
+              <Card
+                className="hover:bg-muted/50 transition-colors cursor-pointer border-border/50"
+                onClick={() => section.href && navigate(section.href)}
               >
-                <Card
-                  className="flyn-card border-0 cursor-pointer"
-                  onClick={() => section.href && navigate(section.href)}
-                >
-                  <CardContent className="p-5">
-                    <div className="flex items-start gap-4">
-                      <div className="p-2.5 rounded-xl bg-primary/10">
-                        <Icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold">{t(section.titleKey)}</h3>
-                        <p className="text-sm text-muted-foreground mt-0.5">
-                          {t(section.descKey)}
-                        </p>
-                      </div>
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <section.icon className="w-5 h-5 text-primary" />
                     </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            );
-          })}
+                    <div>
+                      <h3 className="font-medium">{section.title}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {section.description}
+                      </p>
+                    </div>
+                  </div>
+                  {section.href && (
+                    <div className="text-muted-foreground">→</div>
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
         </div>
 
         {/* Quick Settings */}

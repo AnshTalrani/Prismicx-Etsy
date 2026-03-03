@@ -176,6 +176,9 @@ const CRMDashboard = () => {
             setIsLive(true);
         } catch (err) {
             console.warn('CRM API unavailable, using fallback data:', err);
+            setStats(FALLBACK_STATS);
+            setContacts([]);
+            setTotalContacts(0);
             setIsLive(false);
         } finally {
             setLoading(false);

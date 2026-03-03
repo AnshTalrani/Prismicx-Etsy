@@ -11,6 +11,7 @@ import { HeroEditor } from "@/components/admin/HeroEditor";
 import { PricingEditor } from "@/components/admin/PricingEditor";
 import { ModulesEditor } from "@/components/admin/ModulesEditor";
 import { ContactEditor } from "@/components/admin/ContactEditor";
+import { PublicPagesEditor } from "@/components/admin/PublicPagesEditor";
 import { SalesRevenueDashboard } from "@/components/admin/SalesRevenueDashboard";
 import { StripeSettings } from "@/components/admin/StripeSettings";
 import {
@@ -46,6 +47,7 @@ const LandingAdmin = () => {
     { id: "pricing", label: t("admin.pricing"), icon: DollarSign },
     { id: "modules", label: t("admin.modules"), icon: Boxes },
     { id: "contact", label: t("admin.contact"), icon: Phone },
+    { id: "pages", label: t("admin.pages") || "Pages", icon: FileText },
     { id: "stripe", label: t("admin.stripe"), icon: CreditCard },
   ];
 
@@ -177,6 +179,10 @@ const LandingAdmin = () => {
 
                 <TabsContent value="contact" className="space-y-6">
                   <ContactEditor />
+                </TabsContent>
+
+                <TabsContent value="pages" className="space-y-6">
+                  <PublicPagesEditor />
                 </TabsContent>
 
                 <TabsContent value="stripe" className="space-y-6">

@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { BrandingProvider } from "@/contexts/BrandingContext";
 import { PlanProvider } from "@/contexts/PlanContext";
@@ -10,6 +10,7 @@ import { UsageProvider } from "@/contexts/UsageContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { useSmoothScroll } from "@/hooks/useSmoothScroll";
+import { useEffect, useState } from "react";
 
 // Pages
 import Index from "./pages/Index";
@@ -26,9 +27,17 @@ import Settings from "./pages/Settings";
 import TeamManagement from "./pages/TeamManagement";
 import Billing from "./pages/Billing";
 import WhiteLabel from "./pages/WhiteLabel";
+import ChannelSettings from "./pages/ChannelSettings";
 import LandingAdmin from "./pages/admin/LandingAdmin";
+import AdminLogin from "./pages/admin/AdminLogin";
 import ExecutionViewer from "./pages/ExecutionViewer";
 import NotFound from "./pages/NotFound";
+import { ChannelsPage } from "./components/channels";
+import { ChurchPage, CoachingPage, EventsPage, InboxPage, TelephonyPage } from "./pages/product";
+
+// Public Content Pages (Legal / Support / Company)
+import PublicContentPageWithProvider, { RoutedPublicContentPage } from "./pages/PublicContentPage";
+import { LandingContentProvider } from "./contexts/LandingContentContext";
 import PluginRegistry from "./pages/PluginRegistry";
 import EsimLanding from "./pages/EsimLanding";
 import DataSources from "./pages/DataSources";
@@ -38,9 +47,26 @@ const queryClient = new QueryClient();
 // Protected Route wrapper
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated } = useAuth();
+  const location = useLocation();
+  if (!isAuthenticated) {
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/login?next=${next}`} replace state={{ from: location }} />;
+  }
+
+  return <>{children}</>;
+};
+
+const OwnerRoute = ({ children }: { children: React.ReactNode }) => {
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/admin/login?next=${next}`} replace state={{ from: location }} />;
+  }
+
+  if (user?.role !== "owner") {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;
@@ -48,33 +74,103 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
 const AppRoutes = () => {
   useSmoothScroll();
+  const hostname = window.location.hostname.toLowerCase();
+  const isEsimSubdomain = hostname.startsWith('esim.') || hostname.includes('esim-');
+
+  const { user, isAuthenticated } = useAuth();
+
+  // If user hits app-only routes on the marketing domain, redirect to app subdomain.
+  // This avoids Cloudflare Pages redirect loops when the same build is served on app.myflynai.com.
+  const location = useLocation();
+  useEffect(() => {
+    const host = window.location.hostname.toLowerCase();
+    const isAppHost = host === 'app.myflynai.com' || host.startsWith('app.');
+    const isMarketingHost = host === 'myflynai.com' || host === 'www.myflynai.com';
+
+    if (!isMarketingHost || isAppHost) return;
+
+    const p = location.pathname;
+    const isAppRoute =
+      p === '/login' ||
+      p === '/signup' ||
+      p === '/onboarding' ||
+      p.startsWith('/dashboard') ||
+      p.startsWith('/settings') ||
+      p.startsWith('/inbox') ||
+      p.startsWith('/dialer') ||
+      p.startsWith('/automations') ||
+      p.startsWith('/ai-agents') ||
+      p.startsWith('/plugins') ||
+      p.startsWith('/data-sources') ||
+      p.startsWith('/execution-viewer') ||
+      p.startsWith('/admin');
+
+    if (isAppRoute) {
+      const target = `https://app.myflynai.com${p}${location.search}${location.hash}`;
+      window.location.replace(target);
+    }
+  }, [location.hash, location.pathname, location.search]);
+
+  const [channelsTenantId, setChannelsTenantId] = useState<string>('');
+  useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setChannelsTenantId('');
+      return;
+    }
+
+    const tid = window.localStorage.getItem('tenantId');
+    setChannelsTenantId(tid || '');
+  }, [isAuthenticated, user?.id]);
 
   return (
-    <Routes>
-      <Route path="/" element={<Index />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
-      <Route path="/esim" element={<EsimLanding />} />
-      <Route path="/onboarding" element={<Onboarding />} />
+    <LandingContentProvider>
+      <Routes>
+        <Route path="/" element={isEsimSubdomain ? <EsimLanding /> : <Index />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/esim" element={<EsimLanding />} />
+        <Route path="/onboarding" element={<Onboarding />} />
 
-      {/* Protected Routes */}
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/dashboard/:module" element={<ProtectedRoute><DashboardModule /></ProtectedRoute>} />
-      <Route path="/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
-      <Route path="/dialer" element={<ProtectedRoute><Dialer /></ProtectedRoute>} />
-      <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
-      <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
-      <Route path="/plugins" element={<ProtectedRoute><PluginRegistry /></ProtectedRoute>} />
-      <Route path="/data-sources" element={<ProtectedRoute><DataSources /></ProtectedRoute>} />
-      <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-      <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
-      <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
-      <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
-      <Route path="/admin/landing" element={<ProtectedRoute><LandingAdmin /></ProtectedRoute>} />
-      <Route path="/execution-viewer" element={<ExecutionViewer />} />
+      {/* Owner Admin (Global) */}
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin/dashboard" element={<OwnerRoute><Navigate to="/admin/landing" replace /></OwnerRoute>} />
+      <Route path="/admin/landing" element={<OwnerRoute><LandingAdmin /></OwnerRoute>} />
 
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+      {/* Public Content Pages */}
+      <Route path="/legal/:slug" element={<RoutedPublicContentPage baseKey="legal" />} />
+      <Route path="/support/:slug" element={<RoutedPublicContentPage baseKey="support" />} />
+
+        <Route path="/product/:slug" element={<RoutedPublicContentPage baseKey="product" />} />
+        <Route path="/features/:slug" element={<RoutedPublicContentPage baseKey="features" />} />
+        <Route path="/product" element={<PublicContentPageWithProvider pageKey="product" />} />
+        <Route path="/about" element={<PublicContentPageWithProvider pageKey="about" />} />
+        <Route path="/company" element={<PublicContentPageWithProvider pageKey="company" />} />
+        <Route path="/contact" element={<PublicContentPageWithProvider pageKey="contact" />} />
+        <Route path="/blog" element={<PublicContentPageWithProvider pageKey="blog" />} />
+        <Route path="/jobs" element={<PublicContentPageWithProvider pageKey="jobs" />} />
+        <Route path="/brand" element={<PublicContentPageWithProvider pageKey="brand" />} />
+        <Route path="/customers" element={<PublicContentPageWithProvider pageKey="customers" />} />
+        <Route path="/events" element={<PublicContentPageWithProvider pageKey="events" />} />
+
+        {/* Protected Routes */}
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/dashboard/:module" element={<ProtectedRoute><DashboardModule /></ProtectedRoute>} />
+        <Route path="/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
+        <Route path="/dialer" element={<ProtectedRoute><Dialer /></ProtectedRoute>} />
+        <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
+        <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
+        <Route path="/plugins" element={<ProtectedRoute><PluginRegistry /></ProtectedRoute>} />
+        <Route path="/data-sources" element={<ProtectedRoute><DataSources /></ProtectedRoute>} />
+        <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
+        <Route path="/settings/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
+        <Route path="/settings/white-label" element={<ProtectedRoute><WhiteLabel /></ProtectedRoute>} />
+        <Route path="/settings/channels" element={<ProtectedRoute><ChannelsPage tenantId={channelsTenantId} /></ProtectedRoute>} />
+        <Route path="/execution-viewer" element={<ExecutionViewer />} />
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </LandingContentProvider>
   );
 };
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Search, Menu, X, MessageSquare, Calendar, Church, Bot, BarChart3, Shield, Zap, Globe, MessageCircle, Mail, Phone, Instagram, Globe2 } from "lucide-react";
+import { ChevronDown, Menu, X, MessageSquare, Calendar, Church, Bot, BarChart3, Shield, Zap, Globe, MessageCircle, Mail, Phone, Instagram, Globe2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import FlynLogo from "@/components/FlynLogo";
 
@@ -162,7 +162,7 @@ export const LandingHeader = () => {
     { label: "Product", hasDropdown: true },
     { label: "Solutions", hasDropdown: true },
     { label: "Developers", hasDropdown: true },
-    { label: "Company", hasDropdown: true },
+    { label: "eSIM", href: "/esim" },
   ];
 
   return (
@@ -177,30 +177,44 @@ export const LandingHeader = () => {
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1">
             {navItems.map((item) => (
-              <button
-                key={item.label}
-                className={`flex items-center gap-1 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  activeMenu === item.label
-                    ? "text-primary bg-primary/5"
-                    : "text-foreground hover:text-primary hover:bg-muted"
-                }`}
-                onMouseEnter={() => item.hasDropdown && setActiveMenu(item.label)}
-                onClick={() => setActiveMenu(activeMenu === item.label ? null : item.label)}
-              >
-                {item.label}
-                {item.hasDropdown && (
+              item.hasDropdown ? (
+                <button
+                  key={item.label}
+                  className={`flex items-center gap-1 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    activeMenu === item.label
+                      ? "text-primary bg-primary/5"
+                      : "text-foreground hover:text-primary hover:bg-muted"
+                  }`}
+                  onMouseEnter={() => item.hasDropdown && setActiveMenu(item.label)}
+                  onClick={() => setActiveMenu(activeMenu === item.label ? null : item.label)}
+                >
+                  {item.label}
                   <ChevronDown className={`w-4 h-4 transition-transform ${activeMenu === item.label ? "rotate-180" : ""}`} />
-                )}
-              </button>
+                </button>
+              ) : (
+                item.label === "eSIM" ? (
+                  <a
+                    key={item.label}
+                    href="https://esim.myflynai.com"
+                    className="px-4 py-2 text-sm font-medium text-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors"
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={item.label}
+                    to={item.href || "#"}
+                    className="px-4 py-2 text-sm font-medium text-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                )
+              )
             ))}
           </nav>
 
           {/* Right Actions */}
           <div className="hidden lg:flex items-center gap-3">
-            <button className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-              <Search className="w-4 h-4" />
-              Search
-            </button>
             <Link to="/login">
               <Button variant="ghost" size="sm">
                 Login

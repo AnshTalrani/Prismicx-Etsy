@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { FirebaseService } from '../firebase/firebase.service';
 import { promises as fsp } from 'fs';
+import { dirname } from 'path';
 import { randomUUID } from 'crypto';
 import { ChatwootService } from '../chatwoot/chatwoot.service';
 
@@ -10,6 +11,35 @@ export interface Tenant {
   domain?: string;
   createdAt: number;
   updatedAt: number;
+  integrations?: {
+    whatsapp?: {
+      type: 'api_connector' | 'native_chatwoot';
+      status: 'connected' | 'disconnected' | 'pending' | 'error';
+      name?: string;
+      inboxId?: string;
+      callbackUrl?: string;
+      createdAt?: number;
+      updatedAt?: number;
+    } | null;
+    facebook?: {
+      type: 'api_connector' | 'native_chatwoot';
+      status: 'connected' | 'disconnected' | 'pending' | 'error';
+      name?: string;
+      inboxId?: string;
+      callbackUrl?: string;
+      createdAt?: number;
+      updatedAt?: number;
+    } | null;
+    api?: {
+      type: 'api_connector';
+      status: 'connected' | 'disconnected' | 'pending' | 'error';
+      name?: string;
+      inboxId?: string;
+      callbackUrl?: string;
+      createdAt?: number;
+      updatedAt?: number;
+    } | null;
+  } | null;
   chatwoot?: {
     baseUrl: string; // e.g., http://chatwoot:3000/api/v1
     accountId: string;
@@ -47,7 +77,32 @@ export class TenantsService {
   }
 
   private async writeAllToFs(items: Tenant[]): Promise<void> {
-    await fsp.writeFile(this.fsPath, JSON.stringify(items, null, 2), 'utf-8');
+    const payload = JSON.stringify(items, null, 2);
+
+    // Attempt primary path
+    try {
+      await fsp.mkdir(dirname(this.fsPath), { recursive: true });
+      await fsp.writeFile(this.fsPath, payload, 'utf-8');
+      return;
+    } catch (err) {
+      // fall through
+    }
+
+    // Fallback to a safe local path under current working directory
+    const fallbackPath = `${process.cwd()}/tenants.dev.json`;
+    if (fallbackPath !== this.fsPath) {
+      try {
+        await fsp.mkdir(dirname(fallbackPath), { recursive: true });
+        await fsp.writeFile(fallbackPath, payload, 'utf-8');
+        this.fsPath = fallbackPath;
+        return;
+      } catch (err) {
+        // fall through
+      }
+    }
+
+    // Final attempt: rethrow a meaningful error
+    throw new Error(`Failed to persist tenants to filesystem at ${this.fsPath}`);
   }
 
   async createTenant(input: { name: string; domain?: string; chatwoot?: Tenant['chatwoot'] }): Promise<Tenant> {
@@ -65,33 +120,30 @@ export class TenantsService {
           chatwoot: null,
         });
 
-        // Try to provision Chatwoot account + inbox
-        try {
-          const acct = await this.chatwootService.createAccount(input.name);
-          const inbox = await this.chatwootService.createApiInbox(
-            acct.accountId,
-            acct.apiToken,
-            `${input.name} Inbox`,
-            chatwootBaseOrigin,
-          );
-          const chatwootCfg = {
-            baseUrl: `${chatwootBaseOrigin}/api/v1`,
-            accountId: acct.accountId,
-            apiToken: acct.apiToken,
-            inboxId: inbox.inboxId,
-          } as Tenant['chatwoot'];
-          await ref.set({ chatwoot: chatwootCfg, updatedAt: Date.now() }, { merge: true });
-        } catch {
-          // Leave chatwoot null if provisioning fails
-        }
+        // Try to provision Chatwoot account + inbox - NO ERROR CATCHING FOR DEBUG
+        const acct = await this.chatwootService.createAccount(input.name);
+        const inbox = await this.chatwootService.createApiInbox(
+          acct.accountId,
+          acct.apiToken,
+          `${input.name} Inbox`,
+          chatwootBaseOrigin,
+        );
+        const chatwootCfg = {
+          baseUrl: `${chatwootBaseOrigin}/api/v1`,
+          accountId: acct.accountId,
+          apiToken: acct.apiToken,
+          inboxId: inbox.inboxId,
+        } as Tenant['chatwoot'];
+        await ref.set({ chatwoot: chatwootCfg, updatedAt: Date.now() }, { merge: true });
 
         const doc = await ref.get();
         return { id: doc.id, ...(doc.data() as any) } as Tenant;
-      } catch {
-        this.logger.warn('Firestore unavailable; falling back to filesystem tenant storage.');
+      } catch (err: any) {
+        this.logger.error(`Firestore createTenant error: ${err?.message || String(err)}`);
+        // Fall back to filesystem
       }
     }
-    // FS fallback
+    // FS fallback - NO ERROR CATCHING FOR DEBUG
     const items = await this.readAllFromFs();
     const item: Tenant = {
       id: randomUUID(),
@@ -104,27 +156,23 @@ export class TenantsService {
     items.unshift(item);
     await this.writeAllToFs(items);
 
-    // Auto-create Chatwoot account (best-effort)
-    try {
-      const chatwootAccount = await this.chatwootService.createAccount(item.name);
-      const inbox = await this.chatwootService.createApiInbox(
-        chatwootAccount.accountId,
-        chatwootAccount.apiToken,
-        `${item.name} Inbox`,
-        chatwootBaseOrigin,
-      );
-      const updated = await this.updateTenant(item.id, {
-        chatwoot: {
-          baseUrl: `${chatwootBaseOrigin}/api/v1`,
-          accountId: chatwootAccount.accountId,
-          apiToken: chatwootAccount.apiToken,
-          inboxId: inbox.inboxId,
-        } as any,
-      });
-      return updated;
-    } catch {
-      return item;
-    }
+    // Auto-create Chatwoot account - NO ERROR CATCHING
+    const chatwootAccount = await this.chatwootService.createAccount(item.name);
+    const inbox = await this.chatwootService.createApiInbox(
+      chatwootAccount.accountId,
+      chatwootAccount.apiToken,
+      `${item.name} Inbox`,
+      chatwootBaseOrigin,
+    );
+    const updated = await this.updateTenant(item.id, {
+      chatwoot: {
+        baseUrl: `${chatwootBaseOrigin}/api/v1`,
+        accountId: chatwootAccount.accountId,
+        apiToken: chatwootAccount.apiToken,
+        inboxId: inbox.inboxId,
+      } as any,
+    });
+    return updated;
   }
 
   async getTenant(id: string): Promise<Tenant> {

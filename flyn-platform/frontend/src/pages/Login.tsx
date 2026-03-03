@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,8 @@ const Login = () => {
   const { login } = useAuth();
   const { branding } = useBranding();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -31,7 +33,10 @@ const Login = () => {
     try {
       const success = await login(email, password);
       if (success) {
-        navigate("/dashboard");
+        const nextRaw = searchParams.get("next") || undefined;
+        const next = nextRaw ? decodeURIComponent(nextRaw) : undefined;
+        const fromPathname = (location.state as any)?.from?.pathname as string | undefined;
+        navigate(next || fromPathname || "/dashboard", { replace: true });
       } else {
         setError(t("auth.invalidCredentials"));
       }

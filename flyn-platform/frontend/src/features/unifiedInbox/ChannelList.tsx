@@ -9,12 +9,25 @@ interface ChannelListProps {
   onSelectChannel: (channelId: string | null) => void;
 }
 
-const channelNames: Record<ChannelType, string> = {
-  whatsapp: "WhatsApp",
+const channelNames: Partial<Record<ChannelType, string>> = {
+  whatsapp: "WhatsApp Business API",
   email: "Email",
-  facebook: "Facebook",
+  facebook: "Facebook Messenger",
+  instagram: "Instagram Direct Messages",
+  telegram: "Telegram",
+  slack: "Slack",
+  slack_connect: "Slack Connect",
   sms: "SMS",
-  web: "Website Chat",
+  mms: "MMS",
+  voice: "Voice Calls",
+  web: "Web Chat",
+  webchat: "Web Chat",
+  teams: "Microsoft Teams",
+  apple_business_chat: "Apple Business Chat",
+  google_business_messages: "Google Business Messages",
+  twitter: "Twitter / X Direct Messages",
+  tiktok: "TikTok Direct Messages",
+  linkedin: "LinkedIn Messaging",
 };
 
 export function ChannelList({ channels, selectedChannel, onSelectChannel }: ChannelListProps) {
@@ -50,7 +63,7 @@ export function ChannelList({ channels, selectedChannel, onSelectChannel }: Chan
             />
           </div>
           <span className="font-medium flex-1 text-left">
-            {channelNames[channel.type]}
+            {channelNames[channel.type] || channel.type}
           </span>
           {channel.status !== "active" && (
             <StatusBadge status={channel.status} />
