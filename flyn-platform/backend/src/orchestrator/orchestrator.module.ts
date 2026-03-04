@@ -38,6 +38,14 @@ import { VapiModule } from './vapi/vapi.module';
 import { VapiExecutor } from './vapi/vapi.executor';
 import { WebRTCModule } from './webrtc/webrtc.module';
 import { WebRTCExecutor } from './webrtc/webrtc.executor';
+import { HRModule } from '../hr/hr.module';
+import { HRExecutor } from '../hr/hr.executor';
+import { ChurchModule } from '../church/church.module';
+import { ChurchExecutor } from '../church/church.executor';
+import { FreelancerModule } from '../freelancer/freelancer.module';
+import { FreelancerExecutor } from '../freelancer/freelancer.executor';
+import { CoachesModule } from '../coaches/coaches.module';
+import { CoachesExecutor } from '../coaches/coaches.executor';
 
 /**
  * Orchestrator Module
@@ -53,6 +61,10 @@ import { WebRTCExecutor } from './webrtc/webrtc.executor';
         DataSourcesModule,
         VapiModule,
         WebRTCModule,
+        HRModule,
+        ChurchModule,
+        FreelancerModule,
+        CoachesModule,
         HttpModule.register({
             timeout: 30000,
             maxRedirects: 5,
@@ -96,6 +108,10 @@ import { WebRTCExecutor } from './webrtc/webrtc.executor';
         CRMExecutor,
         VapiExecutor,
         WebRTCExecutor,
+        HRExecutor,
+        ChurchExecutor,
+        FreelancerExecutor,
+        CoachesExecutor,
     ],
     exports: [
         OrchestratorService,

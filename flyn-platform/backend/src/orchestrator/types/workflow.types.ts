@@ -66,6 +66,10 @@ export enum NodeType {
     CRM = 'crm',
     VAPI = 'vapi',
     WEBRTC = 'webrtc',
+    HR = 'hr',
+    CHURCH = 'church',
+    FREELANCER = 'freelancer',
+    COACHES = 'coaches',
 }
 
 /**

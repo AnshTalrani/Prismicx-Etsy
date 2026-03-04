@@ -13,7 +13,7 @@
  * - fields: Configuration fields for the PropertyPanel
  */
 
-import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users, Table2, CircleDot, Phone, Radio } from 'lucide-react';
+import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users, Table2, CircleDot, Phone, Radio, Briefcase, Heart, Wrench, GraduationCap } from 'lucide-react';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -1630,6 +1630,528 @@ last_order_date = right.last_order_date`,
             placeholder: 'us-east-1 (uses .env default if empty)',
           },
         ],
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // HR NODE — Human Resources management
+  // ---------------------------------------------------------------------------
+  hr: {
+    type: 'hr',
+    label: 'HR Action',
+    icon: 'Briefcase',
+    iconComponent: Briefcase,
+    color: 'from-amber-500 to-orange-600',
+    category: 'plugins',
+    description: 'HR operations: employee records, leave requests, attendance, and CRM sync',
+    fields: [
+      {
+        name: 'operation',
+        label: 'Operation',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'create_employee', label: 'Create Employee' },
+          { value: 'update_employee', label: 'Update Employee' },
+          { value: 'get_employees', label: 'Get Employees' },
+          { value: 'create_leave_request', label: 'Create Leave Request' },
+          { value: 'log_attendance', label: 'Log Attendance' },
+          { value: 'sync_to_crm', label: 'Sync to CRM' },
+        ],
+        default: 'create_employee',
+      },
+      {
+        name: 'op_fields',
+        label: 'Operation Fields',
+        type: 'dynamic_group',
+        watchField: 'operation',
+        conditionalFields: {
+          create_employee: [
+            { name: 'name', label: 'Full Name', type: 'text', required: true, placeholder: '{{trigger.data.name}}' },
+            { name: 'email', label: 'Email', type: 'text', required: true, placeholder: '{{trigger.data.email}}' },
+            { name: 'phone', label: 'Phone', type: 'text', placeholder: '+1234567890' },
+            {
+              name: 'department', label: 'Department', type: 'select', default: 'general',
+              options: [
+                { value: 'general', label: 'General' },
+                { value: 'engineering', label: 'Engineering' },
+                { value: 'sales', label: 'Sales' },
+                { value: 'marketing', label: 'Marketing' },
+                { value: 'hr', label: 'Human Resources' },
+                { value: 'finance', label: 'Finance' },
+                { value: 'operations', label: 'Operations' },
+              ],
+            },
+            { name: 'position', label: 'Position / Title', type: 'text', placeholder: 'e.g., Software Engineer' },
+            { name: 'start_date', label: 'Start Date', type: 'text', placeholder: 'YYYY-MM-DD' },
+            { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Additional notes...' },
+          ],
+          update_employee: [
+            { name: 'employeeId', label: 'Employee ID', type: 'text', required: true, placeholder: '{{hr_0.employee._id}}' },
+            { name: 'name', label: 'Full Name', type: 'text', placeholder: 'Updated name' },
+            { name: 'email', label: 'Email', type: 'text', placeholder: 'Updated email' },
+            { name: 'phone', label: 'Phone', type: 'text', placeholder: 'Updated phone' },
+            {
+              name: 'department', label: 'Department', type: 'select',
+              options: [
+                { value: 'general', label: 'General' },
+                { value: 'engineering', label: 'Engineering' },
+                { value: 'sales', label: 'Sales' },
+                { value: 'marketing', label: 'Marketing' },
+                { value: 'hr', label: 'Human Resources' },
+                { value: 'finance', label: 'Finance' },
+                { value: 'operations', label: 'Operations' },
+              ],
+            },
+            { name: 'position', label: 'Position / Title', type: 'text', placeholder: 'Updated position' },
+            {
+              name: 'status', label: 'Status', type: 'select',
+              options: [
+                { value: 'active', label: 'Active' },
+                { value: 'on_leave', label: 'On Leave' },
+                { value: 'terminated', label: 'Terminated' },
+              ],
+            },
+          ],
+          get_employees: [
+            { name: 'search', label: 'Search', type: 'text', placeholder: 'Search by name or email' },
+            {
+              name: 'department', label: 'Filter by Department', type: 'select', default: 'all',
+              options: [
+                { value: 'all', label: 'All' },
+                { value: 'engineering', label: 'Engineering' },
+                { value: 'sales', label: 'Sales' },
+                { value: 'marketing', label: 'Marketing' },
+                { value: 'hr', label: 'Human Resources' },
+                { value: 'finance', label: 'Finance' },
+                { value: 'operations', label: 'Operations' },
+              ],
+            },
+            { name: 'limit', label: 'Limit', type: 'number', default: 20, min: 1, max: 100 },
+          ],
+          create_leave_request: [
+            { name: 'employeeId', label: 'Employee ID', type: 'text', required: true, placeholder: '{{hr_0.employee._id}}' },
+            {
+              name: 'leave_type', label: 'Leave Type', type: 'select', required: true, default: 'vacation',
+              options: [
+                { value: 'vacation', label: 'Vacation' },
+                { value: 'sick', label: 'Sick Leave' },
+                { value: 'personal', label: 'Personal' },
+                { value: 'maternity', label: 'Maternity/Paternity' },
+              ],
+            },
+            { name: 'start_date', label: 'Start Date', type: 'text', required: true, placeholder: 'YYYY-MM-DD' },
+            { name: 'end_date', label: 'End Date', type: 'text', required: true, placeholder: 'YYYY-MM-DD' },
+            { name: 'reason', label: 'Reason', type: 'textarea', placeholder: 'Reason for leave...' },
+          ],
+          log_attendance: [
+            { name: 'employeeId', label: 'Employee ID', type: 'text', required: true, placeholder: '{{hr_0.employee._id}}' },
+            {
+              name: 'type', label: 'Type', type: 'select', required: true, default: 'check_in',
+              options: [
+                { value: 'check_in', label: 'Check In' },
+                { value: 'check_out', label: 'Check Out' },
+              ],
+            },
+            { name: 'notes', label: 'Notes', type: 'text', placeholder: 'Optional notes' },
+          ],
+          sync_to_crm: [
+            { name: 'employeeId', label: 'Employee ID', type: 'text', required: true, placeholder: '{{hr_0.employee._id}}' },
+            {
+              name: 'crm_status', label: 'CRM Contact Status', type: 'select', default: 'customer',
+              options: [
+                { value: 'lead', label: 'Lead' },
+                { value: 'qualified', label: 'Qualified' },
+                { value: 'customer', label: 'Customer' },
+              ],
+            },
+            { name: 'notes', label: 'CRM Notes', type: 'textarea', placeholder: 'Notes to attach to CRM contact...' },
+          ],
+        },
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // CHURCH NODE — Church management
+  // ---------------------------------------------------------------------------
+  church: {
+    type: 'church',
+    label: 'Church Action',
+    icon: 'Heart',
+    iconComponent: Heart,
+    color: 'from-pink-500 to-rose-600',
+    category: 'plugins',
+    description: 'Church operations: members, donations, events, groups, and CRM sync',
+    fields: [
+      {
+        name: 'operation',
+        label: 'Operation',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'add_member', label: 'Add Member' },
+          { value: 'update_member', label: 'Update Member' },
+          { value: 'get_members', label: 'Get Members' },
+          { value: 'record_donation', label: 'Record Donation' },
+          { value: 'create_event', label: 'Create Event' },
+          { value: 'sync_to_crm', label: 'Sync to CRM' },
+        ],
+        default: 'add_member',
+      },
+      {
+        name: 'op_fields',
+        label: 'Operation Fields',
+        type: 'dynamic_group',
+        watchField: 'operation',
+        conditionalFields: {
+          add_member: [
+            { name: 'name', label: 'Full Name', type: 'text', required: true, placeholder: '{{trigger.data.name}}' },
+            { name: 'email', label: 'Email', type: 'text', placeholder: '{{trigger.data.email}}' },
+            { name: 'phone', label: 'Phone', type: 'text', placeholder: '+1234567890' },
+            { name: 'family_id', label: 'Family ID', type: 'text', placeholder: 'Optional family group ID' },
+            {
+              name: 'membership_type', label: 'Membership Type', type: 'select', default: 'member',
+              options: [
+                { value: 'visitor', label: 'Visitor' },
+                { value: 'member', label: 'Member' },
+                { value: 'leader', label: 'Leader' },
+                { value: 'pastor', label: 'Pastor' },
+              ],
+            },
+            { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Additional notes...' },
+          ],
+          update_member: [
+            { name: 'memberId', label: 'Member ID', type: 'text', required: true, placeholder: '{{church_0.member._id}}' },
+            { name: 'name', label: 'Full Name', type: 'text', placeholder: 'Updated name' },
+            { name: 'email', label: 'Email', type: 'text', placeholder: 'Updated email' },
+            { name: 'phone', label: 'Phone', type: 'text', placeholder: 'Updated phone' },
+            {
+              name: 'membership_type', label: 'Membership Type', type: 'select',
+              options: [
+                { value: 'visitor', label: 'Visitor' },
+                { value: 'member', label: 'Member' },
+                { value: 'leader', label: 'Leader' },
+                { value: 'pastor', label: 'Pastor' },
+              ],
+            },
+            {
+              name: 'status', label: 'Status', type: 'select',
+              options: [
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+              ],
+            },
+          ],
+          get_members: [
+            { name: 'search', label: 'Search', type: 'text', placeholder: 'Search by name or email' },
+            {
+              name: 'membership_type', label: 'Filter by Type', type: 'select', default: 'all',
+              options: [
+                { value: 'all', label: 'All' },
+                { value: 'visitor', label: 'Visitor' },
+                { value: 'member', label: 'Member' },
+                { value: 'leader', label: 'Leader' },
+                { value: 'pastor', label: 'Pastor' },
+              ],
+            },
+            { name: 'limit', label: 'Limit', type: 'number', default: 20, min: 1, max: 100 },
+          ],
+          record_donation: [
+            { name: 'memberId', label: 'Member ID', type: 'text', required: true, placeholder: '{{church_0.member._id}}' },
+            { name: 'amount', label: 'Amount ($)', type: 'text', required: true, placeholder: '100.00' },
+            {
+              name: 'donation_type', label: 'Donation Type', type: 'select', default: 'tithe',
+              options: [
+                { value: 'tithe', label: 'Tithe' },
+                { value: 'offering', label: 'Offering' },
+                { value: 'building_fund', label: 'Building Fund' },
+                { value: 'missions', label: 'Missions' },
+                { value: 'other', label: 'Other' },
+              ],
+            },
+            { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Donation notes...' },
+          ],
+          create_event: [
+            { name: 'title', label: 'Event Title', type: 'text', required: true, placeholder: 'Sunday Service' },
+            { name: 'date', label: 'Date', type: 'text', required: true, placeholder: 'YYYY-MM-DD' },
+            { name: 'time', label: 'Time', type: 'text', placeholder: 'HH:MM' },
+            { name: 'location', label: 'Location', type: 'text', placeholder: 'Main Hall' },
+            {
+              name: 'event_type', label: 'Event Type', type: 'select', default: 'service',
+              options: [
+                { value: 'service', label: 'Service' },
+                { value: 'small_group', label: 'Small Group' },
+                { value: 'outreach', label: 'Outreach' },
+                { value: 'conference', label: 'Conference' },
+                { value: 'youth', label: 'Youth Event' },
+              ],
+            },
+            { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Event details...' },
+          ],
+          sync_to_crm: [
+            { name: 'memberId', label: 'Member ID', type: 'text', required: true, placeholder: '{{church_0.member._id}}' },
+            {
+              name: 'crm_status', label: 'CRM Contact Status', type: 'select', default: 'customer',
+              options: [
+                { value: 'lead', label: 'Lead' },
+                { value: 'qualified', label: 'Qualified' },
+                { value: 'customer', label: 'Customer' },
+              ],
+            },
+            { name: 'notes', label: 'CRM Notes', type: 'textarea', placeholder: 'Notes to attach to CRM contact...' },
+          ],
+        },
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // FREELANCER NODE — Freelance business management
+  // ---------------------------------------------------------------------------
+  freelancer: {
+    type: 'freelancer',
+    label: 'Freelancer Action',
+    icon: 'Wrench',
+    iconComponent: Wrench,
+    color: 'from-teal-500 to-cyan-600',
+    category: 'plugins',
+    description: 'Freelancer operations: projects, time tracking, invoicing, and CRM sync',
+    fields: [
+      {
+        name: 'operation',
+        label: 'Operation',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'create_project', label: 'Create Project' },
+          { value: 'update_project', label: 'Update Project' },
+          { value: 'get_projects', label: 'Get Projects' },
+          { value: 'log_time', label: 'Log Time Entry' },
+          { value: 'create_invoice', label: 'Create Invoice' },
+          { value: 'sync_to_crm', label: 'Sync to CRM' },
+        ],
+        default: 'create_project',
+      },
+      {
+        name: 'op_fields',
+        label: 'Operation Fields',
+        type: 'dynamic_group',
+        watchField: 'operation',
+        conditionalFields: {
+          create_project: [
+            { name: 'title', label: 'Project Title', type: 'text', required: true, placeholder: 'Website Redesign' },
+            { name: 'client_name', label: 'Client Name', type: 'text', required: true, placeholder: '{{trigger.data.client}}' },
+            { name: 'client_email', label: 'Client Email', type: 'text', placeholder: '{{trigger.data.email}}' },
+            { name: 'budget', label: 'Budget ($)', type: 'text', placeholder: '5000' },
+            { name: 'deadline', label: 'Deadline', type: 'text', placeholder: 'YYYY-MM-DD' },
+            {
+              name: 'status', label: 'Status', type: 'select', default: 'active',
+              options: [
+                { value: 'draft', label: 'Draft' },
+                { value: 'active', label: 'Active' },
+                { value: 'paused', label: 'Paused' },
+                { value: 'completed', label: 'Completed' },
+              ],
+            },
+            { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Project details...' },
+          ],
+          update_project: [
+            { name: 'projectId', label: 'Project ID', type: 'text', required: true, placeholder: '{{freelancer_0.project._id}}' },
+            { name: 'title', label: 'Title', type: 'text', placeholder: 'Updated title' },
+            { name: 'budget', label: 'Budget ($)', type: 'text', placeholder: 'Updated budget' },
+            { name: 'deadline', label: 'Deadline', type: 'text', placeholder: 'YYYY-MM-DD' },
+            {
+              name: 'status', label: 'Status', type: 'select',
+              options: [
+                { value: 'draft', label: 'Draft' },
+                { value: 'active', label: 'Active' },
+                { value: 'paused', label: 'Paused' },
+                { value: 'completed', label: 'Completed' },
+              ],
+            },
+            { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Update notes...' },
+          ],
+          get_projects: [
+            { name: 'search', label: 'Search', type: 'text', placeholder: 'Search by title or client' },
+            {
+              name: 'status', label: 'Filter by Status', type: 'select', default: 'all',
+              options: [
+                { value: 'all', label: 'All' },
+                { value: 'draft', label: 'Draft' },
+                { value: 'active', label: 'Active' },
+                { value: 'paused', label: 'Paused' },
+                { value: 'completed', label: 'Completed' },
+              ],
+            },
+            { name: 'limit', label: 'Limit', type: 'number', default: 20, min: 1, max: 100 },
+          ],
+          log_time: [
+            { name: 'projectId', label: 'Project ID', type: 'text', required: true, placeholder: '{{freelancer_0.project._id}}' },
+            { name: 'hours', label: 'Hours', type: 'number', required: true, min: 0.25, max: 24, default: 1 },
+            { name: 'description', label: 'Work Description', type: 'textarea', required: true, placeholder: 'What did you work on?' },
+            { name: 'date', label: 'Date', type: 'text', placeholder: 'YYYY-MM-DD (defaults to today)' },
+            { name: 'billable', label: 'Billable', type: 'toggle', default: true },
+          ],
+          create_invoice: [
+            { name: 'projectId', label: 'Project ID', type: 'text', required: true, placeholder: '{{freelancer_0.project._id}}' },
+            { name: 'amount', label: 'Amount ($)', type: 'text', required: true, placeholder: '1500.00' },
+            { name: 'due_date', label: 'Due Date', type: 'text', required: true, placeholder: 'YYYY-MM-DD' },
+            { name: 'description', label: 'Invoice Description', type: 'textarea', placeholder: 'Services rendered...' },
+            {
+              name: 'status', label: 'Status', type: 'select', default: 'draft',
+              options: [
+                { value: 'draft', label: 'Draft' },
+                { value: 'sent', label: 'Sent' },
+                { value: 'paid', label: 'Paid' },
+                { value: 'overdue', label: 'Overdue' },
+              ],
+            },
+          ],
+          sync_to_crm: [
+            { name: 'projectId', label: 'Project ID', type: 'text', required: true, placeholder: '{{freelancer_0.project._id}}' },
+            {
+              name: 'crm_status', label: 'CRM Contact Status', type: 'select', default: 'customer',
+              options: [
+                { value: 'lead', label: 'Lead' },
+                { value: 'qualified', label: 'Qualified' },
+                { value: 'customer', label: 'Customer' },
+              ],
+            },
+            { name: 'create_deal', label: 'Also Create CRM Deal', type: 'toggle', default: true },
+            { name: 'notes', label: 'CRM Notes', type: 'textarea', placeholder: 'Notes to attach to CRM contact...' },
+          ],
+        },
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // COACHES NODE — Coaching and mentoring platform
+  // ---------------------------------------------------------------------------
+  coaches: {
+    type: 'coaches',
+    label: 'Coaches Action',
+    icon: 'GraduationCap',
+    iconComponent: GraduationCap,
+    color: 'from-violet-500 to-purple-600',
+    category: 'plugins',
+    description: 'Coaching operations: clients, sessions, progress tracking, and CRM sync',
+    fields: [
+      {
+        name: 'operation',
+        label: 'Operation',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'add_client', label: 'Add Client' },
+          { value: 'update_client', label: 'Update Client' },
+          { value: 'get_clients', label: 'Get Clients' },
+          { value: 'create_session', label: 'Create Session' },
+          { value: 'log_progress', label: 'Log Progress' },
+          { value: 'sync_to_crm', label: 'Sync to CRM' },
+        ],
+        default: 'add_client',
+      },
+      {
+        name: 'op_fields',
+        label: 'Operation Fields',
+        type: 'dynamic_group',
+        watchField: 'operation',
+        conditionalFields: {
+          add_client: [
+            { name: 'name', label: 'Full Name', type: 'text', required: true, placeholder: '{{trigger.data.name}}' },
+            { name: 'email', label: 'Email', type: 'text', required: true, placeholder: '{{trigger.data.email}}' },
+            { name: 'phone', label: 'Phone', type: 'text', placeholder: '+1234567890' },
+            {
+              name: 'program', label: 'Coaching Program', type: 'select', default: 'individual',
+              options: [
+                { value: 'individual', label: 'Individual Coaching' },
+                { value: 'group', label: 'Group Coaching' },
+                { value: 'executive', label: 'Executive Coaching' },
+                { value: 'career', label: 'Career Coaching' },
+                { value: 'life', label: 'Life Coaching' },
+              ],
+            },
+            { name: 'goals', label: 'Goals', type: 'textarea', placeholder: 'Client goals and objectives...' },
+            { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Additional notes...' },
+          ],
+          update_client: [
+            { name: 'clientId', label: 'Client ID', type: 'text', required: true, placeholder: '{{coaches_0.client._id}}' },
+            { name: 'name', label: 'Full Name', type: 'text', placeholder: 'Updated name' },
+            { name: 'email', label: 'Email', type: 'text', placeholder: 'Updated email' },
+            { name: 'phone', label: 'Phone', type: 'text', placeholder: 'Updated phone' },
+            {
+              name: 'program', label: 'Coaching Program', type: 'select',
+              options: [
+                { value: 'individual', label: 'Individual Coaching' },
+                { value: 'group', label: 'Group Coaching' },
+                { value: 'executive', label: 'Executive Coaching' },
+                { value: 'career', label: 'Career Coaching' },
+                { value: 'life', label: 'Life Coaching' },
+              ],
+            },
+            {
+              name: 'status', label: 'Status', type: 'select',
+              options: [
+                { value: 'active', label: 'Active' },
+                { value: 'paused', label: 'Paused' },
+                { value: 'completed', label: 'Completed' },
+                { value: 'inactive', label: 'Inactive' },
+              ],
+            },
+          ],
+          get_clients: [
+            { name: 'search', label: 'Search', type: 'text', placeholder: 'Search by name or email' },
+            {
+              name: 'program', label: 'Filter by Program', type: 'select', default: 'all',
+              options: [
+                { value: 'all', label: 'All' },
+                { value: 'individual', label: 'Individual Coaching' },
+                { value: 'group', label: 'Group Coaching' },
+                { value: 'executive', label: 'Executive Coaching' },
+                { value: 'career', label: 'Career Coaching' },
+                { value: 'life', label: 'Life Coaching' },
+              ],
+            },
+            { name: 'limit', label: 'Limit', type: 'number', default: 20, min: 1, max: 100 },
+          ],
+          create_session: [
+            { name: 'clientId', label: 'Client ID', type: 'text', required: true, placeholder: '{{coaches_0.client._id}}' },
+            { name: 'date', label: 'Session Date', type: 'text', required: true, placeholder: 'YYYY-MM-DD' },
+            { name: 'time', label: 'Session Time', type: 'text', placeholder: 'HH:MM' },
+            { name: 'duration', label: 'Duration (minutes)', type: 'number', default: 60, min: 15, max: 240 },
+            {
+              name: 'session_type', label: 'Session Type', type: 'select', default: 'one_on_one',
+              options: [
+                { value: 'one_on_one', label: 'One-on-One' },
+                { value: 'group', label: 'Group Session' },
+                { value: 'assessment', label: 'Assessment' },
+                { value: 'follow_up', label: 'Follow-Up' },
+              ],
+            },
+            { name: 'agenda', label: 'Agenda', type: 'textarea', placeholder: 'Session agenda and topics...' },
+          ],
+          log_progress: [
+            { name: 'clientId', label: 'Client ID', type: 'text', required: true, placeholder: '{{coaches_0.client._id}}' },
+            { name: 'milestone', label: 'Milestone', type: 'text', required: true, placeholder: 'e.g., Completed Module 3' },
+            { name: 'rating', label: 'Progress Rating (1-10)', type: 'number', min: 1, max: 10, default: 5 },
+            { name: 'notes', label: 'Progress Notes', type: 'textarea', placeholder: 'Detailed progress notes...' },
+          ],
+          sync_to_crm: [
+            { name: 'clientId', label: 'Client ID', type: 'text', required: true, placeholder: '{{coaches_0.client._id}}' },
+            {
+              name: 'crm_status', label: 'CRM Contact Status', type: 'select', default: 'customer',
+              options: [
+                { value: 'lead', label: 'Lead' },
+                { value: 'qualified', label: 'Qualified' },
+                { value: 'customer', label: 'Customer' },
+              ],
+            },
+            { name: 'notes', label: 'CRM Notes', type: 'textarea', placeholder: 'Notes to attach to CRM contact...' },
+          ],
+        },
       },
     ],
   },

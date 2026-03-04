@@ -23,6 +23,10 @@ export const NODE_TYPE_COLORS: Record<string, string> = {
   crm: '#6f42c1',          // Purple
   vapi: '#5b21b6',         // Deep Purple (Vapi)
   webrtc: '#0ea5e9',       // Sky Blue (WebRTC)
+  hr: '#f59e0b',            // Amber (HR)
+  church: '#ec4899',        // Pink (Church)
+  freelancer: '#14b8a6',    // Teal (Freelancer)
+  coaches: '#8b5cf6',       // Violet (Coaches)
 };
 
 // Default color for unknown node types
