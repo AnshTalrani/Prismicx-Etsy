@@ -29,16 +29,17 @@ export class WebRTCService {
         }
     >();
 
-    private getLambdaClient(): LambdaClient {
+    private getLambdaClient(): LambdaClient | null {
         if (!this.lambdaClient) {
             const region = process.env.AWS_REGION || 'us-east-1';
             const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
             const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
 
             if (!accessKeyId || !secretAccessKey) {
-                throw new Error(
-                    'AWS credentials not configured. Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in .env',
+                this.logger.warn(
+                    'AWS credentials not configured — WebRTC audio processing will use mock mode',
                 );
+                return null;
             }
 
             this.lambdaClient = new LambdaClient({
@@ -97,6 +98,27 @@ export class WebRTCService {
 
         try {
             const client = this.getLambdaClient();
+
+            // ── Mock mode when Lambda is not configured ──────────────
+            if (!client) {
+                const audioLen = audioBase64 ? audioBase64.length : 0;
+                const audioSizeBytes = Math.ceil((audioLen * 3) / 4);
+                this.logger.log(
+                    `[MOCK] Audio chunk received for session ${sessionId} — ${audioSizeBytes} bytes (base64 length: ${audioLen})`,
+                );
+
+                session.status = 'active';
+                session.lastActivityAt = new Date();
+
+                return {
+                    audio: '',
+                    text: `[MOCK] Audio received — ${audioSizeBytes} bytes`,
+                    responseText:
+                        `[MOCK] Lambda not configured — audio chunk received and decoded successfully. ` +
+                        `Size: ${audioSizeBytes} bytes, Format: webm-opus, Session: ${sessionId}. ` +
+                        `Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in .env to enable real processing.`,
+                };
+            }
 
             const payload = JSON.stringify({
                 sessionId,

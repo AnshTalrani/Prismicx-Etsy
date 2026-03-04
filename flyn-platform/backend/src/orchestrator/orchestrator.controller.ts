@@ -1,6 +1,8 @@
 import { Controller, Post, Get, Body, Param } from '@nestjs/common';
 import { OrchestratorService } from './orchestrator.service';
 import { CompiledWorkflow, NodeType, TriggerSource } from './types';
+import { VapiService } from './vapi/vapi.service';
+import { WebRTCService } from './webrtc/webrtc.service';
 
 /**
  * Test Controller for Orchestrator
@@ -10,7 +12,11 @@ import { CompiledWorkflow, NodeType, TriggerSource } from './types';
  */
 @Controller('orchestrator')
 export class OrchestratorController {
-    constructor(private readonly orchestrator: OrchestratorService) { }
+    constructor(
+        private readonly orchestrator: OrchestratorService,
+        private readonly vapiService: VapiService,
+        private readonly webrtcService: WebRTCService,
+    ) { }
 
     /**
      * Execute a test workflow
@@ -559,5 +565,113 @@ export class OrchestratorController {
             })),
             context: result.context,
         };
+    }
+
+    // =========================================================================
+    // ISOLATED NODE TEST ENDPOINTS
+    // =========================================================================
+
+    /**
+     * Test a Vapi action in isolation
+     * POST /orchestrator/test/vapi
+     */
+    @Post('test/vapi')
+    async testVapiNode(
+        @Body() body: { action: string; config: Record<string, unknown> },
+    ) {
+        const { action, config } = body;
+        const startTime = Date.now();
+
+        try {
+            let result: Record<string, unknown>;
+
+            switch (action) {
+                case 'create_call':
+                    result = await this.vapiService.createCall({
+                        phoneNumberId: (config.phone_number_id || config.phoneNumberId) as string,
+                        customerNumber: (config.customer_number || config.customerNumber) as string,
+                        assistantId: (config.assistant_id || config.assistantId) as string,
+                    });
+                    break;
+                case 'create_assistant':
+                    result = await this.vapiService.createAssistant({
+                        name: (config.assistant_name || config.name || 'Test Assistant') as string,
+                        firstMessage: (config.first_message || config.firstMessage || 'Hello!') as string,
+                        systemPrompt: (config.system_prompt || config.systemPrompt) as string,
+                        modelProvider: config.model_provider as string,
+                        modelName: config.model_name as string,
+                        voiceProvider: config.voice_provider as string,
+                        voiceId: config.voice_id as string,
+                    });
+                    break;
+                case 'list_calls':
+                    result = await this.vapiService.listCalls({
+                        limit: (config.limit as number) || 10,
+                    });
+                    break;
+                default:
+                    return {
+                        success: false,
+                        error: `Unknown Vapi action: ${action}`,
+                        durationMs: Date.now() - startTime,
+                    };
+            }
+
+            return { success: true, action, result, durationMs: Date.now() - startTime };
+        } catch (error) {
+            const err = error as Error;
+            return { success: false, action, error: err.message, durationMs: Date.now() - startTime };
+        }
+    }
+
+    /**
+     * Test a WebRTC action in isolation
+     * POST /orchestrator/test/webrtc
+     */
+    @Post('test/webrtc')
+    async testWebRTCNode(
+        @Body() body: { action: string; config: Record<string, unknown> },
+    ) {
+        const { action, config } = body;
+        const startTime = Date.now();
+
+        try {
+            let result: Record<string, unknown>;
+
+            switch (action) {
+                case 'start_session':
+                    result = this.webrtcService.createSession();
+                    break;
+                case 'end_session':
+                    result = this.webrtcService.endSession(
+                        (config.session_id || config.sessionId) as string,
+                    );
+                    break;
+                case 'get_status': {
+                    const status = this.webrtcService.getSessionStatus(
+                        (config.session_id || config.sessionId) as string,
+                    );
+                    result = status || { error: 'Session not found' };
+                    break;
+                }
+                case 'process_audio':
+                    result = await this.webrtcService.processAudio(
+                        (config.session_id || config.sessionId) as string,
+                        (config.audio_data || config.audio || config.audioData) as string,
+                    );
+                    break;
+                default:
+                    return {
+                        success: false,
+                        error: `Unknown WebRTC action: ${action}`,
+                        durationMs: Date.now() - startTime,
+                    };
+            }
+
+            return { success: true, action, result, durationMs: Date.now() - startTime };
+        } catch (error) {
+            const err = error as Error;
+            return { success: false, action, error: err.message, durationMs: Date.now() - startTime };
+        }
     }
 }

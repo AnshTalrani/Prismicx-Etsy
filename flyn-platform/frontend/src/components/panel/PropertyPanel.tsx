@@ -9,6 +9,7 @@ import { X, Trash2 } from 'lucide-react';
 import { useFlowStore, useSelectedNode } from '@/hooks/useFlowStore';
 import { SchemaField } from '@/config/nodeSchemas';
 import { Button } from '@/components/ui/button';
+import NodeTestPanel from './NodeTestPanel';
 import {
   TextInput,
   SelectInput,
@@ -76,7 +77,7 @@ const PropertyPanel: React.FC = () => {
   // Render a field based on its type
   const renderField = (field: SchemaField) => {
     if (!selectedNode) return null;
-    
+
     const config = selectedNode.data.config || {};
     const fieldValue = config[field.name];
     const supportsVariables = VARIABLE_ENABLED_FIELDS.includes(field.name);
@@ -367,6 +368,14 @@ const PropertyPanel: React.FC = () => {
           {schema?.fields?.map((field) => renderField(field))}
         </div>
       </div>
+
+      {/* Test Panel for Vapi / WebRTC nodes */}
+      {selectedNode.data.nodeType && ['vapi', 'webrtc'].includes(selectedNode.data.nodeType) && (
+        <NodeTestPanel
+          nodeType={selectedNode.data.nodeType as 'vapi' | 'webrtc'}
+          config={selectedNode.data.config || {}}
+        />
+      )}
 
       {/* Panel Footer - Delete Button */}
       <div className="p-4 border-t border-border">

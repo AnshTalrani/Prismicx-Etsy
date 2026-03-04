@@ -578,7 +578,7 @@ class OrchestratorApiClient {
                     entityData,
                     // contactId / dealId can come from dedicated op_fields sub-keys
                     contactId: (opFields.contactId as string) || config.contact_id,
-                    dealId:    (opFields.dealId    as string) || config.deal_id,
+                    dealId: (opFields.dealId as string) || config.deal_id,
                     filter: config.filter,
                     limit: (opFields.limit as number) || config.limit || 20,
                 };
@@ -588,6 +588,52 @@ class OrchestratorApiClient {
                 // Return config as-is for unknown types
                 return config;
         }
+    }
+
+    // =========================================================================
+    // ISOLATED NODE TESTING
+    // =========================================================================
+
+    /**
+     * Test a Vapi action in isolation (no full workflow needed)
+     */
+    async testVapiNode(
+        action: string,
+        config: Record<string, unknown>,
+    ): Promise<{ success: boolean; action: string; result?: Record<string, unknown>; error?: string; durationMs: number }> {
+        const response = await fetch(`${this.baseUrl}/test/vapi`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, config }),
+        });
+
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({ message: 'Unknown error' }));
+            throw new Error(error.message || 'Failed to test Vapi node');
+        }
+
+        return response.json();
+    }
+
+    /**
+     * Test a WebRTC action in isolation (no full workflow needed)
+     */
+    async testWebRTCNode(
+        action: string,
+        config: Record<string, unknown>,
+    ): Promise<{ success: boolean; action: string; result?: Record<string, unknown>; error?: string; durationMs: number }> {
+        const response = await fetch(`${this.baseUrl}/test/webrtc`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, config }),
+        });
+
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({ message: 'Unknown error' }));
+            throw new Error(error.message || 'Failed to test WebRTC node');
+        }
+
+        return response.json();
     }
 }
 

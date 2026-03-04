@@ -92,6 +92,8 @@ const PALETTE_COLORS: Record<string, { accent: string; icon: string }> = {
   approval: { accent: 'border-l-indigo-500', icon: 'text-indigo-400' },
   query_records: { accent: 'border-l-cyan-500', icon: 'text-cyan-400' },
   iterator: { accent: 'border-l-orange-500', icon: 'text-orange-400' },
+  vapi: { accent: 'border-l-purple-600', icon: 'text-purple-400' },
+  webrtc: { accent: 'border-l-sky-500', icon: 'text-sky-400' },
 };
 
 // ============================================================================
@@ -417,7 +419,7 @@ const FlowCanvas: React.FC = () => {
    */
   const loadFlowFromData = useCallback(
     (rawNodes: Array<{ id: string; type: string; name: string; config: Record<string, unknown>; position: { x: number; y: number } }>,
-     rawEdges: Array<{ id: string; source: string; target: string; sourceHandle?: string }>) => {
+      rawEdges: Array<{ id: string; source: string; target: string; sourceHandle?: string }>) => {
       const flowNodes: FlowNode[] = rawNodes.map((n) => {
         const schema = NODE_SCHEMAS[n.type] ?? NODE_SCHEMAS['action'];
         return {

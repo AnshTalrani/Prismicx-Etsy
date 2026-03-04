@@ -2,12 +2,13 @@ import 'dotenv/config';
 import 'reflect-metadata';
 import { config as loadEnv } from 'dotenv';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 
 loadEnv();
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     /**
      * rawBody: true is REQUIRED for webhook signature verification.
      *
@@ -22,6 +23,11 @@ async function bootstrap() {
      */
     rawBody: true,
   });
+
+  // Increase body size limit for audio data (base64-encoded audio chunks).
+  // Must be called via useBodyParser to override the default NestJS parser.
+  app.useBodyParser('json', { limit: '10mb' });
+  app.useBodyParser('urlencoded', { limit: '10mb', extended: true } as any);
 
   app.enableCors({
     origin: (origin, callback) => {
