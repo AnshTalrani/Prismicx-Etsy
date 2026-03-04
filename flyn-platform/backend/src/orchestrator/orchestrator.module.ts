@@ -34,6 +34,10 @@ import {
 import { CrmModule } from '../crm/crm.module';
 import { CRMExecutor } from '../crm/crm.executor';
 import { DataSourcesModule } from '../data-sources';
+import { VapiModule } from './vapi/vapi.module';
+import { VapiExecutor } from './vapi/vapi.executor';
+import { WebRTCModule } from './webrtc/webrtc.module';
+import { WebRTCExecutor } from './webrtc/webrtc.executor';
 
 /**
  * Orchestrator Module
@@ -47,6 +51,8 @@ import { DataSourcesModule } from '../data-sources';
         FirebaseModule,
         CrmModule,
         DataSourcesModule,
+        VapiModule,
+        WebRTCModule,
         HttpModule.register({
             timeout: 30000,
             maxRedirects: 5,
@@ -88,6 +94,8 @@ import { DataSourcesModule } from '../data-sources';
         MySQLExecutor,
         MergeExecutor,
         CRMExecutor,
+        VapiExecutor,
+        WebRTCExecutor,
     ],
     exports: [
         OrchestratorService,

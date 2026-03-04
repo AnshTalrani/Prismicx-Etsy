@@ -2,6 +2,21 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { auth } from "@/lib/firebase";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, getIdTokenResult } from "firebase/auth";
 
+const AUTH_TIMEOUT_MS = 15000;
+
+const withTimeout = async <T,>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> => {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(message)), timeoutMs);
+  });
+
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+};
+
 interface User {
   id: string;
   email: string;
@@ -41,7 +56,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         clearTenantId();
         return;
       }
-      const token = await getIdTokenResult(fbUser, true);
+      const token = await withTimeout(
+        getIdTokenResult(fbUser, false),
+        AUTH_TIMEOUT_MS,
+        "Timed out while reading auth token"
+      );
       const claims = token.claims as any;
       const mapped: User = {
         id: fbUser.uid,
@@ -58,8 +77,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
       if (!auth) return false;
-      const cred = await signInWithEmailAndPassword(auth, email, password);
-      const token = await getIdTokenResult(cred.user, true);
+      const cred = await withTimeout(
+        signInWithEmailAndPassword(auth, email, password),
+        AUTH_TIMEOUT_MS,
+        "Timed out while signing in"
+      );
+      const token = await withTimeout(
+        getIdTokenResult(cred.user, false),
+        AUTH_TIMEOUT_MS,
+        "Timed out while loading auth claims"
+      );
       const claims = token.claims as any;
       const mapped: User = {
         id: cred.user.uid,

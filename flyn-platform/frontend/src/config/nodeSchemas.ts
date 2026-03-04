@@ -13,7 +13,7 @@
  * - fields: Configuration fields for the PropertyPanel
  */
 
-import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users, Table2, CircleDot } from 'lucide-react';
+import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users, Table2, CircleDot, Phone, Radio } from 'lucide-react';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -178,7 +178,7 @@ export const NODE_SCHEMAS: Record<string, NodeSchema> = {
               label: 'Transform Script (JS)',
               type: 'textarea',
               placeholder:
-`// Available: inputs — an object keyed by upstream node IDs
+                `// Available: inputs — an object keyed by upstream node IDs
 // Must end with a return statement
 
 const customers = inputs['pg_ai_1'].result || [];
@@ -1113,7 +1113,7 @@ return customers.map(c => ({
         type: 'select',
         default: 'left',
         options: [
-          { value: 'left',  label: 'Left Join  (keep all left rows)' },
+          { value: 'left', label: 'Left Join  (keep all left rows)' },
           { value: 'inner', label: 'Inner Join (only matching rows)' },
         ],
       },
@@ -1123,7 +1123,7 @@ return customers.map(c => ({
         label: 'Computed Fields  (optional)',
         type: 'textarea',
         placeholder:
-`// One line per field:  fieldName = expression
+          `// One line per field:  fieldName = expression
 // Use left.FIELD and right.FIELD to access joined row values
 
 lead_score = Math.min(100, Math.round(right.total_revenue / 1000))
@@ -1319,43 +1319,46 @@ last_order_date = right.last_order_date`,
         watchField: 'operation',
         conditionalFields: {
           create_contact: [
-            { name: 'name',    label: 'Name',    type: 'text', required: true,  placeholder: '{{mongodb_0.result.name}} or {{trigger.data.name}}' },
-            { name: 'email',   label: 'Email',   type: 'text',                  placeholder: '{{mongodb_0.result.email}}' },
-            { name: 'phone',   label: 'Phone',   type: 'text',                  placeholder: '{{mongodb_0.result.phone}}' },
-            { name: 'company', label: 'Company', type: 'text',                  placeholder: '{{mongodb_0.result.company}}' },
-            { name: 'status',  label: 'Status',  type: 'select', default: 'lead',
+            { name: 'name', label: 'Name', type: 'text', required: true, placeholder: '{{mongodb_0.result.name}} or {{trigger.data.name}}' },
+            { name: 'email', label: 'Email', type: 'text', placeholder: '{{mongodb_0.result.email}}' },
+            { name: 'phone', label: 'Phone', type: 'text', placeholder: '{{mongodb_0.result.phone}}' },
+            { name: 'company', label: 'Company', type: 'text', placeholder: '{{mongodb_0.result.company}}' },
+            {
+              name: 'status', label: 'Status', type: 'select', default: 'lead',
               options: [
-                { value: 'lead',      label: 'Lead' },
+                { value: 'lead', label: 'Lead' },
                 { value: 'qualified', label: 'Qualified' },
-                { value: 'customer',  label: 'Customer' },
-                { value: 'inactive',  label: 'Inactive' },
+                { value: 'customer', label: 'Customer' },
+                { value: 'inactive', label: 'Inactive' },
               ],
             },
             { name: 'source', label: 'Source', type: 'text', placeholder: '{{mongodb_0.result.source}} or Website' },
-            { name: 'notes',  label: 'Notes',  type: 'textarea', placeholder: 'Any additional notes...' },
+            { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Any additional notes...' },
           ],
           update_contact: [
             { name: 'contactId', label: 'Contact ID', type: 'text', required: true, placeholder: '{{crm_0.contact._id}}' },
-            { name: 'name',    label: 'Name',    type: 'text', placeholder: 'Updated name' },
-            { name: 'email',   label: 'Email',   type: 'text', placeholder: 'Updated email' },
-            { name: 'phone',   label: 'Phone',   type: 'text', placeholder: 'Updated phone' },
+            { name: 'name', label: 'Name', type: 'text', placeholder: 'Updated name' },
+            { name: 'email', label: 'Email', type: 'text', placeholder: 'Updated email' },
+            { name: 'phone', label: 'Phone', type: 'text', placeholder: 'Updated phone' },
             { name: 'company', label: 'Company', type: 'text', placeholder: 'Updated company' },
-            { name: 'status',  label: 'Status',  type: 'select',
+            {
+              name: 'status', label: 'Status', type: 'select',
               options: [
-                { value: 'lead',      label: 'Lead' },
+                { value: 'lead', label: 'Lead' },
                 { value: 'qualified', label: 'Qualified' },
-                { value: 'customer',  label: 'Customer' },
-                { value: 'inactive',  label: 'Inactive' },
+                { value: 'customer', label: 'Customer' },
+                { value: 'inactive', label: 'Inactive' },
               ],
             },
             { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Updated notes...' },
           ],
           get_contacts: [
-            { name: 'search', label: 'Search',          type: 'text',   placeholder: 'Search by name or email' },
-            { name: 'status', label: 'Filter by Status', type: 'select', default: 'all',
+            { name: 'search', label: 'Search', type: 'text', placeholder: 'Search by name or email' },
+            {
+              name: 'status', label: 'Filter by Status', type: 'select', default: 'all',
               options: [
-                { value: 'all',      label: 'All' },
-                { value: 'lead',     label: 'Lead' },
+                { value: 'all', label: 'All' },
+                { value: 'lead', label: 'Lead' },
                 { value: 'qualified', label: 'Qualified' },
                 { value: 'customer', label: 'Customer' },
                 { value: 'inactive', label: 'Inactive' },
@@ -1364,50 +1367,269 @@ last_order_date = right.last_order_date`,
             { name: 'limit', label: 'Limit', type: 'number', default: 20, min: 1, max: 100 },
           ],
           create_deal: [
-            { name: 'title',     label: 'Deal Title',      type: 'text', required: true, placeholder: '{{mongodb_0.result.company}} - New Deal' },
-            { name: 'value',     label: 'Deal Value ($)',   type: 'text',                 placeholder: '{{mongodb_0.result.deal_value}} or 5000' },
-            { name: 'stage',     label: 'Stage',            type: 'select', default: 'new',
+            { name: 'title', label: 'Deal Title', type: 'text', required: true, placeholder: '{{mongodb_0.result.company}} - New Deal' },
+            { name: 'value', label: 'Deal Value ($)', type: 'text', placeholder: '{{mongodb_0.result.deal_value}} or 5000' },
+            {
+              name: 'stage', label: 'Stage', type: 'select', default: 'new',
               options: [
-                { value: 'new',          label: 'New' },
-                { value: 'qualified',    label: 'Qualified' },
-                { value: 'proposal',     label: 'Proposal' },
-                { value: 'negotiation',  label: 'Negotiation' },
-                { value: 'won',          label: 'Won' },
-                { value: 'lost',         label: 'Lost' },
+                { value: 'new', label: 'New' },
+                { value: 'qualified', label: 'Qualified' },
+                { value: 'proposal', label: 'Proposal' },
+                { value: 'negotiation', label: 'Negotiation' },
+                { value: 'won', label: 'Won' },
+                { value: 'lost', label: 'Lost' },
               ],
             },
-            { name: 'contactId',   label: 'Contact ID',       type: 'text', placeholder: '{{crm_0.contact._id}}' },
-            { name: 'probability', label: 'Probability (%)',   type: 'number', min: 0, max: 100 },
-            { name: 'notes',       label: 'Notes',             type: 'textarea', placeholder: 'Deal notes...' },
+            { name: 'contactId', label: 'Contact ID', type: 'text', placeholder: '{{crm_0.contact._id}}' },
+            { name: 'probability', label: 'Probability (%)', type: 'number', min: 0, max: 100 },
+            { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Deal notes...' },
           ],
           update_deal_stage: [
-            { name: 'dealId', label: 'Deal ID',    type: 'text',   required: true, placeholder: '{{crm_0.deal._id}}' },
-            { name: 'stage',  label: 'New Stage',  type: 'select', required: true,
+            { name: 'dealId', label: 'Deal ID', type: 'text', required: true, placeholder: '{{crm_0.deal._id}}' },
+            {
+              name: 'stage', label: 'New Stage', type: 'select', required: true,
               options: [
-                { value: 'new',         label: 'New' },
-                { value: 'qualified',   label: 'Qualified' },
-                { value: 'proposal',    label: 'Proposal' },
+                { value: 'new', label: 'New' },
+                { value: 'qualified', label: 'Qualified' },
+                { value: 'proposal', label: 'Proposal' },
                 { value: 'negotiation', label: 'Negotiation' },
-                { value: 'won',         label: 'Won' },
-                { value: 'lost',        label: 'Lost' },
+                { value: 'won', label: 'Won' },
+                { value: 'lost', label: 'Lost' },
               ],
             },
           ],
           log_activity: [
-            { name: 'type', label: 'Activity Type', type: 'select', required: true, default: 'call',
+            {
+              name: 'type', label: 'Activity Type', type: 'select', required: true, default: 'call',
               options: [
-                { value: 'call',    label: 'Call' },
-                { value: 'email',   label: 'Email' },
+                { value: 'call', label: 'Call' },
+                { value: 'email', label: 'Email' },
                 { value: 'meeting', label: 'Meeting' },
-                { value: 'note',    label: 'Note' },
-                { value: 'task',    label: 'Task' },
+                { value: 'note', label: 'Note' },
+                { value: 'task', label: 'Task' },
               ],
             },
             { name: 'description', label: 'Description', type: 'textarea', placeholder: 'What happened? e.g. Initial outreach call' },
-            { name: 'actor',       label: 'Actor',        type: 'text',     placeholder: 'AI Workflow', default: 'AI Workflow' },
-            { name: 'contactId',   label: 'Contact ID',   type: 'text',     placeholder: '{{crm_0.contact._id}}' },
+            { name: 'actor', label: 'Actor', type: 'text', placeholder: 'AI Workflow', default: 'AI Workflow' },
+            { name: 'contactId', label: 'Contact ID', type: 'text', placeholder: '{{crm_0.contact._id}}' },
           ],
         },
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // VAPI VOICE CALL NODE - AI Voice calls via Vapi
+  // ---------------------------------------------------------------------------
+  vapi: {
+    type: 'vapi',
+    label: 'Vapi Voice Call',
+    icon: 'Phone',
+    iconComponent: Phone,
+    color: 'from-purple-600 to-indigo-700',
+    category: 'actions',
+    description: 'Make outbound voice calls, create voice assistants, and manage calls using Vapi AI',
+    fields: [
+      {
+        name: 'vapi_action',
+        label: 'Vapi Action',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'create_call', label: 'Create Outbound Call' },
+          { value: 'create_assistant', label: 'Create Voice Assistant' },
+          { value: 'list_calls', label: 'List Recent Calls' },
+        ],
+      },
+      {
+        name: 'call_config',
+        label: 'Call Configuration',
+        type: 'dynamic_group',
+        watchField: 'vapi_action',
+        conditionalFields: {
+          create_call: [
+            {
+              name: 'phone_number_id',
+              label: 'Phone Number ID',
+              type: 'text',
+              required: true,
+              placeholder: 'Your Vapi phone number ID',
+            },
+            {
+              name: 'customer_number',
+              label: 'Customer Phone Number',
+              type: 'text',
+              required: true,
+              placeholder: '+1234567890 or {{trigger.phone}}',
+            },
+            {
+              name: 'assistant_id',
+              label: 'Assistant ID',
+              type: 'text',
+              required: true,
+              placeholder: 'Your Vapi assistant ID',
+            },
+          ],
+          create_assistant: [
+            {
+              name: 'assistant_name',
+              label: 'Assistant Name',
+              type: 'text',
+              required: true,
+              placeholder: 'e.g., Sales Assistant',
+            },
+            {
+              name: 'first_message',
+              label: 'First Message',
+              type: 'textarea',
+              required: true,
+              placeholder: 'Hi! How can I help you today?',
+            },
+            {
+              name: 'system_prompt',
+              label: 'System Prompt',
+              type: 'textarea',
+              placeholder: 'You are a friendly sales representative...',
+            },
+            {
+              name: 'model_provider',
+              label: 'Model Provider',
+              type: 'select',
+              options: [
+                { value: 'openai', label: 'OpenAI' },
+                { value: 'anthropic', label: 'Anthropic' },
+                { value: 'google', label: 'Google (Gemini)' },
+              ],
+              default: 'openai',
+            },
+            {
+              name: 'model_name',
+              label: 'Model',
+              type: 'select',
+              options: [
+                { value: 'gpt-4o', label: 'GPT-4o' },
+                { value: 'gpt-4o-mini', label: 'GPT-4o Mini' },
+                { value: 'gpt-3.5-turbo', label: 'GPT-3.5 Turbo' },
+              ],
+              default: 'gpt-4o',
+            },
+            {
+              name: 'voice_provider',
+              label: 'Voice Provider',
+              type: 'select',
+              options: [
+                { value: '11labs', label: 'ElevenLabs' },
+                { value: 'deepgram', label: 'Deepgram' },
+                { value: 'playht', label: 'PlayHT' },
+              ],
+              default: '11labs',
+            },
+            {
+              name: 'voice_id',
+              label: 'Voice ID',
+              type: 'text',
+              placeholder: '21m00Tcm4TlvDq8ikWAM',
+            },
+          ],
+          list_calls: [
+            {
+              name: 'limit',
+              label: 'Max Results',
+              type: 'number',
+              min: 1,
+              max: 100,
+              default: 10,
+            },
+          ],
+        },
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // WEBRTC VOICE NODE — Real-time audio via WebRTC + AWS Lambda
+  // ---------------------------------------------------------------------------
+  webrtc: {
+    type: 'webrtc',
+    label: 'WebRTC Voice',
+    icon: 'Radio',
+    iconComponent: Radio,
+    color: 'from-sky-500 to-cyan-500',
+    category: 'plugins',
+    description: 'Stream audio via WebRTC and process through AWS Lambda for AI voice interactions',
+    fields: [
+      {
+        name: 'webrtc_action',
+        label: 'Action',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'start_session', label: 'Start Voice Session' },
+          { value: 'end_session', label: 'End Voice Session' },
+          { value: 'get_status', label: 'Get Session Status' },
+          { value: 'process_audio', label: 'Process Audio Chunk' },
+        ],
+      },
+      {
+        name: 'session_fields',
+        label: 'Session Configuration',
+        type: 'dynamic_group',
+        watchField: 'webrtc_action',
+        conditionalFields: {
+          end_session: [
+            {
+              name: 'session_id',
+              label: 'Session ID',
+              type: 'text',
+              required: true,
+              placeholder: '{{webrtc_start.result.sessionId}}',
+            },
+          ],
+          get_status: [
+            {
+              name: 'session_id',
+              label: 'Session ID',
+              type: 'text',
+              required: true,
+              placeholder: '{{webrtc_start.result.sessionId}}',
+            },
+          ],
+          process_audio: [
+            {
+              name: 'session_id',
+              label: 'Session ID',
+              type: 'text',
+              required: true,
+              placeholder: '{{webrtc_start.result.sessionId}}',
+            },
+            {
+              name: 'audio_data',
+              label: 'Audio Data (Base64)',
+              type: 'textarea',
+              required: true,
+              placeholder: 'Base64-encoded audio data',
+            },
+          ],
+        },
+      },
+      {
+        name: 'lambda_config',
+        label: 'Lambda Configuration',
+        type: 'section',
+        fields: [
+          {
+            name: 'lambda_function',
+            label: 'Lambda Function Name',
+            type: 'text',
+            placeholder: 'flyn-audio-processor (uses .env default if empty)',
+          },
+          {
+            name: 'aws_region',
+            label: 'AWS Region',
+            type: 'text',
+            placeholder: 'us-east-1 (uses .env default if empty)',
+          },
+        ],
       },
     ],
   },

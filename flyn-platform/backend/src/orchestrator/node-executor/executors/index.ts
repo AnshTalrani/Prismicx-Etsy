@@ -16,4 +16,4 @@ export { MongoDBExecutor } from './mongodb.executor';
 export { PostgreSQLExecutor } from './postgresql.executor';
 export { MySQLExecutor } from './mysql.executor';
 export { MergeExecutor } from './merge.executor';
-
+export { VapiExecutor } from '../../vapi/vapi.executor';

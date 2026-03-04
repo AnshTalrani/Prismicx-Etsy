@@ -30,6 +30,8 @@ import {
     MergeExecutor,
 } from './node-executor/executors';
 import { CRMExecutor } from '../crm/crm.executor';
+import { VapiExecutor } from './vapi/vapi.executor';
+import { WebRTCExecutor } from './webrtc/webrtc.executor';
 
 /**
  * Main Orchestrator Service
@@ -64,6 +66,8 @@ export class OrchestratorService implements OnModuleInit {
         private readonly mysqlExecutor: MySQLExecutor,
         private readonly mergeExecutor: MergeExecutor,
         private readonly crmExecutor: CRMExecutor,
+        private readonly vapiExecutor: VapiExecutor,
+        private readonly webrtcExecutor: WebRTCExecutor,
     ) { }
 
     onModuleInit() {
@@ -90,6 +94,8 @@ export class OrchestratorService implements OnModuleInit {
         this.executorRegistry.register(this.mysqlExecutor);
         this.executorRegistry.register(this.mergeExecutor);
         this.executorRegistry.register(this.crmExecutor);
+        this.executorRegistry.register(this.vapiExecutor);
+        this.executorRegistry.register(this.webrtcExecutor);
     }
 
     /**

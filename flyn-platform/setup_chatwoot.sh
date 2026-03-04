@@ -26,7 +26,7 @@ echo "Database is up - executing command"
 # Check if the database has been initialized for Chatwoot
 # We do this by checking if a key table like 'users' exists.
 # This prevents the prepare command from running on every restart.
-if ! PGPASSWORD=$POSTGRES_PASSWORD psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c '\dt users' | grep -q 'public | users'; then
+if ! PGPASSWORD=$POSTGRES_PASSWORD psql -h "$DB_HOST" -U "$POSTGRES_USERNAME" -d "$POSTGRES_DATABASE" -c '\dt users' | grep -q 'public | users'; then
   echo "Chatwoot database not initialized. Running db:chatwoot_prepare..."
   bundle exec rails db:chatwoot_prepare
 else

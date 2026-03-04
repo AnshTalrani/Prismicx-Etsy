@@ -1,9 +1,13 @@
 import { motion } from "framer-motion";
-import { Bot, Plus, MessageSquare, Phone, Mail, Sparkles } from "lucide-react";
+import { Bot, Plus, MessageSquare, Phone, Mail, Sparkles, Mic, PhoneOff, Loader2, Radio } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useState, useEffect, useRef } from "react";
+import Vapi from "@vapi-ai/web";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { useWebRTCCall } from "@/hooks/useWebRTCCall";
 
 const agents = [
   {
@@ -23,6 +27,7 @@ const agents = [
     skills: ["Sales Outreach", "Follow-ups"],
     channels: ["Voice", "SMS"],
     status: "active",
+    assistantId: "mock-vapi-assistant-id", // Placeholder for actual ID
   },
   {
     id: 3,
@@ -37,6 +42,79 @@ const agents = [
 
 const AIAgents = () => {
   const { t } = useTranslation();
+  const { toast } = useToast();
+
+  // Vapi Voice State
+  const [callStatus, setCallStatus] = useState<"idle" | "loading" | "active">("idle");
+  const [activeAgentId, setActiveAgentId] = useState<number | null>(null);
+  const vapiRef = useRef<any>(null);
+
+  // WebRTC Voice State
+  const webrtc = useWebRTCCall();
+  const [webrtcAgentId, setWebrtcAgentId] = useState<number | null>(null);
+
+  // Initialize Vapi instances
+  useEffect(() => {
+    const publicKey = import.meta.env.VITE_VAPI_PUBLIC_KEY;
+    if (publicKey) {
+      vapiRef.current = new Vapi(publicKey);
+
+      vapiRef.current.on('call-start', () => {
+        setCallStatus('active');
+        toast({ title: "Call Connected", description: "You are now speaking with the AI." });
+      });
+
+      vapiRef.current.on('call-end', () => {
+        setCallStatus('idle');
+        setActiveAgentId(null);
+        toast({ title: "Call Ended", description: "The voice session has ended." });
+      });
+
+      vapiRef.current.on('error', (e: any) => {
+        console.error("Vapi Error:", e);
+        setCallStatus('idle');
+        setActiveAgentId(null);
+        toast({
+          variant: "destructive",
+          title: "Connection Error",
+          description: "Could not connect to voice service. Check API keys.",
+        });
+      });
+    }
+
+    return () => {
+      if (vapiRef.current) {
+        vapiRef.current.stop();
+      }
+    };
+  }, []);
+
+  const toggleVoiceCall = async (agent: typeof agents[0]) => {
+    if (!vapiRef.current) {
+      toast({
+        variant: "destructive",
+        title: "Configuration Missing",
+        description: "VAPI_PUBLIC_KEY is not configured.",
+      });
+      return;
+    }
+
+    if (callStatus === "active" || callStatus === "loading") {
+      vapiRef.current.stop();
+      return;
+    }
+
+    try {
+      setCallStatus("loading");
+      setActiveAgentId(agent.id);
+      // Fallback to a blank assistant if no ID is provided
+      await vapiRef.current.start(agent.assistantId || undefined);
+    } catch (err) {
+      console.error(err);
+      setCallStatus("idle");
+      setActiveAgentId(null);
+    }
+  };
 
   return (
     <AppLayout>
@@ -115,11 +193,84 @@ const AIAgents = () => {
                     })}
                   </div>
 
-                  {/* Action Button */}
-                  <Button variant="secondary" className="w-full">
-                    <Sparkles className="h-4 w-4 mr-2" />
-                    {t("aiAgents.viewAgent")}
-                  </Button>
+                  {/* Action Buttons */}
+                  <div className="flex gap-2 w-full mt-4">
+                    <Button variant="secondary" className="flex-1">
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      {t("aiAgents.viewAgent")}
+                    </Button>
+
+                    {/* Voice Test Button for agents with Voice channel */}
+                    {agent.channels.includes("Voice") && (
+                      <Button
+                        variant={activeAgentId === agent.id ? "destructive" : "default"}
+                        className={`flex-1 ${activeAgentId === agent.id ? '' : 'flyn-button-gradient'}`}
+                        onClick={() => toggleVoiceCall(agent)}
+                        disabled={callStatus === 'loading' && activeAgentId !== agent.id}
+                      >
+                        {activeAgentId === agent.id ? (
+                          <>
+                            {callStatus === 'loading' ? (
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            ) : (
+                              <PhoneOff className="h-4 w-4 mr-2" />
+                            )}
+                            {callStatus === 'loading' ? 'Connecting...' : 'End Call'}
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-4 w-4 mr-2" />
+                            Test Voice
+                          </>
+                        )}
+                      </Button>
+                    )}
+
+                    {/* WebRTC Voice Button */}
+                    <Button
+                      id={`webrtc-btn-${agent.id}`}
+                      variant={webrtcAgentId === agent.id ? "destructive" : "outline"}
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => {
+                        if (webrtcAgentId === agent.id) {
+                          webrtc.endCall();
+                          setWebrtcAgentId(null);
+                        } else {
+                          setWebrtcAgentId(agent.id);
+                          webrtc.startCall().catch(() => setWebrtcAgentId(null));
+                        }
+                      }}
+                      disabled={
+                        (webrtcAgentId !== null && webrtcAgentId !== agent.id) ||
+                        webrtc.status === 'connecting'
+                      }
+                    >
+                      {webrtcAgentId === agent.id ? (
+                        <>
+                          {webrtc.status === 'connecting' ? (
+                            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                          ) : webrtc.status === 'processing' ? (
+                            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                          ) : (
+                            <PhoneOff className="h-4 w-4 mr-1" />
+                          )}
+                          {webrtc.status === 'connecting'
+                            ? 'Connecting...'
+                            : webrtc.status === 'processing'
+                              ? 'Processing...'
+                              : webrtc.status === 'recording'
+                                ? '🔴 Listening...'
+                                : 'End WebRTC'}
+                        </>
+                      ) : (
+                        <>
+                          <Radio className="h-4 w-4 mr-1" />
+                          WebRTC
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             </motion.div>

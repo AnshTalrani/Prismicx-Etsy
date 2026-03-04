@@ -341,7 +341,7 @@ Tables (define any entity)
 Relations
 
 Forms
-
+ curl -I --max-time 10 http://localhost:8080 && curl -s http://localhost:8080 | grep -o 'index-[^"]*\.js' | 
 Filters
 
 Dashboards

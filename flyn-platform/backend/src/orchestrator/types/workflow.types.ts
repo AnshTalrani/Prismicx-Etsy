@@ -64,6 +64,8 @@ export enum NodeType {
 
     // Plugin nodes
     CRM = 'crm',
+    VAPI = 'vapi',
+    WEBRTC = 'webrtc',
 }
 
 /**

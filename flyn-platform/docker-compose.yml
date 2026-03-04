@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   backend:
     build:
@@ -9,6 +7,7 @@ services:
       - "3000:3000"
     depends_on:
       - db
+      - nocobase
     env_file:
       - ./backend/.env
     environment:
@@ -29,7 +28,7 @@ services:
     image: pgvector/pgvector:pg15
     environment:
       - POSTGRES_USER=chatwoot
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_PASSWORD=password
       - POSTGRES_DB=chatwoot
     ports:
       - "5433:5432"
@@ -51,7 +50,7 @@ services:
     command: redis-server --save 60 1 --loglevel warning
     volumes:
       - redis_data:/data
-
+ 
   chatwoot:
     image: chatwoot/chatwoot:latest
     env_file: chatwoot.env
