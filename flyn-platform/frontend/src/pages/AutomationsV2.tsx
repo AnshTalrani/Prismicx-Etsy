@@ -53,7 +53,7 @@ import {
 
 // Schema & Store
 import { NODE_SCHEMAS, getNodeSchemasByCategory, CATEGORY_LABELS, NodeSchema } from "@/config/nodeSchemas";
-import { NODE_TYPE_COLORS } from "@/config/nodeColors";
+import { NODE_TYPE_COLORS, getNodeColor } from "@/config/nodeColors";
 import { useFlowStore, FlowNode } from "@/hooks/useFlowStore";
 import { useExecutionStore } from "@/hooks/useExecutionStore";
 import { useTestRunStore } from "@/hooks/useTestRunStore";
@@ -83,17 +83,43 @@ import { orchestratorService } from "@/services/orchestrator";
 // ============================================================================
 
 const PALETTE_COLORS: Record<string, { accent: string; icon: string }> = {
-  trigger: { accent: 'border-l-emerald-500', icon: 'text-emerald-400' },
-  action: { accent: 'border-l-violet-500', icon: 'text-violet-400' },
-  wait: { accent: 'border-l-blue-500', icon: 'text-blue-400' },
-  decision: { accent: 'border-l-amber-500', icon: 'text-amber-400' },
-  ai_decision: { accent: 'border-l-pink-500', icon: 'text-pink-400' },
-  ai_action: { accent: 'border-l-purple-500', icon: 'text-purple-400' },
-  approval: { accent: 'border-l-indigo-500', icon: 'text-indigo-400' },
-  query_records: { accent: 'border-l-cyan-500', icon: 'text-cyan-400' },
-  iterator: { accent: 'border-l-orange-500', icon: 'text-orange-400' },
-  vapi: { accent: 'border-l-purple-600', icon: 'text-purple-400' },
-  webrtc: { accent: 'border-l-sky-500', icon: 'text-sky-400' },
+  // ── Triggers
+  trigger:       { accent: 'border-l-emerald-500', icon: 'text-emerald-400' },
+  inbox_trigger: { accent: 'border-l-sky-500',     icon: 'text-sky-400' },
+
+  // ── Actions
+  action:      { accent: 'border-l-violet-500',  icon: 'text-violet-400' },
+  send_reply:  { accent: 'border-l-teal-500',    icon: 'text-teal-400' },
+  vapi:        { accent: 'border-l-purple-700',  icon: 'text-purple-400' },
+  webrtc:      { accent: 'border-l-sky-600',     icon: 'text-sky-400' },
+
+  // ── Logic & Flow
+  wait:        { accent: 'border-l-blue-500',    icon: 'text-blue-400' },
+  decision:    { accent: 'border-l-amber-500',   icon: 'text-amber-400' },
+  approval:    { accent: 'border-l-indigo-500',  icon: 'text-indigo-400' },
+  iterator:    { accent: 'border-l-orange-500',  icon: 'text-orange-400' },
+  split:       { accent: 'border-l-fuchsia-500', icon: 'text-fuchsia-400' },
+  join:        { accent: 'border-l-fuchsia-700', icon: 'text-fuchsia-400' },
+  end:         { accent: 'border-l-red-500',     icon: 'text-red-400' },
+
+  // ── AI & Intelligence
+  ai_decision: { accent: 'border-l-pink-500',    icon: 'text-pink-400' },
+  ai_action:   { accent: 'border-l-purple-500',  icon: 'text-purple-400' },
+  ai_router:   { accent: 'border-l-rose-600',    icon: 'text-rose-400' },
+
+  // ── Data & Integration
+  query_records: { accent: 'border-l-cyan-500',   icon: 'text-cyan-400' },
+  mongodb:       { accent: 'border-l-green-500',  icon: 'text-green-400' },
+  postgresql:    { accent: 'border-l-blue-700',   icon: 'text-blue-400' },
+  mysql:         { accent: 'border-l-orange-400', icon: 'text-orange-300' },
+  merge:         { accent: 'border-l-teal-400',   icon: 'text-teal-300' },
+
+  // ── Plugins
+  crm:        { accent: 'border-l-violet-700',   icon: 'text-violet-400' },
+  hr:         { accent: 'border-l-yellow-500',   icon: 'text-yellow-400' },
+  church:     { accent: 'border-l-pink-600',     icon: 'text-pink-400' },
+  freelancer: { accent: 'border-l-teal-600',     icon: 'text-teal-400' },
+  coaches:    { accent: 'border-l-violet-500',   icon: 'text-violet-400' },
 };
 
 // ============================================================================
@@ -316,7 +342,7 @@ const FlowCanvas: React.FC = () => {
   const nodes = useFlowStore((state) => state.nodes);
   const edges = useFlowStore((state) => state.edges);
   const setNodes = useFlowStore((state) => state.setNodes);
-  const setEdges = useFlowStore((state) => state.setEdges);
+  const loadFlow = useFlowStore((state) => state.loadFlow);
   const selectedNodeId = useFlowStore((state) => state.selectedNodeId);
   const onNodesChange = useFlowStore((state) => state.onNodesChange);
   const onEdgesChange = useFlowStore((state) => state.onEdgesChange);
@@ -420,35 +446,116 @@ const FlowCanvas: React.FC = () => {
   const loadFlowFromData = useCallback(
     (rawNodes: Array<{ id: string; type: string; name: string; config: Record<string, unknown>; position: { x: number; y: number } }>,
       rawEdges: Array<{ id: string; source: string; target: string; sourceHandle?: string }>) => {
+      // Decision / AI-decision nodes use DecisionNode which has explicit
+      // source handles id="true" and id="false". All others use GenericNodeV2
+      // which has only one source handle id="source".
+      const DECISION_TYPES = new Set(['decision', 'ai_decision']);
+
       const flowNodes: FlowNode[] = rawNodes.map((n) => {
         const schema = NODE_SCHEMAS[n.type] ?? NODE_SCHEMAS['action'];
+
+        // When importing from a flow JSON that uses entityData (e.g. seed flows),
+        // unpack it into op_fields so the PropertyPanel form shows values correctly.
+        // entityData remains in config so the executor can still read it via template interpolation.
+        let importedConfig = { ...n.config };
+        if (
+          importedConfig.entityData &&
+          typeof importedConfig.entityData === 'string' &&
+          !importedConfig.op_fields &&
+          ['hr', 'church', 'coaches', 'freelancer'].includes(n.type)
+        ) {
+          try {
+            importedConfig = { ...importedConfig, op_fields: JSON.parse(importedConfig.entityData as string) };
+          } catch { /* malformed entityData — leave as-is */ }
+        }
+
         return {
-          id: n.id,
-          type: n.type === 'decision' ? 'decision' : 'generic',
-          position: n.position,
-          data: {
-            label: n.name,
-            nodeType: n.type,
-            schema,
-            config: { ...n.config },
-          },
-        } as FlowNode;
+            id: n.id,
+            type: DECISION_TYPES.has(n.type) ? 'decision' : 'generic',
+            position: n.position,
+            data: {
+              label: n.name,
+              nodeType: n.type,
+              schema,
+              config: importedConfig,
+            },
+          } as FlowNode;
       });
 
-      const flowEdges = rawEdges.map((e) => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        sourceHandle: e.sourceHandle,
-        type: 'colored',
-        style: { stroke: 'hsl(var(--border))', strokeWidth: 2 },
-      }));
+      // Build lookups for edge mapping
+      const nodeIdSet = new Set(flowNodes.map((n) => n.id));
+      // Track which source nodes are decision nodes so we can preserve their handles
+      const decisionNodeIds = new Set(
+        flowNodes.filter((n) => n.type === 'decision').map((n) => n.id),
+      );
+      // Map node id → nodeType for edge coloring
+      const nodeTypeMap = new Map(
+        flowNodes.map((n) => [n.id, n.data.nodeType ?? '']),
+      );
 
-      setNodes(flowNodes);
-      setEdges(flowEdges as any);
-      clearSelection();
+      const flowEdges = rawEdges
+        // Drop edges whose source or target node is missing
+        .filter((e) => nodeIdSet.has(e.source) && nodeIdSet.has(e.target))
+        .map((e, idx) => {
+          // React Flow matches edges to handles by the handle's `id` prop.
+          //
+          // • DecisionNode has explicit handles id="true" and id="false" →
+          //   we MUST preserve sourceHandle so edges bind to the correct dot.
+          //
+          // • GenericNodeV2 only has ONE source handle id="source".
+          //   Any non-null sourceHandle won't match, so React Flow silently
+          //   drops the connection. Fix: set sourceHandle to null so it binds
+          //   to the single real handle, and store the logical value in
+          //   edge.data.conditionHandle for the compile → backend step.
+          const isFromDecisionNode = decisionNodeIds.has(e.source);
+          const rawHandle = e.sourceHandle ?? null;
+
+          // Normalise incoming handle names to the canonical "true"/"false" that
+          // DecisionNode uses. Legacy JSONs may use "cond_positive"/"cond_negative".
+          let visualHandle: string | null = null;
+          let logicalHandle: string | null = rawHandle;
+
+          if (isFromDecisionNode) {
+            const normalised =
+              rawHandle === 'true' || rawHandle === 'cond_positive' ? 'true'
+              : rawHandle === 'false' || rawHandle === 'cond_negative' ? 'false'
+              : rawHandle;           // keep whatever was set for custom handles
+            visualHandle = normalised;
+            logicalHandle = normalised;
+          }
+
+          const srcNodeType = nodeTypeMap.get(e.source) ?? '';
+          const srcEdgeColor = getNodeColor(srcNodeType);
+
+          return {
+            id: e.id ?? `imported_edge_${idx}`,
+            source: e.source,
+            target: e.target,
+            sourceHandle: visualHandle,   // null for generic nodes, "true"/"false" for decision nodes
+            targetHandle: null,
+            type: 'colored',
+            style: { stroke: srcEdgeColor, strokeWidth: 2 },
+            data: {
+              // Preserved for the compile → backend JSON step
+              conditionHandle: logicalHandle,
+              // Used by ColoredEdge to derive its gradient / glow color
+              sourceNodeType: srcNodeType,
+            },
+          };
+        });
+
+      // Deduplicate by id (keep last occurrence wins, preserving all unique connections)
+      const edgeMap = new Map<string, typeof flowEdges[number]>();
+      for (const edge of flowEdges) {
+        edgeMap.set(edge.id, edge);
+      }
+
+      // Single atomic update — prevents React Flow firing spurious onEdgesChange
+      // "remove" events between a setNodes + setEdges two-step, which was
+      // silently dropping multi-outgoing edges on import.
+      loadFlow(flowNodes, Array.from(edgeMap.values()) as any);
     },
-    [setNodes, setEdges, clearSelection],
+    [loadFlow],
   );
 
   /** Parse and load from user-pasted JSON */

@@ -46,6 +46,12 @@ import { FreelancerModule } from '../freelancer/freelancer.module';
 import { FreelancerExecutor } from '../freelancer/freelancer.executor';
 import { CoachesModule } from '../coaches/coaches.module';
 import { CoachesExecutor } from '../coaches/coaches.executor';
+import { ChatwootModule } from '../chatwoot/chatwoot.module';
+import { TenantsModule } from '../tenants/tenants.module';
+import { InboxTriggerExecutor } from './node-executor/executors/inbox-trigger.executor';
+import { SendReplyExecutor } from './node-executor/executors/send-reply.executor';
+import { DecisionExecutor } from './node-executor/executors/decision.executor';
+import { AiActionExecutor } from './node-executor/executors/ai-action.executor';
 
 /**
  * Orchestrator Module
@@ -65,6 +71,8 @@ import { CoachesExecutor } from '../coaches/coaches.executor';
         ChurchModule,
         FreelancerModule,
         CoachesModule,
+        ChatwootModule,
+        TenantsModule,
         HttpModule.register({
             timeout: 30000,
             maxRedirects: 5,
@@ -112,6 +120,10 @@ import { CoachesExecutor } from '../coaches/coaches.executor';
         ChurchExecutor,
         FreelancerExecutor,
         CoachesExecutor,
+        InboxTriggerExecutor,
+        SendReplyExecutor,
+        DecisionExecutor,
+        AiActionExecutor,
     ],
     exports: [
         OrchestratorService,

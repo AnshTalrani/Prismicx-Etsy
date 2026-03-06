@@ -32,7 +32,7 @@ interface WebhookResumeRequest {
  * 
  * Base path: /api/webhooks
  */
-@Controller('api/webhooks')
+@Controller('webhooks')
 export class WebhookController {
     private readonly logger = new Logger(WebhookController.name);
 

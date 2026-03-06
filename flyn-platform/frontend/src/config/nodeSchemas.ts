@@ -13,7 +13,7 @@
  * - fields: Configuration fields for the PropertyPanel
  */
 
-import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users, Table2, CircleDot, Phone, Radio, Briefcase, Heart, Wrench, GraduationCap } from 'lucide-react';
+import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users, Table2, CircleDot, Phone, Radio, Briefcase, Heart, Wrench, GraduationCap, Inbox, Reply } from 'lucide-react';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -1163,6 +1163,8 @@ last_order_date = right.last_order_date`,
           { value: 'classify_intent', label: 'Classify Intent' },
           { value: 'extract_data', label: 'Extract Data' },
           { value: 'custom', label: 'Custom Prompt' },
+          { value: 'generate_inbox_reply', label: 'Generate Inbox Reply (→ send_reply)' },
+          { value: 'analyze_sentiment', label: 'Analyze Sentiment (→ update HR / CRM)' },
         ],
         default: 'generate_mongo_query',
       },
@@ -2152,6 +2154,106 @@ last_order_date = right.last_order_date`,
             { name: 'notes', label: 'CRM Notes', type: 'textarea', placeholder: 'Notes to attach to CRM contact...' },
           ],
         },
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // INBOX TRIGGER NODE — Unified Inbox message trigger
+  // ---------------------------------------------------------------------------
+  inbox_trigger: {
+    type: 'inbox_trigger',
+    label: 'Inbox Trigger',
+    icon: 'Inbox',
+    iconComponent: Inbox,
+    color: 'from-sky-500 to-cyan-600',
+    category: 'triggers',
+    description: 'Triggers when a message arrives in the unified inbox (email, WhatsApp, webchat). Outputs conversationId, contact, and full message thread for downstream nodes.',
+    fields: [
+      {
+        name: 'conversationId',
+        label: 'Conversation ID (optional)',
+        type: 'text',
+        placeholder: 'Leave blank to auto-pick latest matching conversation',
+      },
+      {
+        name: 'inboxId',
+        label: 'Inbox ID (optional)',
+        type: 'text',
+        placeholder: 'Filter by a specific inbox (leave blank = all)',
+      },
+      {
+        name: 'filterStatus',
+        label: 'Filter by Status',
+        type: 'select',
+        options: [
+          { value: 'open', label: 'Open' },
+          { value: 'pending', label: 'Pending' },
+          { value: 'resolved', label: 'Resolved' },
+          { value: 'snoozed', label: 'Snoozed' },
+          { value: 'all', label: 'All Statuses' },
+        ],
+        default: 'open',
+      },
+      {
+        name: 'channelType',
+        label: 'Channel Type',
+        type: 'select',
+        options: [
+          { value: 'all', label: 'All Channels' },
+          { value: 'email', label: 'Email' },
+          { value: 'whatsapp', label: 'WhatsApp' },
+          { value: 'webchat', label: 'Web Chat' },
+          { value: 'telegram', label: 'Telegram' },
+          { value: 'instagram', label: 'Instagram' },
+        ],
+        default: 'all',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // SEND REPLY NODE — Replies to a conversation via unified inbox
+  // ---------------------------------------------------------------------------
+  send_reply: {
+    type: 'send_reply',
+    label: 'Send Reply',
+    icon: 'Reply',
+    iconComponent: Reply,
+    color: 'from-teal-500 to-emerald-600',
+    category: 'actions',
+    description: 'Sends a reply to a conversation in the unified inbox. Can use an AI-generated draft from an upstream AI node, or a static message template.',
+    fields: [
+      {
+        name: 'conversationId',
+        label: 'Conversation ID',
+        type: 'text',
+        placeholder: '{{inbox_trigger_0.conversationId}} — auto-filled from Inbox Trigger',
+      },
+      {
+        name: 'useAiReply',
+        label: 'Use AI-generated reply',
+        type: 'toggle',
+        default: true,
+      },
+      {
+        name: 'messageContent',
+        label: 'Static Message (if not using AI reply)',
+        type: 'textarea',
+        placeholder: 'Hello {{contact.name}}, thanks for reaching out…',
+      },
+      {
+        name: 'updateStatusAfterSend',
+        label: 'Update Conversation Status After Send',
+        type: 'select',
+        options: [
+          { value: 'none', label: 'Keep unchanged' },
+          { value: 'resolved', label: 'Mark as Resolved' },
+          { value: 'pending', label: 'Mark as Pending' },
+          { value: 'snoozed', label: 'Snooze' },
+          { value: 'open', label: 'Keep Open' },
+        ],
+        default: 'none',
       },
     ],
   },

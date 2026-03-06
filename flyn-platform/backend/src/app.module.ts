@@ -9,9 +9,15 @@ import { CrmModule } from './crm';
 import { TranslationModule } from './translation/translation.module';
 import { DataSourcesModule } from './data-sources';
 import { BillingModule } from './billing/billing.module';
+import { NocoBaseModule } from './nocobase/nocobase.module';
+import { HRModule } from './hr/hr.module';
+import { ChurchModule } from './church/church.module';
+import { CoachesModule } from './coaches/coaches.module';
+import { FreelancerModule } from './freelancer/freelancer.module';
 
 @Module({
   imports: [
+    NocoBaseModule,
     FirebaseModule,
     TenantsModule,
     TranslationModule,
@@ -20,6 +26,10 @@ import { BillingModule } from './billing/billing.module';
     CrmModule,
     DataSourcesModule,
     BillingModule,
+    HRModule,
+    ChurchModule,
+    CoachesModule,
+    FreelancerModule,
   ],
   controllers: [AppController],
   providers: [AppService],

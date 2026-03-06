@@ -196,7 +196,9 @@ class OrchestratorApiClient {
                 id: edge.id,
                 source: edge.source,
                 target: edge.target,
-                sourceHandle: edge.sourceHandle,
+                // Prefer the logical routing handle stored on import (conditionHandle)
+                // over the visual sourceHandle, which is always null on generic nodes.
+                sourceHandle: (edge.data as any)?.conditionHandle ?? edge.sourceHandle ?? undefined,
             })),
             execution_plan: {
                 startNodeId,
@@ -579,6 +581,39 @@ class OrchestratorApiClient {
                     // contactId / dealId can come from dedicated op_fields sub-keys
                     contactId: (opFields.contactId as string) || config.contact_id,
                     dealId: (opFields.dealId as string) || config.deal_id,
+                    filter: config.filter,
+                    limit: (opFields.limit as number) || config.limit || 20,
+                };
+            }
+
+            case 'hr':
+            case 'church':
+            case 'coaches':
+            case 'freelancer': {
+                // Build entityData from individual op_fields (dynamic form),
+                // falling back to raw entityData string (pasted JSON / legacy).
+                let entityData: string | undefined = (config.entity_data || config.entityData) as string | undefined;
+
+                if (config.op_fields && typeof config.op_fields === 'object') {
+                    const raw = config.op_fields as Record<string, unknown>;
+                    const clean = Object.fromEntries(
+                        Object.entries(raw).filter(([, v]) => v !== undefined && v !== '' && v !== null)
+                    );
+                    if (Object.keys(clean).length > 0) {
+                        entityData = JSON.stringify(clean);
+                    }
+                }
+
+                const opFields = (config.op_fields || {}) as Record<string, unknown>;
+
+                return {
+                    operation: config.operation,
+                    entityData,
+                    // Hoist ID fields so executors can read them at top-level config
+                    employeeId: (opFields.employeeId as string) || config.employeeId,
+                    memberId:   (opFields.memberId   as string) || config.memberId,
+                    clientId:   (opFields.clientId   as string) || config.clientId,
+                    projectId:  (opFields.projectId  as string) || config.projectId,
                     filter: config.filter,
                     limit: (opFields.limit as number) || config.limit || 20,
                 };

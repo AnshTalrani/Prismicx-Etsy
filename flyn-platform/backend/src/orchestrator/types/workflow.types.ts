@@ -50,6 +50,7 @@ export enum NodeType {
     AI_ROUTER = 'ai_router',
     SPLIT = 'split',  // Parallel execution
     JOIN = 'join',    // Wait for parallel paths
+    DECISION = 'decision',  // True/False branch routing
 
     // Control nodes
     LOOP = 'loop',
@@ -68,8 +69,13 @@ export enum NodeType {
     WEBRTC = 'webrtc',
     HR = 'hr',
     CHURCH = 'church',
+    AI_ACTION = 'ai_action',  // AI text generation node
     FREELANCER = 'freelancer',
     COACHES = 'coaches',
+
+    // Inbox / Messaging nodes
+    INBOX_TRIGGER = 'inbox_trigger',
+    SEND_REPLY = 'send_reply',
 }
 
 /**

@@ -15,6 +15,7 @@ export interface FreelancerNodeConfig {
     operation: 'create_project' | 'update_project' | 'get_projects' | 'log_time' | 'create_invoice' | 'sync_to_crm';
     projectId?: string;
     entityData?: string;
+    op_fields?: Record<string, unknown>;
     filter?: string;
     limit?: number;
 }
@@ -51,6 +52,10 @@ export class FreelancerExecutor extends BaseExecutor {
                 } catch {
                     return this.failed('INVALID_ENTITY_DATA', 'Failed to parse entity data JSON', false);
                 }
+            }
+            // Fallback: if no entityData, use form-filled op_fields (PropertyPanel stores values there)
+            if (!config.entityData && config.op_fields && typeof config.op_fields === 'object') {
+                entityData = config.op_fields as Record<string, unknown>;
             }
 
             switch (config.operation) {

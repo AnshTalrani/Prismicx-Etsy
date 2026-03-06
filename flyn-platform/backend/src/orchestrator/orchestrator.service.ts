@@ -32,6 +32,14 @@ import {
 import { CRMExecutor } from '../crm/crm.executor';
 import { VapiExecutor } from './vapi/vapi.executor';
 import { WebRTCExecutor } from './webrtc/webrtc.executor';
+import { HRExecutor } from '../hr/hr.executor';
+import { ChurchExecutor } from '../church/church.executor';
+import { FreelancerExecutor } from '../freelancer/freelancer.executor';
+import { CoachesExecutor } from '../coaches/coaches.executor';
+import { InboxTriggerExecutor } from './node-executor/executors/inbox-trigger.executor';
+import { SendReplyExecutor } from './node-executor/executors/send-reply.executor';
+import { DecisionExecutor } from './node-executor/executors/decision.executor';
+import { AiActionExecutor } from './node-executor/executors/ai-action.executor';
 
 /**
  * Main Orchestrator Service
@@ -68,6 +76,14 @@ export class OrchestratorService implements OnModuleInit {
         private readonly crmExecutor: CRMExecutor,
         private readonly vapiExecutor: VapiExecutor,
         private readonly webrtcExecutor: WebRTCExecutor,
+        private readonly hrExecutor: HRExecutor,
+        private readonly churchExecutor: ChurchExecutor,
+        private readonly freelancerExecutor: FreelancerExecutor,
+        private readonly coachesExecutor: CoachesExecutor,
+        private readonly inboxTriggerExecutor: InboxTriggerExecutor,
+        private readonly sendReplyExecutor: SendReplyExecutor,
+        private readonly decisionExecutor: DecisionExecutor,
+        private readonly aiActionExecutor: AiActionExecutor,
     ) { }
 
     onModuleInit() {
@@ -96,6 +112,14 @@ export class OrchestratorService implements OnModuleInit {
         this.executorRegistry.register(this.crmExecutor);
         this.executorRegistry.register(this.vapiExecutor);
         this.executorRegistry.register(this.webrtcExecutor);
+        this.executorRegistry.register(this.hrExecutor);
+        this.executorRegistry.register(this.churchExecutor);
+        this.executorRegistry.register(this.freelancerExecutor);
+        this.executorRegistry.register(this.coachesExecutor);
+        this.executorRegistry.register(this.inboxTriggerExecutor);
+        this.executorRegistry.register(this.sendReplyExecutor);
+        this.executorRegistry.register(this.decisionExecutor);
+        this.executorRegistry.register(this.aiActionExecutor);
     }
 
     /**
@@ -150,6 +174,31 @@ export class OrchestratorService implements OnModuleInit {
                     message: `Node ${nodeId} not found in workflow`,
                 });
                 return;
+            }
+
+            // ── Dependency gate ───────────────────────────────────────────────
+            // If this node has multiple incoming edges (e.g. a Merge node fed by
+            // parallel PostgreSQL + MongoDB branches), only execute it once ALL
+            // upstream source nodes have produced outputs.  When the FIRST branch
+            // arrives the missing dependency causes a silent skip; the SECOND
+            // branch arrives with every source ready and executes properly.
+            const incomingEdges = this.traversal.getIncomingEdges(workflow, nodeId);
+            if (incomingEdges.length > 1) {
+                const nodeOutputs = workflowRun.context.nodeOutputs as Record<string, unknown>;
+                const missingDeps = incomingEdges
+                    .map(e => e.source)
+                    .filter(srcId => nodeOutputs[srcId] === undefined);
+
+                if (missingDeps.length > 0) {
+                    this.logger.debug(
+                        `Dependency gate: node "${nodeId}" is waiting for [${missingDeps.join(', ')}] — skipping this pass`
+                    );
+                    // Complete this token silently; the other branch will re-trigger
+                    await this.runtime.updateToken(workflowRun.id, currentToken.id, {
+                        status: TokenStatus.COMPLETED,
+                    });
+                    return;
+                }
             }
 
             // Execute the node
@@ -372,7 +421,13 @@ export class OrchestratorService implements OnModuleInit {
             typeCounts[nodeType] = count + 1;
 
             // Always add indexed alias: trigger_0, action_0, action_1, etc.
-            enriched[`${nodeType}_${count}`] = output;
+            // IMPORTANT: only write the alias if it doesn't clash with a real
+            // node ID that's already in enriched (e.g. a node literally named
+            // "hr_1" must not be overwritten by the alias for the 2nd hr-type node).
+            const aliasKey = `${nodeType}_${count}`;
+            if (!(aliasKey in nodeOutputs)) {
+                enriched[aliasKey] = output;
+            }
 
             // For the FIRST node of each type, also add the plain type alias
             // e.g., "trigger" → first trigger node's output

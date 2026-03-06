@@ -1,0 +1,315 @@
+{
+  "_comment": [
+    "Flow 2 — Multi-DB AI Query → Merge → Decision Route → Module Nodes → Inbox Reply",
+    "",
+    "What this flow does:",
+    "  1. Inbox Trigger fires when a new message arrives",
+    "  2. An AI Router node generates a MongoDB query using the sender email",
+    "  3. PostgreSQL node fetches the contact profile (CRM/customer DB) via its own AI query mode",
+    "  4. MongoDB node fetches engagement history (events, interactions)",
+    "  5. Merge node joins both datasets on email key",
+    "  6. Three chained Decision nodes route the contact to the right module:",
+    "       HR if contact_type = employee",
+    "       Church if contact_type = church_member",
+    "       Coaches if contact_type = coaching_client",
+    "       Freelancer otherwise",
+    "  7. Each branch creates/updates the record in the matching module (NocoBase)",
+    "  8. An AI Action node composes a personalised reply using the merged data",
+    "  9. Send Reply delivers the AI-drafted message back to the inbox conversation",
+    "",
+    "Import via: Visual Builder → top-right menu → Import JSON"
+  ],
+
+  "nodes": [
+
+    {
+      "id": "inbox_trigger_1",
+      "type": "inbox_trigger",
+      "name": "Inbox — New Message",
+      "position": { "x": 60, "y": 480 },
+      "config": {
+        "filterStatus": "open",
+        "channelType": "all",
+        "conversationId": "",
+        "inboxId": ""
+      }
+    },
+
+    {
+      "id": "postgresql_1",
+      "type": "postgresql",
+      "name": "PostgreSQL — Contact Profile",
+      "position": { "x": 620, "y": 280 },
+      "config": {
+        "connectionString": "postgresql://flyn:flyn_pg_password@localhost:5434/flyn_data",
+        "query": "SELECT id, name, email, phone, contact_type, company, tags FROM contacts WHERE email = '{{inbox_trigger_1.contact.email}}' LIMIT 1",
+        "limit": 1
+      }
+    },
+
+    {
+      "id": "mongodb_1",
+      "type": "mongodb",
+      "name": "MongoDB — Engagement History",
+      "position": { "x": 620, "y": 680 },
+      "config": {
+        "database": "flyn_workflow_demo",
+        "collection": "engagement_events",
+        "operation": "find",
+        "query": { "email": "{{inbox_trigger_1.contact.email}}" },
+        "sort": { "createdAt": -1 },
+        "limit": 20
+      }
+    },
+
+    {
+      "id": "merge_1",
+      "type": "merge",
+      "name": "Merge — Contact + Engagement",
+      "position": { "x": 900, "y": 480 },
+      "config": {
+        "leftSourceId": "postgresql_1",
+        "leftPath": "result",
+        "leftKey": "email",
+        "rightSourceId": "mongodb_1",
+        "rightPath": "result",
+        "rightKey": "email",
+        "joinType": "left",
+        "computedFields": "engagement_count = right.engagement_count || 0\nlast_event = right.last_event_type || 'none'\nlead_score = Math.min(100, (right.engagement_count || 0) * 5)"
+      }
+    },
+
+    {
+      "id": "decision_1",
+      "type": "decision",
+      "name": "Is Employee?",
+      "position": { "x": 1160, "y": 480 },
+      "config": {
+        "condition_type": "field_equals",
+        "field_name": "contact_type",
+        "operator": "equals",
+        "compare_value": "employee",
+        "true_label": "HR Branch",
+        "false_label": "Next"
+      }
+    },
+
+    {
+      "id": "hr_1",
+      "type": "hr",
+      "name": "HR — Create / Update Employee",
+      "position": { "x": 1440, "y": 180 },
+      "config": {
+        "operation": "create_employee",
+        "entityData": "{\"name\":\"{{merge_1.result.name}}\",\"email\":\"{{merge_1.result.email}}\",\"phone\":\"{{merge_1.result.phone}}\",\"department\":\"general\",\"position\":\"{{merge_1.result.company || 'Staff'}}\",\"notes\":\"Auto-created from inbox trigger. Engagement score: {{merge_1.result.lead_score}}\"}"
+      }
+    },
+
+    {
+      "id": "ai_action_hr",
+      "type": "ai_action",
+      "name": "AI — Draft HR Welcome Message",
+      "position": { "x": 1720, "y": 180 },
+      "config": {
+        "instruction": "Write a warm, professional welcome message for a new employee named {{merge_1.result.name}} who just reached out via inbox. Mention their company {{merge_1.result.company}}, acknowledge their message, and let them know their HR profile has been created. Keep it under 80 words.",
+        "target_plugin": "hr_module",
+        "risk_level": "read_only",
+        "context_data": "Employee name: {{merge_1.result.name}}\nEmail: {{merge_1.result.email}}\nCompany: {{merge_1.result.company}}\nEngagement score: {{merge_1.result.lead_score}}",
+        "require_confirmation": false,
+        "fallback_behavior": "use_default"
+      }
+    },
+
+    {
+      "id": "send_reply_hr",
+      "type": "send_reply",
+      "name": "Send Reply — HR Welcome",
+      "position": { "x": 2000, "y": 180 },
+      "config": {
+        "conversationId": "{{inbox_trigger_1.conversationId}}",
+        "useAiReply": true,
+        "messageContent": "Hi {{merge_1.result.name}}, welcome! Your HR profile has been created. Our team will reach out shortly.",
+        "updateStatusAfterSend": "open"
+      }
+    },
+
+    {
+      "id": "decision_2",
+      "type": "decision",
+      "name": "Is Church Member?",
+      "position": { "x": 1440, "y": 500 },
+      "config": {
+        "condition_type": "field_equals",
+        "field_name": "contact_type",
+        "operator": "equals",
+        "compare_value": "church_member",
+        "true_label": "Church Branch",
+        "false_label": "Next"
+      }
+    },
+
+    {
+      "id": "church_1",
+      "type": "church",
+      "name": "Church — Add / Update Member",
+      "position": { "x": 1720, "y": 380 },
+      "config": {
+        "operation": "add_member",
+        "entityData": "{\"name\":\"{{merge_1.result.name}}\",\"email\":\"{{merge_1.result.email}}\",\"phone\":\"{{merge_1.result.phone}}\",\"membership_type\":\"member\",\"notes\":\"Auto-added from inbox. Last event: {{merge_1.result.last_event}}. Lead score: {{merge_1.result.lead_score}}\"}"
+      }
+    },
+
+    {
+      "id": "ai_action_church",
+      "type": "ai_action",
+      "name": "AI — Draft Church Welcome",
+      "position": { "x": 2000, "y": 380 },
+      "config": {
+        "instruction": "Write a warm, faith-filled welcome message for {{merge_1.result.name}} who just contacted our church. Acknowledge their reach-out, let them know they've been added to our community, and invite them to this Sunday's service. Under 80 words.",
+        "target_plugin": "hr_module",
+        "risk_level": "read_only",
+        "context_data": "Member name: {{merge_1.result.name}}\nEmail: {{merge_1.result.email}}\nEngagement count: {{merge_1.result.engagement_count}}\nLast event: {{merge_1.result.last_event}}",
+        "require_confirmation": false,
+        "fallback_behavior": "use_default"
+      }
+    },
+
+    {
+      "id": "send_reply_church",
+      "type": "send_reply",
+      "name": "Send Reply — Church Welcome",
+      "position": { "x": 2280, "y": 380 },
+      "config": {
+        "conversationId": "{{inbox_trigger_1.conversationId}}",
+        "useAiReply": true,
+        "messageContent": "Hi {{merge_1.result.name}}, welcome to our community! We've added you to our church members. We'd love to see you this Sunday!",
+        "updateStatusAfterSend": "resolved"
+      }
+    },
+
+    {
+      "id": "decision_3",
+      "type": "decision",
+      "name": "Is Coaching Client?",
+      "position": { "x": 1720, "y": 640 },
+      "config": {
+        "condition_type": "field_equals",
+        "field_name": "contact_type",
+        "operator": "equals",
+        "compare_value": "coaching_client",
+        "true_label": "Coaches Branch",
+        "false_label": "Freelancer Branch"
+      }
+    },
+
+    {
+      "id": "coaches_1",
+      "type": "coaches",
+      "name": "Coaches — Add Client",
+      "position": { "x": 2000, "y": 560 },
+      "config": {
+        "operation": "add_client",
+        "entityData": "{\"name\":\"{{merge_1.result.name}}\",\"email\":\"{{merge_1.result.email}}\",\"phone\":\"{{merge_1.result.phone}}\",\"program\":\"individual\",\"goals\":\"Goals determined from intake. Engagement score: {{merge_1.result.lead_score}}\",\"notes\":\"Auto-enrolled from inbox trigger. Last engagement event: {{merge_1.result.last_event}}\"}"
+      }
+    },
+
+    {
+      "id": "ai_action_coaches",
+      "type": "ai_action",
+      "name": "AI — Draft Coaching Intro",
+      "position": { "x": 2280, "y": 560 },
+      "config": {
+        "instruction": "Write an energetic, motivating first-contact message for {{merge_1.result.name}} who has registered as a new coaching client. Confirm their enrollment in the Individual Coaching program, mention we'll schedule a discovery call, and express excitement about their growth journey. Under 90 words.",
+        "target_plugin": "hr_module",
+        "risk_level": "read_only",
+        "context_data": "Client name: {{merge_1.result.name}}\nEmail: {{merge_1.result.email}}\nProgram: Individual Coaching\nEngagement score: {{merge_1.result.lead_score}}\nEngagement count: {{merge_1.result.engagement_count}}",
+        "require_confirmation": false,
+        "fallback_behavior": "use_default"
+      }
+    },
+
+    {
+      "id": "send_reply_coaches",
+      "type": "send_reply",
+      "name": "Send Reply — Coaching Intro",
+      "position": { "x": 2560, "y": 560 },
+      "config": {
+        "conversationId": "{{inbox_trigger_1.conversationId}}",
+        "useAiReply": true,
+        "messageContent": "Hi {{merge_1.result.name}}, welcome to your coaching journey! You've been enrolled in Individual Coaching. We'll reach out shortly to schedule your discovery call.",
+        "updateStatusAfterSend": "open"
+      }
+    },
+
+    {
+      "id": "freelancer_1",
+      "type": "freelancer",
+      "name": "Freelancer — Create Project",
+      "position": { "x": 2000, "y": 800 },
+      "config": {
+        "operation": "create_project",
+        "entityData": "{\"title\":\"Project for {{merge_1.result.name}}\",\"client_name\":\"{{merge_1.result.name}}\",\"client_email\":\"{{merge_1.result.email}}\",\"budget\":\"\",\"deadline\":\"\",\"status\":\"draft\",\"description\":\"Project auto-created from inbox inquiry. Lead score: {{merge_1.result.lead_score}}. Last engagement: {{merge_1.result.last_event}}\"}"
+      }
+    },
+
+    {
+      "id": "ai_action_freelancer",
+      "type": "ai_action",
+      "name": "AI — Draft Project Kickoff Reply",
+      "position": { "x": 2280, "y": 800 },
+      "config": {
+        "instruction": "Write a professional project inquiry acknowledgement for {{merge_1.result.name}} from {{merge_1.result.company}}. Confirm we've received their project request, mention we'll review the scope and send a proposal within 24 hours, and ask if they have a specific deadline in mind. Under 90 words.",
+        "target_plugin": "hr_module",
+        "risk_level": "read_only",
+        "context_data": "Client name: {{merge_1.result.name}}\nEmail: {{merge_1.result.email}}\nCompany: {{merge_1.result.company}}\nEngagement score: {{merge_1.result.lead_score}}\nEngagement history: {{merge_1.result.engagement_count}} events",
+        "require_confirmation": false,
+        "fallback_behavior": "use_default"
+      }
+    },
+
+    {
+      "id": "send_reply_freelancer",
+      "type": "send_reply",
+      "name": "Send Reply — Project Kickoff",
+      "position": { "x": 2560, "y": 800 },
+      "config": {
+        "conversationId": "{{inbox_trigger_1.conversationId}}",
+        "useAiReply": true,
+        "messageContent": "Hi {{merge_1.result.name}}, thanks for reaching out! We've logged your project inquiry and will send a detailed proposal within 24 hours.",
+        "updateStatusAfterSend": "open"
+      }
+    }
+
+  ],
+
+  "edges": [
+    { "id": "e_ib_pg",    "source": "inbox_trigger_1", "target": "postgresql_1" },
+    { "id": "e_ib_mongo", "source": "inbox_trigger_1", "target": "mongodb_1" },
+
+    { "id": "e_pg_merge",        "source": "postgresql_1",    "target": "merge_1" },
+    { "id": "e_mg_merge",        "source": "mongodb_1",       "target": "merge_1" },
+
+    { "id": "e_merge_dec1",      "source": "merge_1",         "target": "decision_1" },
+
+    { "id": "e_dec1_hr",         "source": "decision_1",      "target": "hr_1",       "sourceHandle": "true" },
+    { "id": "e_dec1_dec2",       "source": "decision_1",      "target": "decision_2", "sourceHandle": "false" },
+
+    { "id": "e_hr_ai",           "source": "hr_1",            "target": "ai_action_hr" },
+    { "id": "e_hr_ai_reply",     "source": "ai_action_hr",    "target": "send_reply_hr" },
+
+    { "id": "e_dec2_church",     "source": "decision_2",      "target": "church_1",   "sourceHandle": "true" },
+    { "id": "e_dec2_dec3",       "source": "decision_2",      "target": "decision_3", "sourceHandle": "false" },
+
+    { "id": "e_church_ai",       "source": "church_1",        "target": "ai_action_church" },
+    { "id": "e_church_ai_reply", "source": "ai_action_church","target": "send_reply_church" },
+
+    { "id": "e_dec3_coaches",    "source": "decision_3",      "target": "coaches_1",          "sourceHandle": "true" },
+    { "id": "e_dec3_fl",         "source": "decision_3",      "target": "freelancer_1",        "sourceHandle": "false" },
+
+    { "id": "e_coaches_ai",      "source": "coaches_1",       "target": "ai_action_coaches" },
+    { "id": "e_coaches_ai_reply","source": "ai_action_coaches","target": "send_reply_coaches" },
+
+    { "id": "e_fl_ai",           "source": "freelancer_1",    "target": "ai_action_freelancer" },
+    { "id": "e_fl_ai_reply",     "source": "ai_action_freelancer","target": "send_reply_freelancer" }
+  ]
+}

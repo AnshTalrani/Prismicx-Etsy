@@ -16,6 +16,7 @@ export interface HRNodeConfig {
     operation: 'create_employee' | 'update_employee' | 'get_employees' | 'create_leave_request' | 'log_attendance' | 'sync_to_crm';
     employeeId?: string;
     entityData?: string;
+    op_fields?: Record<string, unknown>;
     filter?: string;
     limit?: number;
 }
@@ -52,6 +53,10 @@ export class HRExecutor extends BaseExecutor {
                 } catch {
                     return this.failed('INVALID_ENTITY_DATA', 'Failed to parse entity data JSON', false);
                 }
+            }
+            // Fallback: if no entityData, use form-filled op_fields (PropertyPanel stores values there)
+            if (!config.entityData && config.op_fields && typeof config.op_fields === 'object') {
+                entityData = config.op_fields as Record<string, unknown>;
             }
 
             switch (config.operation) {

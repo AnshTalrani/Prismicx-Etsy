@@ -7,6 +7,7 @@ import {
     TokenStatus,
     NodeResult,
     EdgeCondition,
+    NodeType,
 } from '../types';
 
 /**
@@ -68,6 +69,18 @@ export class GraphTraversalService {
                 const doneEdge = outgoingEdges.find((e) => e.sourceHandle === 'loop_complete');
                 if (doneEdge) return [doneEdge.target];
             }
+        }
+
+        // ── Decision node routing by sourceHandle ──────────────────────────
+        // Decision nodes have two outgoing edges tagged by sourceHandle:
+        //   true   → condition matched
+        //   false  → condition did not match
+        if (result.status === 'COMPLETED' && currentNode?.type === NodeType.DECISION) {
+            const output = result.output as Record<string, unknown>;
+            const handle = output.matched ? 'true' : 'false';
+            const edge = outgoingEdges.find((e) => e.sourceHandle === handle);
+            if (edge) return [edge.target];
+            // No sourceHandle-tagged edge — fall through to normal edge evaluation
         }
 
         // Evaluate edge conditions

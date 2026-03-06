@@ -166,6 +166,18 @@ export class MongoDBExecutor extends BaseExecutor {
         }
         database = database || process.env.MONGODB_DEFAULT_DATABASE || 'test';
 
+        // ── Normalize: map frontend field names to executor field names ──────
+        // The flow JSON uses `ai_query_source` and `use_ai_query`, while the
+        // executor expects `aiQueryPrompt`. Resolve any template variables in the
+        // prompt string so the AI gets the actual email/value, not the placeholder.
+        const rawPrompt = (config as any).ai_query_source || config.aiQueryPrompt;
+        if ((config as any).use_ai_query && rawPrompt) {
+            config = {
+                ...config,
+                aiQueryPrompt: this.interpolateString(rawPrompt, context.previousOutputs),
+            };
+        }
+
         // ── Priority 1: AI-generated query from natural language prompt ──
         if (config.aiQueryPrompt) {
             this.logger.log(`Generating MongoDB query from AI prompt: "${config.aiQueryPrompt}"`);
@@ -208,7 +220,28 @@ export class MongoDBExecutor extends BaseExecutor {
                     // When the AI returns an aggregate operation, the "query" field
                     // actually contains the pipeline array — map it to `pipeline`.
                     const isAggregate = finalOp === 'aggregate';
-                    const aiQueryValue = aiQuery.query || config.query;
+
+                    // Use AI query if present; fall back to manual config.query.
+                    // If fallback is still a raw JSON string with {{templates}}, parse + resolve it.
+                    let aiQueryValue: Record<string, unknown> | undefined = aiQuery.query;
+                    if (!aiQueryValue && config.query) {
+                        if (typeof config.query === 'string') {
+                            try {
+                                const interpolated = this.interpolateString(config.query as unknown as string, context.previousOutputs);
+                                aiQueryValue = JSON.parse(interpolated) as Record<string, unknown>;
+                            } catch {
+                                // leave undefined — executeQuery will use {}
+                            }
+                        } else {
+                            aiQueryValue = this.interpolateObject(config.query, context.previousOutputs);
+                        }
+                    }
+
+                    // Parse sort JSON string if needed (flow JSON: "{ \"createdAt\": -1 }")
+                    let sortValue = aiQuery.sort || config.sort;
+                    if (typeof sortValue === 'string') {
+                        try { sortValue = JSON.parse(sortValue); } catch { sortValue = undefined; }
+                    }
 
                     // The AI may return the pipeline as:
                     //   1. A direct array: [{ $match: ... }, ...]
@@ -235,7 +268,7 @@ export class MongoDBExecutor extends BaseExecutor {
                         query: isAggregate ? config.query : aiQueryValue,
                         pipeline: pipelineValue,
                         projection: aiQuery.projection || config.projection,
-                        sort: aiQuery.sort || config.sort,
+                        sort: sortValue,
                         limit: aiQuery.limit || config.limit,
                     };
                 } catch (error) {
@@ -288,7 +321,25 @@ export class MongoDBExecutor extends BaseExecutor {
 
         // ── Priority 3: Manual query config ──
         if (config.query) {
-            config.query = this.interpolateObject(config.query, context.previousOutputs);
+            // The flow JSON may send query as a JSON string (e.g. from the node form).
+            // Parse it first, then interpolate template variables.
+            if (typeof config.query === 'string') {
+                try {
+                    // Interpolate templates in the raw string BEFORE parsing JSON so
+                    // {{...}} tokens become real values first.
+                    const interpolated = this.interpolateString(config.query as unknown as string, context.previousOutputs);
+                    config.query = JSON.parse(interpolated);
+                } catch {
+                    // Not valid JSON — leave as-is, let MongoDB driver reject it
+                }
+            } else {
+                config.query = this.interpolateObject(config.query, context.previousOutputs);
+            }
+        }
+
+        // Parse sort JSON string if needed ("{ \"createdAt\": -1 }" → object)
+        if (typeof config.sort === 'string') {
+            try { config = { ...config, sort: JSON.parse(config.sort as unknown as string) }; } catch { /* ignore */ }
         }
 
         return { ...config, database };

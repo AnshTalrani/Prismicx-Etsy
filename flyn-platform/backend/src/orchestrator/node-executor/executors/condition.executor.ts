@@ -146,13 +146,44 @@ export class ConditionExecutor extends BaseExecutor {
         }
     }
 
+    /**
+     * Smart field resolution: look for a field across all node outputs if not
+     * found at the top level of previousOutputs.
+     * Allows users to write "sentiment" instead of "ai_sentiment_1.sentiment".
+     */
+    private resolveField(field: string, previousOutputs: Record<string, unknown>): unknown {
+        // 1. Try the explicit path first (e.g. "ai_sentiment_1.sentiment")
+        const direct = this.getNestedValue(previousOutputs, field);
+        if (direct !== undefined) return direct;
+
+        // 2. Scan all node outputs for a matching top-level key
+        for (const nodeOutput of Object.values(previousOutputs)) {
+            if (nodeOutput && typeof nodeOutput === 'object') {
+                const obj = nodeOutput as Record<string, unknown>;
+                if (field in obj && obj[field] !== undefined) {
+                    return obj[field];
+                }
+                // 3. Also try one level deeper (e.g. extractedData.sentiment)
+                for (const nested of Object.values(obj)) {
+                    if (nested && typeof nested === 'object') {
+                        const n = nested as Record<string, unknown>;
+                        if (field in n && n[field] !== undefined) {
+                            return n[field];
+                        }
+                    }
+                }
+            }
+        }
+        return undefined;
+    }
+
     private evaluateFieldComparison(
         field: string,
         operator: string,
         value: unknown,
         context: NodeExecutionContext,
     ): { matched: boolean; reason: string } {
-        let fieldValue = this.getNestedValue(context.previousOutputs, field);
+        let fieldValue = this.resolveField(field, context.previousOutputs);
 
         // Coerce types for numeric comparisons
         // This ensures "75" > 50 and 75 > "50" both work correctly

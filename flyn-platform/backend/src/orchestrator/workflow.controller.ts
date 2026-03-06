@@ -53,7 +53,7 @@ interface WorkflowListQuery {
  * 
  * Base path: /api/workflows
  */
-@Controller('api/workflows')
+@Controller('workflows')
 export class WorkflowController {
     private readonly logger = new Logger(WorkflowController.name);
 

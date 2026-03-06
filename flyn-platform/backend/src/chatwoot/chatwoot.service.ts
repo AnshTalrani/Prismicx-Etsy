@@ -79,6 +79,17 @@ export class ChatwootService {
     }
   }
 
+  async proxyPatch(path: string, data: any, cfg?: { baseUrl?: string; accountId?: string; apiToken?: string }) {
+    try {
+      const url = this.buildUrl(path, cfg);
+      const headers = this.buildHeaders(cfg);
+      const response = await firstValueFrom(this.httpService.patch(url, data, { headers }));
+      return response.data;
+    } catch (err) {
+      throw this.toHttpException(err);
+    }
+  }
+
   async createAccount(name: string): Promise<{ accountId: string; apiToken: string }> {
     if (!this.masterApiToken) {
       throw new BadRequestException('Chatwoot master API token not configured');

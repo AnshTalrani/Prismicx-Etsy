@@ -17,3 +17,7 @@ export { PostgreSQLExecutor } from './postgresql.executor';
 export { MySQLExecutor } from './mysql.executor';
 export { MergeExecutor } from './merge.executor';
 export { VapiExecutor } from '../../vapi/vapi.executor';
+export { InboxTriggerExecutor } from './inbox-trigger.executor';
+export { SendReplyExecutor } from './send-reply.executor';
+export { DecisionExecutor } from './decision.executor';
+export { AiActionExecutor } from './ai-action.executor';

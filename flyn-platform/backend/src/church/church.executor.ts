@@ -15,6 +15,7 @@ export interface ChurchNodeConfig {
     operation: 'add_member' | 'update_member' | 'get_members' | 'record_donation' | 'create_event' | 'sync_to_crm';
     memberId?: string;
     entityData?: string;
+    op_fields?: Record<string, unknown>;
     filter?: string;
     limit?: number;
 }
@@ -51,6 +52,10 @@ export class ChurchExecutor extends BaseExecutor {
                 } catch {
                     return this.failed('INVALID_ENTITY_DATA', 'Failed to parse entity data JSON', false);
                 }
+            }
+            // Fallback: if no entityData, use form-filled op_fields (PropertyPanel stores values there)
+            if (!config.entityData && config.op_fields && typeof config.op_fields === 'object') {
+                entityData = config.op_fields as Record<string, unknown>;
             }
 
             switch (config.operation) {

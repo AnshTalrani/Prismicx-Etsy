@@ -63,6 +63,14 @@ export interface FlowState {
   setEdges: (edges: Edge[]) => void;
   addEdge: (edge: Edge) => void;
   removeEdge: (edgeId: string) => void;
+
+  /**
+   * Atomically replace both nodes and edges in a single Zustand set() call.
+   * This prevents React Flow from firing spurious onEdgesChange "remove" events
+   * between separate setNodes / setEdges calls, which was dropping multi-
+   * outgoing edges on JSON import.
+   */
+  loadFlow: (nodes: FlowNode[], edges: Edge[]) => void;
   
   // Selection Actions
   setSelectedNode: (nodeId: string | null) => void;
@@ -205,6 +213,10 @@ export const useFlowStore = create<FlowState>()(
       // ------------------------------------
       setEdges: (edges) => {
         set({ edges, isDirty: true }, false, 'setEdges');
+      },
+
+      loadFlow: (nodes, edges) => {
+        set({ nodes, edges, isDirty: true, selectedNodeId: null }, false, 'loadFlow');
       },
 
       addEdge: (edge) => {

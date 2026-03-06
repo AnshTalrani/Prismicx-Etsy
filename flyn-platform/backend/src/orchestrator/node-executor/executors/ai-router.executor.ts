@@ -15,7 +15,7 @@ export interface AIRouterConfig {
     prompt: string;
 
     // What task the AI should perform
-    task: 'generate_mongo_query' | 'classify_intent' | 'extract_data' | 'custom';
+    task: 'generate_mongo_query' | 'classify_intent' | 'extract_data' | 'custom' | 'generate_inbox_reply' | 'analyze_sentiment';
 
     // Custom system prompt (optional)
     systemPrompt?: string;
@@ -41,6 +41,12 @@ export interface AIRouterOutput {
     mongoQuery?: MongoQuerySchema;
     extractedData?: Record<string, unknown>;
     classification?: string;
+    /** Generated reply text — set by generate_inbox_reply task. Read by SendReplyExecutor. */
+    aiReply?: string;
+    /** Sentiment analysis result — set by analyze_sentiment task. */
+    sentiment?: 'positive' | 'negative' | 'neutral' | 'mixed';
+    sentimentScore?: number;
+    sentimentSummary?: string;
     routing: {
         path: 'high_confidence' | 'low_confidence' | 'human_review';
         reason: string;
@@ -144,6 +150,12 @@ export class AIRouterExecutor extends BaseExecutor {
 
             case 'custom':
                 return this.executeCustomPrompt(config, context, confidenceThreshold);
+
+            case 'generate_inbox_reply':
+                return this.generateInboxReply(config, context, confidenceThreshold);
+
+            case 'analyze_sentiment':
+                return this.analyzeSentiment(config, context, confidenceThreshold);
 
             default:
                 throw new Error(`Unknown AI Router task: ${task}`);
@@ -280,6 +292,154 @@ ${config.context?.customInstructions || ''}`;
             routing: {
                 path: 'high_confidence',
                 reason: 'Custom prompt executed successfully',
+            },
+        };
+    }
+
+    /**
+     * Find a field value by scanning all node outputs (one level deep).
+     * Used when the user configures a bare field name like "sentiment" instead
+     * of the fully-qualified "ai_sentiment_1.sentiment".
+     */
+    private findInPreviousOutputs(
+        previousOutputs: Record<string, unknown>,
+        fieldNames: string[],
+    ): unknown {
+        for (const nodeOutput of Object.values(previousOutputs)) {
+            if (nodeOutput && typeof nodeOutput === 'object') {
+                const obj = nodeOutput as Record<string, unknown>;
+                for (const field of fieldNames) {
+                    if (field in obj && obj[field] !== undefined && obj[field] !== null && obj[field] !== '') {
+                        return obj[field];
+                    }
+                }
+            }
+        }
+        return undefined;
+    }
+
+    /**
+     * If the prompt has no {{variable}} references, automatically append the
+     * customer message body found in any previous node's output.
+     */
+    private enrichPromptWithMessage(
+        prompt: string,
+        previousOutputs: Record<string, unknown>,
+    ): string {
+        if (prompt.includes('{{')) return prompt; // already has variables — leave as-is
+        const message = this.findInPreviousOutputs(previousOutputs, [
+            'messageBody', 'lastMessage', 'message', 'body', 'text', 'content',
+        ]);
+        if (message) {
+            return `${prompt}\n\nCustomer message:\n${String(message)}`;
+        }
+        return prompt;
+    }
+
+    /**
+     * Generate a reply for an inbox conversation.
+     * Expects the prompt / system_prompt to describe the tone / rules.
+     * Reads the conversation thread from the prompt (user interpolates {{messageBody}}).
+     * Outputs `aiReply` — consumed directly by SendReplyExecutor.
+     */
+    private async generateInboxReply(
+        config: AIRouterConfig,
+        context: NodeExecutionContext,
+        confidenceThreshold: number,
+    ): Promise<AIRouterOutput> {
+        const enrichedPrompt = this.enrichPromptWithMessage(config.prompt, context.previousOutputs);
+        const interpolatedPrompt = this.interpolateString(enrichedPrompt, context.previousOutputs);
+
+        const systemPrompt = config.systemPrompt ||
+            'You are a professional customer support agent. Write a concise, helpful, and friendly reply to the customer message below. Reply in plain text only — no markdown, no bullet points.';
+
+        const response = await this.aiProvider.chat([
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: interpolatedPrompt },
+        ]);
+
+        return {
+            intent: 'inbox_reply',
+            confidence: 1.0,
+            task: 'generate_inbox_reply',
+            aiReply: response.content,
+            extractedData: { response: response.content },
+            routing: {
+                path: 'high_confidence',
+                reason: 'Inbox reply generated successfully',
+            },
+        };
+    }
+
+    /**
+     * Analyze the sentiment of an inbox conversation thread.
+     * Expects {{messageBody}} to be interpolated into the prompt.
+     * Outputs `sentiment`, `sentimentScore`, `sentimentSummary`.
+     */
+    private async analyzeSentiment(
+        config: AIRouterConfig,
+        context: NodeExecutionContext,
+        confidenceThreshold: number,
+    ): Promise<AIRouterOutput> {
+        const enrichedPrompt = this.enrichPromptWithMessage(config.prompt, context.previousOutputs);
+        const interpolatedPrompt = this.interpolateString(enrichedPrompt, context.previousOutputs);
+
+        const schema = {
+            type: 'object',
+            properties: {
+                sentiment: {
+                    type: 'string',
+                    enum: ['positive', 'negative', 'neutral', 'mixed'],
+                    description: 'Overall sentiment of the conversation',
+                },
+                sentimentScore: {
+                    type: 'number',
+                    description: 'Score from -1.0 (very negative) to 1.0 (very positive)',
+                },
+                summary: {
+                    type: 'string',
+                    description: 'One-sentence summary of the main topic/concern',
+                },
+                urgency: {
+                    type: 'string',
+                    enum: ['low', 'medium', 'high'],
+                    description: 'How urgently this needs a response',
+                },
+            },
+            required: ['sentiment', 'sentimentScore', 'summary', 'urgency'],
+        };
+
+        const systemPrompt = config.systemPrompt ||
+            'You are a CRM sentiment analysis specialist. Analyze the customer conversation and return structured sentiment data.';
+
+        const fullPrompt = `${systemPrompt}
+
+Conversation:
+${interpolatedPrompt}`;
+
+        const result = await this.aiProvider.generateStructured<{
+            sentiment: 'positive' | 'negative' | 'neutral' | 'mixed';
+            sentimentScore: number;
+            summary: string;
+            urgency: 'low' | 'medium' | 'high';
+        }>(fullPrompt, schema);
+
+        return {
+            intent: 'sentiment_analysis',
+            confidence: 1.0,
+            task: 'analyze_sentiment',
+            sentiment: result.data.sentiment,
+            sentimentScore: result.data.sentimentScore,
+            sentimentSummary: result.data.summary,
+            extractedData: {
+                sentiment: result.data.sentiment,
+                sentimentScore: result.data.sentimentScore,
+                summary: result.data.summary,
+                urgency: result.data.urgency,
+            },
+            routing: {
+                path: 'high_confidence',
+                reason: `Sentiment: ${result.data.sentiment} (urgency: ${result.data.urgency})`,
             },
         };
     }

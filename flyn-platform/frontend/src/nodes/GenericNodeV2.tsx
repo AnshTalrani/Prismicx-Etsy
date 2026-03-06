@@ -48,65 +48,125 @@ interface GenericNodeProps {
 // ============================================================================
 
 const NODE_COLORS: Record<string, { bg: string; border: string; accent: string; icon: string }> = {
+  // ── Triggers ──────────────────────────────────────────────────────────────
   trigger: {
-    bg: 'bg-card',
-    border: 'border-emerald-500/40',
-    accent: 'bg-emerald-500',
-    icon: 'text-emerald-400',
+    bg: 'bg-card', border: 'border-emerald-500/40',
+    accent: 'bg-emerald-500', icon: 'text-emerald-400',
   },
+  inbox_trigger: {
+    bg: 'bg-card', border: 'border-sky-500/40',
+    accent: 'bg-sky-500', icon: 'text-sky-400',
+  },
+
+  // ── Actions ───────────────────────────────────────────────────────────────
   action: {
-    bg: 'bg-card',
-    border: 'border-violet-500/40',
-    accent: 'bg-violet-500',
-    icon: 'text-violet-400',
+    bg: 'bg-card', border: 'border-violet-500/40',
+    accent: 'bg-violet-500', icon: 'text-violet-400',
   },
+  send_reply: {
+    bg: 'bg-card', border: 'border-teal-500/40',
+    accent: 'bg-teal-500', icon: 'text-teal-400',
+  },
+  vapi: {
+    bg: 'bg-card', border: 'border-purple-700/40',
+    accent: 'bg-purple-700', icon: 'text-purple-400',
+  },
+  webrtc: {
+    bg: 'bg-card', border: 'border-sky-600/40',
+    accent: 'bg-sky-600', icon: 'text-sky-400',
+  },
+
+  // ── Logic & Flow ──────────────────────────────────────────────────────────
   wait: {
-    bg: 'bg-card',
-    border: 'border-blue-500/40',
-    accent: 'bg-blue-500',
-    icon: 'text-blue-400',
+    bg: 'bg-card', border: 'border-blue-500/40',
+    accent: 'bg-blue-500', icon: 'text-blue-400',
   },
   decision: {
-    bg: 'bg-card',
-    border: 'border-amber-500/40',
-    accent: 'bg-amber-500',
-    icon: 'text-amber-400',
-  },
-  ai_decision: {
-    bg: 'bg-card',
-    border: 'border-pink-500/40',
-    accent: 'bg-pink-500',
-    icon: 'text-pink-400',
-  },
-  ai_action: {
-    bg: 'bg-card',
-    border: 'border-purple-500/40',
-    accent: 'bg-purple-500',
-    icon: 'text-purple-400',
+    bg: 'bg-card', border: 'border-amber-500/40',
+    accent: 'bg-amber-500', icon: 'text-amber-400',
   },
   approval: {
-    bg: 'bg-card',
-    border: 'border-indigo-500/40',
-    accent: 'bg-indigo-500',
-    icon: 'text-indigo-400',
-  },
-  query_records: {
-    bg: 'bg-card',
-    border: 'border-cyan-500/40',
-    accent: 'bg-cyan-500',
-    icon: 'text-cyan-400',
+    bg: 'bg-card', border: 'border-indigo-500/40',
+    accent: 'bg-indigo-500', icon: 'text-indigo-400',
   },
   iterator: {
-    bg: 'bg-card',
-    border: 'border-orange-500/40',
-    accent: 'bg-orange-500',
-    icon: 'text-orange-400',
+    bg: 'bg-card', border: 'border-orange-500/40',
+    accent: 'bg-orange-500', icon: 'text-orange-400',
   },
+  split: {
+    bg: 'bg-card', border: 'border-fuchsia-500/40',
+    accent: 'bg-fuchsia-500', icon: 'text-fuchsia-400',
+  },
+  join: {
+    bg: 'bg-card', border: 'border-fuchsia-700/40',
+    accent: 'bg-fuchsia-700', icon: 'text-fuchsia-400',
+  },
+  end: {
+    bg: 'bg-card', border: 'border-red-500/40',
+    accent: 'bg-red-500', icon: 'text-red-400',
+  },
+
+  // ── AI & Intelligence ─────────────────────────────────────────────────────
+  ai_decision: {
+    bg: 'bg-card', border: 'border-pink-500/40',
+    accent: 'bg-pink-500', icon: 'text-pink-400',
+  },
+  ai_action: {
+    bg: 'bg-card', border: 'border-purple-500/40',
+    accent: 'bg-purple-500', icon: 'text-purple-400',
+  },
+  ai_router: {
+    bg: 'bg-card', border: 'border-rose-600/40',
+    accent: 'bg-rose-600', icon: 'text-rose-400',
+  },
+
+  // ── Data & Integration ────────────────────────────────────────────────────
+  query_records: {
+    bg: 'bg-card', border: 'border-cyan-500/40',
+    accent: 'bg-cyan-500', icon: 'text-cyan-400',
+  },
+  mongodb: {
+    bg: 'bg-card', border: 'border-green-500/40',
+    accent: 'bg-green-500', icon: 'text-green-400',
+  },
+  postgresql: {
+    bg: 'bg-card', border: 'border-blue-700/40',
+    accent: 'bg-blue-700', icon: 'text-blue-400',
+  },
+  mysql: {
+    bg: 'bg-card', border: 'border-orange-400/40',
+    accent: 'bg-orange-400', icon: 'text-orange-300',
+  },
+  merge: {
+    bg: 'bg-card', border: 'border-teal-400/40',
+    accent: 'bg-teal-400', icon: 'text-teal-300',
+  },
+
+  // ── Plugins ───────────────────────────────────────────────────────────────
+  crm: {
+    bg: 'bg-card', border: 'border-violet-700/40',
+    accent: 'bg-violet-700', icon: 'text-violet-400',
+  },
+  hr: {
+    bg: 'bg-card', border: 'border-yellow-500/40',
+    accent: 'bg-yellow-500', icon: 'text-yellow-400',
+  },
+  church: {
+    bg: 'bg-card', border: 'border-pink-600/40',
+    accent: 'bg-pink-600', icon: 'text-pink-400',
+  },
+  freelancer: {
+    bg: 'bg-card', border: 'border-teal-600/40',
+    accent: 'bg-teal-600', icon: 'text-teal-400',
+  },
+  coaches: {
+    bg: 'bg-card', border: 'border-violet-500/40',
+    accent: 'bg-violet-500', icon: 'text-violet-400',
+  },
+
   default: {
-    bg: 'bg-card',
-    border: 'border-muted-foreground/40',
-    accent: 'bg-muted-foreground',
-    icon: 'text-muted-foreground',
+    bg: 'bg-card', border: 'border-muted-foreground/40',
+    accent: 'bg-muted-foreground', icon: 'text-muted-foreground',
   },
 };
 

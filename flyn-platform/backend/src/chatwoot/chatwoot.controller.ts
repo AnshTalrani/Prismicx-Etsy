@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Headers } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, Headers } from '@nestjs/common';
 import { ChatwootService } from './chatwoot.service';
 import { TenantsService } from '../tenants/tenants.service';
 
@@ -65,5 +65,37 @@ export class ChatwootController {
       if (this.isChatwootNotConfigured(err)) return [];
       throw err;
     }
+  }
+
+  /** GET a single conversation with full message history */
+  @Get('conversations/:id')
+  async getConversation(@Param('id') id: string, @Headers('x-tenant-id') tenantId?: string) {
+    const cfg = await this.cfgFromTenantHeader(tenantId);
+    return this.chatwootService.proxyGet(`conversations/${id}`, cfg);
+  }
+
+  /** GET messages for a conversation */
+  @Get('conversations/:id/messages')
+  async getConversationMessages(@Param('id') id: string, @Headers('x-tenant-id') tenantId?: string) {
+    const cfg = await this.cfgFromTenantHeader(tenantId);
+    return this.chatwootService.proxyGet(`conversations/${id}/messages`, cfg);
+  }
+
+  /** PATCH conversation status (open | pending | resolved | snoozed) */
+  @Patch('conversations/:id/status')
+  async updateConversationStatus(
+    @Param('id') id: string,
+    @Body() body: { status: 'open' | 'pending' | 'resolved' | 'snoozed' },
+    @Headers('x-tenant-id') tenantId?: string,
+  ) {
+    const cfg = await this.cfgFromTenantHeader(tenantId);
+    return this.chatwootService.proxyPatch(`conversations/${id}`, { status: body.status }, cfg);
+  }
+
+  /** POST a new outbound conversation (compose to new contact) */
+  @Post('conversations')
+  async createConversation(@Body() data: any, @Headers('x-tenant-id') tenantId?: string) {
+    const cfg = await this.cfgFromTenantHeader(tenantId);
+    return this.chatwootService.proxyPost('conversations', data, cfg);
   }
 }
