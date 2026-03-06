@@ -10,6 +10,7 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { WebRTCService } from './webrtc.service';
+import { UnmuteService } from './unmute.service';
 
 /**
  * WebRTC Audio Signaling Gateway
@@ -51,7 +52,10 @@ export class WebRTCGateway
      */
     private socketSessions = new Map<string, string>();
 
-    constructor(private readonly webrtcService: WebRTCService) { }
+    constructor(
+        private readonly webrtcService: WebRTCService,
+        private readonly unmuteService: UnmuteService,
+    ) { }
 
     handleConnection(client: Socket) {
         this.logger.log(`Client connected: ${client.id}`);
@@ -72,6 +76,9 @@ export class WebRTCGateway
                 `Auto-cleaned session ${sessionId} for disconnected client ${client.id}`,
             );
         }
+
+        // Clean up any active Unmute voice-mode connection
+        this.unmuteService.disconnect(client.id);
     }
 
     /**
@@ -207,5 +214,95 @@ export class WebRTCGateway
             return { error: 'Session not found' };
         }
         return status;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // Voice Mode — Kyutai Unmute bridge
+    // ═══════════════════════════════════════════════════════════════════
+
+    /**
+     * Start a voice-mode session by connecting to the local Unmute backend.
+     * The downstream connection is created per frontend client.
+     */
+    @SubscribeMessage('voice:start')
+    async handleVoiceStart(@ConnectedSocket() client: Socket) {
+        this.logger.log(`[VoiceMode] Client ${client.id} requesting voice start`);
+
+        if (this.unmuteService.isConnected(client.id)) {
+            client.emit('voice:status', {
+                status: 'already_connected',
+                message: 'Unmute session already active',
+            });
+            return { status: 'already_connected' };
+        }
+
+        try {
+            await this.unmuteService.connectToUnmute(
+                client.id,
+                // onAudioDelta — relay audio back to the frontend
+                (audioBase64: string) => {
+                    client.emit('voice:audio', { audio: audioBase64 });
+                },
+                // onError — relay errors to the frontend
+                (message: string) => {
+                    client.emit('voice:error', { message });
+                },
+            );
+
+            client.emit('voice:status', {
+                status: 'unmute_connected',
+                message: 'Connected to Unmute voice engine',
+            });
+
+            return { status: 'unmute_connected' };
+        } catch (error) {
+            const err = error as Error;
+            this.logger.error(
+                `[VoiceMode] Failed to connect for ${client.id}: ${err.message}`,
+            );
+            client.emit('voice:error', { message: err.message });
+            return { error: err.message };
+        }
+    }
+
+    /**
+     * Forward an audio chunk from the frontend to the Unmute backend.
+     * Client sends: { audio: "<base64>" }
+     */
+    @SubscribeMessage('voice:audio:chunk')
+    handleVoiceAudioChunk(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { audio: string },
+    ) {
+        if (!data?.audio) {
+            client.emit('voice:error', { message: 'Missing audio data' });
+            return { error: 'Missing audio data' };
+        }
+
+        if (!this.unmuteService.isConnected(client.id)) {
+            client.emit('voice:error', {
+                message: 'No active Unmute connection. Call voice:start first.',
+            });
+            return { error: 'Not connected' };
+        }
+
+        this.unmuteService.forwardAudio(client.id, data.audio);
+        return { success: true };
+    }
+
+    /**
+     * Stop the voice-mode session and tear down the Unmute connection.
+     */
+    @SubscribeMessage('voice:stop')
+    handleVoiceStop(@ConnectedSocket() client: Socket) {
+        this.logger.log(`[VoiceMode] Client ${client.id} stopping voice mode`);
+        this.unmuteService.disconnect(client.id);
+
+        client.emit('voice:status', {
+            status: 'unmute_disconnected',
+            message: 'Unmute voice session ended',
+        });
+
+        return { status: 'unmute_disconnected' };
     }
 }
