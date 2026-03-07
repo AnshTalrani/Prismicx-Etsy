@@ -7,7 +7,6 @@ services:
       - "3000:3000"
     depends_on:
       - db
-      - nocobase
     env_file:
       - ./backend/.env
     environment:
@@ -50,7 +49,7 @@ services:
     command: redis-server --save 60 1 --loglevel warning
     volumes:
       - redis_data:/data
- 
+
   chatwoot:
     image: chatwoot/chatwoot:latest
     env_file: chatwoot.env
@@ -129,17 +128,6 @@ services:
       - flyn_mysql_data:/var/lib/mysql
     command: --default-authentication-plugin=mysql_native_password
 
-  # MongoDB instance for workflow engagement / document store nodes
-  flyn-mongodb:
-    image: mongo:7
-    restart: unless-stopped
-    environment:
-      - MONGO_INITDB_DATABASE=flyn_workflow_demo
-    ports:
-      - "27017:27017"
-    volumes:
-      - flyn_mongodb_data:/data/db
-
 volumes:
   postgres_data:
   redis_data:
@@ -147,4 +135,3 @@ volumes:
   nocobase_db_data:
   flyn_postgres_data:
   flyn_mysql_data:
-  flyn_mongodb_data:

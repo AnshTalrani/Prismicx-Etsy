@@ -83,7 +83,7 @@ export class AIProviderService implements OnModuleInit {
         const config: AIProviderConfig = {
             provider: type,
             apiKey,
-            model: type === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash') : undefined,
+            model: type === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-2.0-flash') : undefined,
         };
 
         switch (type) {

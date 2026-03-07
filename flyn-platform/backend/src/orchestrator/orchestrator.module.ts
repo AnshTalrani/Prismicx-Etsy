@@ -36,6 +36,11 @@ import { CRMExecutor } from '../crm/crm.executor';
 import { DataSourcesModule } from '../data-sources';
 import { VapiModule } from './vapi/vapi.module';
 import { VapiExecutor } from './vapi/vapi.executor';
+import { MorganLeadsExecutor } from './vapi/morgan-leads.executor';
+import { FlynFeedbackExecutor } from './vapi/flyn-feedback.executor';
+import { HRAgentExecutor } from './vapi/hr-agent.executor';
+import { FreelancerVoiceAgentExecutor } from './vapi/freelancer-voice-agent.executor';
+import { ChurchVoiceAgentExecutor } from './vapi/church-voice-agent.executor';
 import { WebRTCModule } from './webrtc/webrtc.module';
 import { WebRTCExecutor } from './webrtc/webrtc.executor';
 import { HRModule } from '../hr/hr.module';
@@ -115,6 +120,11 @@ import { AiActionExecutor } from './node-executor/executors/ai-action.executor';
         MergeExecutor,
         CRMExecutor,
         VapiExecutor,
+        MorganLeadsExecutor,
+        FlynFeedbackExecutor,
+        HRAgentExecutor,
+        FreelancerVoiceAgentExecutor,
+        ChurchVoiceAgentExecutor,
         WebRTCExecutor,
         HRExecutor,
         ChurchExecutor,

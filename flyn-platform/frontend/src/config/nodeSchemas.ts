@@ -1202,6 +1202,147 @@ last_order_date = right.last_order_date`,
       },
     ],
   },
+
+  // ---------------------------------------------------------------------------
+  // MORGAN LEADS NODE - Dedicated AI Agent Node
+  // ---------------------------------------------------------------------------
+  morgan_leads: {
+    type: 'morgan_leads',
+    label: 'Morgan (Leads Agent)',
+    icon: 'Phone',
+    iconComponent: Phone,
+    color: 'from-pink-500 to-rose-600',
+    category: 'ai',
+    description: 'Trigger a voice call with Morgan, the Lead Qualification & Nurturing Agent.',
+    fields: [
+      {
+        name: 'customer_number',
+        label: 'Customer Phone Number',
+        type: 'text',
+        required: true,
+        placeholder: '+1234567890 or {{trigger.phone}}',
+      },
+      {
+        name: 'phone_number_id',
+        label: 'Vapi Phone Number ID (Optional)',
+        type: 'text',
+        placeholder: 'Overrides default Vapi phone number',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // FLYN FEEDBACK NODE - Dedicated AI Agent Node
+  // ---------------------------------------------------------------------------
+  flyn_feedback: {
+    type: 'flyn_feedback',
+    label: 'Flyn Feedback Agent',
+    icon: 'MessageSquareStar',
+    iconComponent: MessageSquare,
+    color: 'from-amber-500 to-orange-600',
+    category: 'ai',
+    description: 'Trigger a voice call with the Flyn Website Feedback Agent to collect NPS & testimonials.',
+    fields: [
+      {
+        name: 'customer_number',
+        label: 'Customer Phone Number',
+        type: 'text',
+        required: true,
+        placeholder: '+1234567890 or {{trigger.phone}}',
+      },
+      {
+        name: 'phone_number_id',
+        label: 'Vapi Phone Number ID (Optional)',
+        type: 'text',
+        placeholder: 'Overrides default Vapi phone number',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // HR VOICE AGENT NODE - Dedicated AI Agent Node
+  // ---------------------------------------------------------------------------
+  hr_voice_agent: {
+    type: 'hr_voice_agent',
+    label: 'HR Voice Agent',
+    icon: 'Phone',
+    iconComponent: Phone,
+    color: 'from-yellow-400 to-yellow-600',
+    category: 'ai',
+    description: 'Trigger a voice call with the General Purpose HR Agent to handle PTO, benefits, payroll, and policies.',
+    fields: [
+      {
+        name: 'customer_number',
+        label: 'Employee Phone Number',
+        type: 'text',
+        required: true,
+        placeholder: '+1234567890 or {{trigger.phone}}',
+      },
+      {
+        name: 'phone_number_id',
+        label: 'Vapi Phone Number ID (Optional)',
+        type: 'text',
+        placeholder: 'Overrides default Vapi phone number',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // FREELANCER VOICE AGENT NODE - Dedicated AI Agent Node
+  // ---------------------------------------------------------------------------
+  freelancer_voice_agent: {
+    type: 'freelancer_voice_agent',
+    label: 'Freelancer Voice Agent',
+    icon: 'Phone',
+    iconComponent: Phone,
+    color: 'from-teal-400 to-teal-600',
+    category: 'ai',
+    description: 'Trigger a voice call with the Freelancer Management & Onboarding Agent.',
+    fields: [
+      {
+        name: 'customer_number',
+        label: 'Freelancer Phone Number',
+        type: 'text',
+        required: true,
+        placeholder: '+1234567890 or {{trigger.phone}}',
+      },
+      {
+        name: 'phone_number_id',
+        label: 'Vapi Phone Number ID (Optional)',
+        type: 'text',
+        placeholder: 'Overrides default Vapi phone number',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // CHURCH VOICE AGENT NODE - Dedicated AI Agent Node
+  // ---------------------------------------------------------------------------
+  church_voice_agent: {
+    type: 'church_voice_agent',
+    label: 'Church Voice Agent',
+    icon: 'Phone',
+    iconComponent: Phone,
+    color: 'from-pink-400 to-pink-600',
+    category: 'ai',
+    description: 'Trigger a voice call with the Church Onboarding & Member Support Agent.',
+    fields: [
+      {
+        name: 'customer_number',
+        label: 'Member Phone Number',
+        type: 'text',
+        required: true,
+        placeholder: '+1234567890 or {{trigger.phone}}',
+      },
+      {
+        name: 'phone_number_id',
+        label: 'Vapi Phone Number ID (Optional)',
+        type: 'text',
+        placeholder: 'Overrides default Vapi phone number',
+      },
+    ],
+  },
+
   // ---------------------------------------------------------------------------
   // SPLIT NODE - Fork into parallel branches
   // ---------------------------------------------------------------------------
@@ -1657,6 +1798,7 @@ last_order_date = right.last_order_date`,
           { value: 'create_employee', label: 'Create Employee' },
           { value: 'update_employee', label: 'Update Employee' },
           { value: 'get_employees', label: 'Get Employees' },
+          { value: 'get_employee', label: 'Get Single Employee' },
           { value: 'create_leave_request', label: 'Create Leave Request' },
           { value: 'log_attendance', label: 'Log Attendance' },
           { value: 'sync_to_crm', label: 'Sync to CRM' },
@@ -1688,6 +1830,9 @@ last_order_date = right.last_order_date`,
             { name: 'position', label: 'Position / Title', type: 'text', placeholder: 'e.g., Software Engineer' },
             { name: 'start_date', label: 'Start Date', type: 'text', placeholder: 'YYYY-MM-DD' },
             { name: 'notes', label: 'Notes', type: 'textarea', placeholder: 'Additional notes...' },
+          ],
+          get_employee: [
+            { name: 'entityId', label: 'Employee ID', type: 'text', required: true, placeholder: 'e.g., emp_001 or {{upstream.id}}' },
           ],
           update_employee: [
             { name: 'employeeId', label: 'Employee ID', type: 'text', required: true, placeholder: '{{hr_0.employee._id}}' },

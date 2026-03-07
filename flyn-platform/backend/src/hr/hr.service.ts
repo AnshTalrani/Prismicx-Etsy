@@ -187,4 +187,213 @@ export class HRService {
         if (!result) return employeeId ? _attendance.filter((a) => a.employeeId === employeeId) : [..._attendance];
         return result.data.map(mapAttendance);
     }
+
+    // ── Seed Demo Data ────────────────────────────────────────────────────────
+
+    async seedDemoData(): Promise<{ employees: number; leaveRequests: number; attendanceLogs: number }> {
+        // Check if data already exists
+        const existing = await this.getEmployees({ limit: 1 });
+        if (existing.total > 0) {
+            this.logger.log('HR data already seeded, skipping.');
+            return { employees: 0, leaveRequests: 0, attendanceLogs: 0 };
+        }
+
+        this.logger.log('Seeding HR demo data...');
+
+        const employees: Array<Partial<Employee> & { seedId: string }> = [
+            {
+                seedId: 'emp_001',
+                name: 'Alice Johnson',
+                email: 'alice.johnson@flyn.io',
+                phone: '+1-555-1001',
+                department: 'engineering',
+                position: 'Senior Software Engineer',
+                status: 'active',
+                startDate: '2023-03-15',
+                notes: 'Team lead for the platform squad. Full-stack expertise.',
+            },
+            {
+                seedId: 'emp_002',
+                name: 'Bob Martinez',
+                email: 'bob.martinez@flyn.io',
+                phone: '+1-555-1002',
+                department: 'sales',
+                position: 'Sales Manager',
+                status: 'active',
+                startDate: '2022-08-01',
+                notes: 'Manages enterprise accounts across APAC region.',
+            },
+            {
+                seedId: 'emp_003',
+                name: 'Charlotte Lee',
+                email: 'charlotte.lee@flyn.io',
+                phone: '+1-555-1003',
+                department: 'marketing',
+                position: 'Content Strategist',
+                status: 'active',
+                startDate: '2024-01-10',
+                notes: 'Leads brand voice and content calendar.',
+            },
+            {
+                seedId: 'emp_004',
+                name: 'David Chen',
+                email: 'david.chen@flyn.io',
+                phone: '+1-555-1004',
+                department: 'engineering',
+                position: 'DevOps Engineer',
+                status: 'active',
+                startDate: '2023-06-20',
+                notes: 'AWS infrastructure and CI/CD pipelines.',
+            },
+            {
+                seedId: 'emp_005',
+                name: 'Eva Thompson',
+                email: 'eva.thompson@flyn.io',
+                phone: '+1-555-1005',
+                department: 'hr',
+                position: 'HR Director',
+                status: 'active',
+                startDate: '2021-11-01',
+                notes: 'Oversees all people operations and culture initiatives.',
+            },
+            {
+                seedId: 'emp_006',
+                name: 'Frank Okafor',
+                email: 'frank.okafor@flyn.io',
+                phone: '+1-555-1006',
+                department: 'finance',
+                position: 'Financial Analyst',
+                status: 'active',
+                startDate: '2024-04-15',
+                notes: 'Budget forecasting and quarterly reports.',
+            },
+            {
+                seedId: 'emp_007',
+                name: 'Grace Park',
+                email: 'grace.park@flyn.io',
+                phone: '+1-555-1007',
+                department: 'engineering',
+                position: 'Frontend Developer',
+                status: 'on_leave',
+                startDate: '2023-09-01',
+                notes: 'React/TypeScript specialist. Currently on parental leave.',
+            },
+            {
+                seedId: 'emp_008',
+                name: 'Henry Williams',
+                email: 'henry.williams@flyn.io',
+                phone: '+1-555-1008',
+                department: 'operations',
+                position: 'Operations Manager',
+                status: 'active',
+                startDate: '2022-02-14',
+                notes: 'Manages vendor relationships and office logistics.',
+            },
+            {
+                seedId: 'emp_009',
+                name: 'Iris Nakamura',
+                email: 'iris.nakamura@flyn.io',
+                phone: '+1-555-1009',
+                department: 'sales',
+                position: 'Account Executive',
+                status: 'active',
+                startDate: '2024-07-01',
+                notes: 'Mid-market pipeline development.',
+            },
+            {
+                seedId: 'emp_010',
+                name: 'Jake Morrison',
+                email: 'jake.morrison@flyn.io',
+                phone: '+1-555-1010',
+                department: 'engineering',
+                position: 'Backend Developer',
+                status: 'terminated',
+                startDate: '2022-05-10',
+                notes: 'Left the company on 2025-12-31.',
+            },
+        ];
+
+        const createdEmployees: Employee[] = [];
+
+        for (const empData of employees) {
+            const { seedId, ...data } = empData;
+            if (!this.nc.isConnected) {
+                // In-memory: use the stable seed ID directly
+                const emp: Employee = {
+                    _id: seedId,
+                    name: data.name ?? 'Unknown',
+                    email: data.email ?? '',
+                    phone: data.phone,
+                    department: data.department ?? 'general',
+                    position: data.position,
+                    status: (data.status as Employee['status']) ?? 'active',
+                    startDate: data.startDate,
+                    notes: data.notes,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                };
+                _employees.push(emp);
+                createdEmployees.push(emp);
+                this.logger.log(`[seed] Employee in memory: ${emp._id} — ${emp.name}`);
+            } else {
+                try {
+                    const raw = await this.nc.create(COL_EMPLOYEES, {
+                        ...data,
+                        status: data.status ?? 'active',
+                    });
+                    if (raw) {
+                        const emp = mapEmployee(raw);
+                        createdEmployees.push(emp);
+                        this.logger.log(`[seed] Employee in NocoBase: ${emp._id} — ${emp.name}`);
+                    }
+                } catch (err) {
+                    this.logger.warn(`[seed] Failed to create employee ${seedId}: ${(err as Error).message}`);
+                }
+            }
+        }
+
+        // Seed some leave requests for existing employees
+        const leaveData = [
+            { employeeId: createdEmployees[0]?._id, leaveType: 'vacation' as const, startDate: '2026-04-01', endDate: '2026-04-05', reason: 'Spring break family trip' },
+            { employeeId: createdEmployees[6]?._id, leaveType: 'maternity' as const, startDate: '2026-01-15', endDate: '2026-07-15', reason: 'Parental leave' },
+            { employeeId: createdEmployees[2]?._id, leaveType: 'sick' as const, startDate: '2026-03-03', endDate: '2026-03-04', reason: 'Flu' },
+            { employeeId: createdEmployees[4]?._id, leaveType: 'personal' as const, startDate: '2026-03-20', endDate: '2026-03-21', reason: 'Moving day' },
+        ];
+
+        let leaveCount = 0;
+        for (const lr of leaveData) {
+            if (!lr.employeeId) continue;
+            try {
+                await this.createLeaveRequest(lr);
+                leaveCount++;
+            } catch (err) {
+                this.logger.warn(`[seed] Failed to create leave request: ${(err as Error).message}`);
+            }
+        }
+
+        // Seed some attendance logs
+        const attendanceData = [
+            { employeeId: createdEmployees[0]?._id, type: 'check_in' as const, notes: 'Morning shift' },
+            { employeeId: createdEmployees[1]?._id, type: 'check_in' as const, notes: 'Morning shift' },
+            { employeeId: createdEmployees[3]?._id, type: 'check_in' as const, notes: 'Remote — AWS migration' },
+            { employeeId: createdEmployees[4]?._id, type: 'check_in' as const, notes: 'Office' },
+            { employeeId: createdEmployees[7]?._id, type: 'check_in' as const, notes: 'Vendor meeting' },
+            { employeeId: createdEmployees[0]?._id, type: 'check_out' as const, notes: 'End of day' },
+            { employeeId: createdEmployees[1]?._id, type: 'check_out' as const, notes: 'End of day' },
+        ];
+
+        let attendanceCount = 0;
+        for (const al of attendanceData) {
+            if (!al.employeeId) continue;
+            try {
+                await this.logAttendance(al);
+                attendanceCount++;
+            } catch (err) {
+                this.logger.warn(`[seed] Failed to log attendance: ${(err as Error).message}`);
+            }
+        }
+
+        this.logger.log(`HR seed complete: ${createdEmployees.length} employees, ${leaveCount} leave requests, ${attendanceCount} attendance logs`);
+        return { employees: createdEmployees.length, leaveRequests: leaveCount, attendanceLogs: attendanceCount };
+    }
 }

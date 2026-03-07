@@ -300,6 +300,7 @@ class OrchestratorApiClient {
                     message: config.payload,   // Slack uses 'message'
                     channel: config.target,    // Slack uses 'channel'
                     retryPolicy: config.retry_policy,
+                    script: config.script,     // Transform actions use custom JS script
                 };
 
             case 'wait': {
@@ -609,11 +610,14 @@ class OrchestratorApiClient {
                 return {
                     operation: config.operation,
                     entityData,
+                    // Pass op_fields through so backend can use as fallback
+                    op_fields: config.op_fields,
                     // Hoist ID fields so executors can read them at top-level config
                     employeeId: (opFields.employeeId as string) || config.employeeId,
-                    memberId:   (opFields.memberId   as string) || config.memberId,
-                    clientId:   (opFields.clientId   as string) || config.clientId,
-                    projectId:  (opFields.projectId  as string) || config.projectId,
+                    entityId: (opFields.entityId as string) || config.entityId,
+                    memberId: (opFields.memberId as string) || config.memberId,
+                    clientId: (opFields.clientId as string) || config.clientId,
+                    projectId: (opFields.projectId as string) || config.projectId,
                     filter: config.filter,
                     limit: (opFields.limit as number) || config.limit || 20,
                 };

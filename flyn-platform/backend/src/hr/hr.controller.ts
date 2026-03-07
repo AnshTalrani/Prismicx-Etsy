@@ -82,6 +82,13 @@ export class HRController {
 
     // ── Stats ────────────────────────────────────────────────────────────────
 
+    // ── Seed ──────────────────────────────────────────────────────────────────
+
+    @Post('seed')
+    async seedDemoData() {
+        return this.hrService.seedDemoData();
+    }
+
     @Get('stats')
     async getStats() {
         const { data: employees, total } = await this.hrService.getEmployees({ limit: 1000 });

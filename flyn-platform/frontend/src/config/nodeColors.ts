@@ -30,6 +30,11 @@ export const NODE_TYPE_COLORS: Record<string, string> = {
   ai_decision: '#ec4899',      // Pink
   ai_action: '#a855f7',        // Purple
   ai_router: '#e11d48',        // Rose (AI Router)
+  morgan_leads: '#e11d48',     // Rose (Morgan Leads)
+  flyn_feedback: '#f59e0b',    // Amber (Flyn Feedback)
+  hr_voice_agent: '#eab308',   // Yellow (HR Voice)
+  freelancer_voice_agent: '#0d9488', // Teal
+  church_voice_agent: '#db2777', // Pink
 
   // ── Data & Integration ────────────────────────────────────────────────────
   query_records: '#06b6d4',    // Cyan

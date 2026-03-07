@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Param } from '@nestjs/common';
+import { Controller, Post, Get, Body, Param, Logger } from '@nestjs/common';
 import { OrchestratorService } from './orchestrator.service';
 import { CompiledWorkflow, NodeType, TriggerSource } from './types';
 import { VapiService } from './vapi/vapi.service';
@@ -12,6 +12,8 @@ import { WebRTCService } from './webrtc/webrtc.service';
  */
 @Controller('orchestrator')
 export class OrchestratorController {
+    private readonly logger = new Logger(OrchestratorController.name);
+
     constructor(
         private readonly orchestrator: OrchestratorService,
         private readonly vapiService: VapiService,
@@ -159,9 +161,11 @@ export class OrchestratorController {
      */
     @Get('run/:id')
     async getWorkflowRun(@Param('id') id: string) {
+        this.logger.log(`Fetching workflow run: ${id}`);
         const run = await this.orchestrator.getWorkflowRun(id);
 
         if (!run) {
+            this.logger.warn(`Workflow run not found in runtime service: ${id}`);
             return { error: 'Workflow run not found', id };
         }
 

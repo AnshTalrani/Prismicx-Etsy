@@ -36,6 +36,8 @@ import {
   Merge,
 } from 'lucide-react';
 
+import { VapiWebCaller } from '@/components/VapiWebCaller';
+
 // ── Types ────────────────────────────────────────────────────────
 
 interface NodeRun {
@@ -66,17 +68,17 @@ interface RunResult {
 // ── Dynamic node-type → icon / color (works for ANY flow) ───────
 
 const TYPE_VISUALS: Record<string, { icon: React.ElementType; color: string }> = {
-  trigger:    { icon: Zap,          color: '#22c55e' },
-  action:     { icon: Send,         color: '#8b5cf6' },
-  condition:  { icon: GitBranch,    color: '#f59e0b' },
-  ai_router:  { icon: BrainCircuit, color: '#a855f7' },
-  wait:       { icon: Timer,        color: '#3b82f6' },
-  approval:   { icon: Shield,       color: '#6366f1' },
-  end:        { icon: StopCircle,   color: '#6b7280' },
-  mongodb:    { icon: Database,     color: '#10b981' },
-  loop:       { icon: Repeat,       color: '#f97316' },
-  split:      { icon: Split,        color: '#06b6d4' },
-  join:       { icon: Merge,        color: '#06b6d4' },
+  trigger: { icon: Zap, color: '#22c55e' },
+  action: { icon: Send, color: '#8b5cf6' },
+  condition: { icon: GitBranch, color: '#f59e0b' },
+  ai_router: { icon: BrainCircuit, color: '#a855f7' },
+  wait: { icon: Timer, color: '#3b82f6' },
+  approval: { icon: Shield, color: '#6366f1' },
+  end: { icon: StopCircle, color: '#6b7280' },
+  mongodb: { icon: Database, color: '#10b981' },
+  loop: { icon: Repeat, color: '#f97316' },
+  split: { icon: Split, color: '#06b6d4' },
+  join: { icon: Merge, color: '#06b6d4' },
 };
 
 function guessNodeType(nodeId: string): string {
@@ -109,10 +111,10 @@ function StatusBadge({ status }: { status: string }) {
   const s = status.toLowerCase();
   const config: Record<string, { bg: string; text: string; icon: React.ElementType }> = {
     completed: { bg: 'bg-green-500/15 border-green-500/30', text: 'text-green-400', icon: CheckCircle2 },
-    running:   { bg: 'bg-blue-500/15 border-blue-500/30',   text: 'text-blue-400',  icon: Loader2 },
-    waiting:   { bg: 'bg-yellow-500/15 border-yellow-500/30', text: 'text-yellow-400', icon: Clock },
-    failed:    { bg: 'bg-red-500/15 border-red-500/30',     text: 'text-red-400',   icon: XCircle },
-    pending:   { bg: 'bg-zinc-500/15 border-zinc-500/30',   text: 'text-zinc-400',  icon: Clock },
+    running: { bg: 'bg-blue-500/15 border-blue-500/30', text: 'text-blue-400', icon: Loader2 },
+    waiting: { bg: 'bg-yellow-500/15 border-yellow-500/30', text: 'text-yellow-400', icon: Clock },
+    failed: { bg: 'bg-red-500/15 border-red-500/30', text: 'text-red-400', icon: XCircle },
+    pending: { bg: 'bg-zinc-500/15 border-zinc-500/30', text: 'text-zinc-400', icon: Clock },
   };
   const c = config[s] ?? config.running;
   const Icon = c.icon;
@@ -408,6 +410,11 @@ export default function ExecutionViewer() {
                 <JsonBlock data={result.context?.variables} label="Variables" />
                 {result.ticketInput && <JsonBlock data={result.ticketInput} label="Trigger Data" />}
               </div>
+
+              {/* Web Calling Hub */}
+              {result.context?.nodeOutputs && (
+                <VapiWebCaller nodeOutputs={result.context.nodeOutputs} />
+              )}
             </div>
           </div>
         )}

@@ -21,7 +21,7 @@ interface User {
   id: string;
   email: string;
   name: string;
-  role: "owner" | "admin" | "manager" | "agent";
+  role: "admin" | "manager" | "agent";
   organizationId: string;
 }
 
@@ -37,13 +37,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
 
-  const clearTenantId = () => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.removeItem("tenantId");
-    } catch {}
-  };
-
   // Subscribe to Firebase auth state
   useEffect(() => {
     if (!auth) {
@@ -53,7 +46,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
         setUser(null);
-        clearTenantId();
         return;
       }
       const token = await withTimeout(
@@ -104,7 +96,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = () => {
     setUser(null);
-    clearTenantId();
     if (!auth) return;
     signOut(auth).catch(() => {});
   };

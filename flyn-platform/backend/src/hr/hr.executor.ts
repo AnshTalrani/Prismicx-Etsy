@@ -13,8 +13,9 @@ import { HRService } from './hr.service';
 import { CrmService } from '../crm/crm.service';
 
 export interface HRNodeConfig {
-    operation: 'create_employee' | 'update_employee' | 'get_employees' | 'create_leave_request' | 'log_attendance' | 'sync_to_crm';
+    operation: 'create_employee' | 'update_employee' | 'get_employees' | 'get_employee' | 'create_leave_request' | 'log_attendance' | 'sync_to_crm';
     employeeId?: string;
+    entityId?: string;
     entityData?: string;
     op_fields?: Record<string, unknown>;
     filter?: string;
@@ -43,6 +44,9 @@ export class HRExecutor extends BaseExecutor {
         const config = node.config as unknown as HRNodeConfig;
 
         context.services.log('info', `HR executing operation: ${config.operation}`, { nodeId: node.id });
+        console.log(`[HRExecutor] Node ID: ${node.id}, Operation: ${config.operation}`);
+        console.log(`[HRExecutor] Config:`, JSON.stringify(config, null, 2));
+        console.log(`[HRExecutor] Context Previous Outputs:`, JSON.stringify(context.previousOutputs, null, 2));
 
         try {
             let entityData: Record<string, unknown> = {};
@@ -96,6 +100,31 @@ export class HRExecutor extends BaseExecutor {
                         limit: config.limit || 20,
                     });
                     return this.completed({ operation: 'get_employees', employees: result.data, total: result.total, message: `Retrieved ${result.data.length} employees` });
+                }
+
+                case 'get_employee': {
+                    // Resolve employee ID from all possible locations:
+                    // 1. Top-level config (hoisted by frontend transform)
+                    // 2. entityData (parsed from JSON string)
+                    // 3. Raw op_fields (passed through as fallback)
+                    const opFields = (config.op_fields && typeof config.op_fields === 'object')
+                        ? config.op_fields as Record<string, unknown>
+                        : {};
+                    const empId =
+                        this.resolveValue(config.employeeId, context.previousOutputs) ||
+                        this.resolveValue(config.entityId, context.previousOutputs) ||
+                        entityData.entityId as string ||
+                        entityData.employeeId as string ||
+                        entityData.id as string ||
+                        (opFields.entityId as string) ||
+                        (opFields.employeeId as string);
+
+                    this.logger.debug(`[get_employee] resolved empId=${empId}, config.entityId=${config.entityId}, config.employeeId=${config.employeeId}, entityData=${JSON.stringify(entityData)}, op_fields=${JSON.stringify(opFields)}`);
+
+                    if (!empId) return this.failed('MISSING_EMPLOYEE_ID', 'Employee ID or entityId is required', false);
+                    const employee = await this.hrService.getEmployeeById(empId);
+                    if (!employee) return this.failed('EMPLOYEE_NOT_FOUND', `Employee ${empId} not found`, false);
+                    return this.completed({ operation: 'get_employee', employee, message: `Retrieved employee: ${employee.name}` });
                 }
 
                 case 'create_leave_request': {

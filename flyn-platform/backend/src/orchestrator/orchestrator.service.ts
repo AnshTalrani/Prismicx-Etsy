@@ -31,6 +31,11 @@ import {
 } from './node-executor/executors';
 import { CRMExecutor } from '../crm/crm.executor';
 import { VapiExecutor } from './vapi/vapi.executor';
+import { MorganLeadsExecutor } from './vapi/morgan-leads.executor';
+import { FlynFeedbackExecutor } from './vapi/flyn-feedback.executor';
+import { HRAgentExecutor } from './vapi/hr-agent.executor';
+import { FreelancerVoiceAgentExecutor } from './vapi/freelancer-voice-agent.executor';
+import { ChurchVoiceAgentExecutor } from './vapi/church-voice-agent.executor';
 import { WebRTCExecutor } from './webrtc/webrtc.executor';
 import { HRExecutor } from '../hr/hr.executor';
 import { ChurchExecutor } from '../church/church.executor';
@@ -75,6 +80,11 @@ export class OrchestratorService implements OnModuleInit {
         private readonly mergeExecutor: MergeExecutor,
         private readonly crmExecutor: CRMExecutor,
         private readonly vapiExecutor: VapiExecutor,
+        private readonly morganLeadsExecutor: MorganLeadsExecutor,
+        private readonly flynFeedbackExecutor: FlynFeedbackExecutor,
+        private readonly hrAgentExecutor: HRAgentExecutor,
+        private readonly freelancerVoiceAgentExecutor: FreelancerVoiceAgentExecutor,
+        private readonly churchVoiceAgentExecutor: ChurchVoiceAgentExecutor,
         private readonly webrtcExecutor: WebRTCExecutor,
         private readonly hrExecutor: HRExecutor,
         private readonly churchExecutor: ChurchExecutor,
@@ -111,6 +121,11 @@ export class OrchestratorService implements OnModuleInit {
         this.executorRegistry.register(this.mergeExecutor);
         this.executorRegistry.register(this.crmExecutor);
         this.executorRegistry.register(this.vapiExecutor);
+        this.executorRegistry.register(this.morganLeadsExecutor);
+        this.executorRegistry.register(this.flynFeedbackExecutor);
+        this.executorRegistry.register(this.hrAgentExecutor);
+        this.executorRegistry.register(this.freelancerVoiceAgentExecutor);
+        this.executorRegistry.register(this.churchVoiceAgentExecutor);
         this.executorRegistry.register(this.webrtcExecutor);
         this.executorRegistry.register(this.hrExecutor);
         this.executorRegistry.register(this.churchExecutor);

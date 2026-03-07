@@ -104,7 +104,7 @@ export interface SQLQuerySchema {
  * Override gemini model via GEMINI_MODEL env var
  */
 export const DEFAULT_MODELS: Record<AIProviderType, string> = {
-    gemini: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    gemini: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
     openai: 'gpt-4-turbo-preview',
     anthropic: 'claude-3-sonnet-20240229',
 };
