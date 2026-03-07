@@ -44,7 +44,27 @@ export class DecisionExecutor extends BaseExecutor {
         // Resolve the field value — tries full dot-path first, then scans each
         // node output's result array / result object so short names like
         // "contact_type" resolve to merge_1.result[0].contact_type automatically.
-        const fieldValue = this.resolveField(fieldName, context.previousOutputs);
+        //
+        // IMPORTANT: always include token.data as "_current" at the front of the
+        // lookup map.  token.data is the direct output of the immediately-preceding
+        // node (e.g. merge_1), piped through the execution token.  In parallel
+        // branch flows the global nodeOutputs map can be stale at the moment the
+        // decision runs, so scanning token.data first ensures the field is always
+        // found even when previousOutputs hasn't been hydrated yet.
+        //
+        // For chained decisions (decision_2, decision_3), token.data is the
+        // PREVIOUS decision's output which carries a `_passthrough` key containing
+        // the original merge/query result — this is also added to the lookup so
+        // chain decisions can still resolve the same fields.
+        const tokenData = context.token.data as Record<string, unknown>;
+        const passthrough = tokenData._passthrough as Record<string, unknown> | undefined;
+
+        const lookupSources: Record<string, unknown> = {
+            _current: tokenData,                    // direct pipe from previous node
+            ...(passthrough ? { _passthrough: passthrough } : {}),  // chained decision passthrough
+            ...context.previousOutputs,
+        };
+        const fieldValue = this.resolveField(fieldName, lookupSources);
         const stringValue = fieldValue !== undefined && fieldValue !== null
             ? String(fieldValue)
             : undefined;
@@ -54,6 +74,15 @@ export class DecisionExecutor extends BaseExecutor {
         context.services.log('info', `Decision "${node.id}": ${fieldName}(${stringValue}) ${operator} ${compareValue} → ${matched}`, {
             nodeId: node.id,
         });
+
+        // Determine what to carry forward as _passthrough so chained decisions
+        // (decision_2, decision_3, ...) can still resolve the same fields.
+        // Priority: incoming passthrough > current token data (if it has a result array)
+        const outPassthrough: Record<string, unknown> | undefined =
+            passthrough ??
+            (Array.isArray((tokenData as Record<string, unknown>).result)
+                ? tokenData
+                : undefined);
 
         return {
             status: 'COMPLETED',
@@ -68,6 +97,8 @@ export class DecisionExecutor extends BaseExecutor {
                     result: matched,
                     reason: `${fieldName} (${stringValue}) == ${compareValue}: ${matched}`,
                 }],
+                // Carry the original query/merge result forward through the decision chain
+                ...(outPassthrough ? { _passthrough: outPassthrough } : {}),
             },
             // Do NOT return nextNodeIds here — the GraphTraversalService uses
             // output.matched + edge sourceHandle to pick the correct branch.

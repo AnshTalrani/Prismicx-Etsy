@@ -150,22 +150,44 @@ export class ConditionExecutor extends BaseExecutor {
      * Smart field resolution: look for a field across all node outputs if not
      * found at the top level of previousOutputs.
      * Allows users to write "sentiment" instead of "ai_sentiment_1.sentiment".
+     *
+     * Also checks token.data (the direct output of the immediately preceding
+     * node) and any _passthrough data for chained decision nodes, so fields
+     * like "contact_type" resolve correctly from merge/query result arrays.
      */
-    private resolveField(field: string, previousOutputs: Record<string, unknown>): unknown {
+    private resolveField(field: string, sources: Record<string, unknown>): unknown {
         // 1. Try the explicit path first (e.g. "ai_sentiment_1.sentiment")
-        const direct = this.getNestedValue(previousOutputs, field);
+        const direct = this.getNestedValue(sources, field);
         if (direct !== undefined) return direct;
 
         // 2. Scan all node outputs for a matching top-level key
-        for (const nodeOutput of Object.values(previousOutputs)) {
+        for (const nodeOutput of Object.values(sources)) {
             if (nodeOutput && typeof nodeOutput === 'object') {
                 const obj = nodeOutput as Record<string, unknown>;
                 if (field in obj && obj[field] !== undefined) {
                     return obj[field];
                 }
-                // 3. Also try one level deeper (e.g. extractedData.sentiment)
+
+                // 3. Check inside result arrays — merge/postgresql/mongodb nodes
+                //    store rows as { result: [ { contact_type: '...', ... }, ... ] }
+                if (Array.isArray(obj.result) && obj.result.length > 0) {
+                    const first = obj.result[0] as Record<string, unknown>;
+                    if (first && first[field] !== undefined) {
+                        return first[field];
+                    }
+                }
+
+                // 4. Check single result objects
+                if (obj.result && typeof obj.result === 'object' && !Array.isArray(obj.result)) {
+                    const r = obj.result as Record<string, unknown>;
+                    if (r[field] !== undefined) {
+                        return r[field];
+                    }
+                }
+
+                // 5. Also try one level deeper (e.g. extractedData.sentiment)
                 for (const nested of Object.values(obj)) {
-                    if (nested && typeof nested === 'object') {
+                    if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
                         const n = nested as Record<string, unknown>;
                         if (field in n && n[field] !== undefined) {
                             return n[field];
@@ -183,7 +205,18 @@ export class ConditionExecutor extends BaseExecutor {
         value: unknown,
         context: NodeExecutionContext,
     ): { matched: boolean; reason: string } {
-        let fieldValue = this.resolveField(field, context.previousOutputs);
+        // Build lookup sources: include token.data (direct output from previous
+        // node) and any _passthrough data for chained decision nodes, in addition
+        // to the global previousOutputs map.
+        const tokenData = context.token.data as Record<string, unknown> | undefined;
+        const passthrough = tokenData?._passthrough as Record<string, unknown> | undefined;
+
+        const lookupSources: Record<string, unknown> = {
+            ...(tokenData ? { _current: tokenData } : {}),
+            ...(passthrough ? { _passthrough: passthrough } : {}),
+            ...context.previousOutputs,
+        };
+        let fieldValue = this.resolveField(field, lookupSources);
 
         // Coerce types for numeric comparisons
         // This ensures "75" > 50 and 75 > "50" both work correctly

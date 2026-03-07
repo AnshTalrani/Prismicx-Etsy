@@ -53,6 +53,7 @@
       "name": "MongoDB — Engagement History",
       "position": { "x": 620, "y": 680 },
       "config": {
+        "connectionString": "mongodb://flyn:flyn_mongo_password@localhost:27017/flyn_workflow_demo?authSource=admin",
         "database": "flyn_workflow_demo",
         "collection": "engagement_events",
         "operation": "find",
