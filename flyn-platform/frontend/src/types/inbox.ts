@@ -50,6 +50,11 @@ export interface Message {
   sender?: Contact;
   attachments?: Attachment[];
   status?: 'sent' | 'delivered' | 'read' | 'failed';
+  emailSubject?: string;
+  emailHtml?: string;
+  emailText?: string;
+  audioUrl?: string;
+  transcript?: string;
 }
 
 export interface Attachment {
