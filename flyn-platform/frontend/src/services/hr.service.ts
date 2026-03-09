@@ -3,7 +3,8 @@
  * Talks to the NestJS backend which stores data in NocoBase.
  */
 
-const BASE = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'}/hr`;
+const envBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
+const BASE = `${envBaseUrl?.trim() ? envBaseUrl.trim().replace(/\/$/, '') : 'https://pjpmzvu7wn.us-east-1.awsapprunner.com/api'}/hr`;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -14,25 +15,6 @@ export interface HREmployee {
   status: string;
   role: string;
   email?: string;
-  phone?: string;
-}
-
-export interface HRLeaveRequest {
-  id: string;
-  employeeId: string;
-  type: string;
-  startDate: string;
-  endDate: string;
-  status: string;
-}
-
-export interface HRAttendance {
-  id: string;
-  employeeId: string;
-  date: string;
-  checkIn: string;
-  checkOut: string;
-  status: string;
 }
 
 export interface HRStats {
@@ -40,35 +22,52 @@ export interface HRStats {
   activeEmployees: number;
   onLeave: number;
   pendingLeaveRequests: number;
-  departmentBreakdown: { department: string; count: number }[];
+  attendanceLogs: number;
+  departmentBreakdown: Array<{ department: string; count: number }>;
 }
 
 // ── API calls ─────────────────────────────────────────────────────────────────
 
-const getEmployees = async (params?: { search?: string; department?: string; limit?: number }): Promise<HREmployee[]> => {
-  const qs = new URLSearchParams();
-  if (params?.search) qs.set('search', params.search);
-  if (params?.department) qs.set('department', params.department);
-  if (params?.limit) qs.set('limit', String(params.limit));
-  const res = await fetch(`${BASE}/employees?${qs}`);
-  if (!res.ok) return [];
-  // Backend returns { data, total } or array
-  const json = await res.json();
-  return Array.isArray(json) ? json : (json.data ?? []);
-};
+export const hrService = {
+  getEmployees: async (params?: { search?: string; department?: string; limit?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.department) query.set('department', params.department);
+    if (params?.limit) query.set('limit', String(params.limit));
+    const res = await fetch(`${BASE}/employees?${query.toString()}`);
+    if (!res.ok) return [];
+    const json = await res.json();
+    return Array.isArray(json) ? json : (json.data ?? []);
+  },
 
-const getStats = async (): Promise<HRStats> => {
-  const res = await fetch(`${BASE}/stats`);
-  if (!res.ok) return { totalEmployees: 0, activeEmployees: 0, onLeave: 0, pendingLeaveRequests: 0, departmentBreakdown: [] };
-  return res.json();
-};
+  createEmployee: async (data: Partial<HREmployee>) => {
+    const res = await fetch(`${BASE}/employees`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
 
-const getLeaveRequests = async (employeeId?: string): Promise<HRLeaveRequest[]> => {
-  const qs = employeeId ? `?employeeId=${employeeId}` : '';
-  const res = await fetch(`${BASE}/leave-requests${qs}`);
-  if (!res.ok) return [];
-  const json = await res.json();
-  return Array.isArray(json) ? json : (json.data ?? []);
-};
+  updateEmployee: async (id: string, data: Partial<HREmployee>) => {
+    const res = await fetch(`${BASE}/employees/${id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
 
-export const hrService = { getEmployees, getStats, getLeaveRequests };
+  getStats: async (): Promise<HRStats> => {
+    const res = await fetch(`${BASE}/stats`);
+    if (!res.ok) return { totalEmployees: 0, activeEmployees: 0, onLeave: 0, pendingLeaveRequests: 0, attendanceLogs: 0, departmentBreakdown: [] };
+    return res.json();
+  },
+
+  getLeaveRequests: async (employeeId?: string) => {
+    const query = employeeId ? `?employeeId=${employeeId}` : '';
+    const res = await fetch(`${BASE}/leave-requests${query}`);
+    if (!res.ok) return [];
+    return res.json();
+  },
+};

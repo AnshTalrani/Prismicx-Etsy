@@ -14,11 +14,19 @@ interface Candidate {
     phone?: string;
     notes?: string;
     role?: string;
-    data: any; // original node output
+    data: unknown; // original node output
 }
 
 interface VapiWebCallerProps {
-    nodeOutputs: Record<string, any>;
+    nodeOutputs: Record<string, unknown>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
+}
+
+function getString(value: unknown): string | undefined {
+    return typeof value === 'string' ? value : undefined;
 }
 
 // Fallback assistant ID if we want to call but don't have a specific one
@@ -32,7 +40,7 @@ export const VapiWebCaller: React.FC<VapiWebCallerProps> = ({ nodeOutputs }) => 
     // Vapi State
     const [callStatus, setCallStatus] = useState<"idle" | "loading" | "active">("idle");
     const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
-    const vapiRef = useRef<any>(null);
+    const vapiRef = useRef<Vapi | null>(null);
 
     // 1. Extract Candidates from Node Outputs
     useEffect(() => {
@@ -42,59 +50,80 @@ export const VapiWebCaller: React.FC<VapiWebCallerProps> = ({ nodeOutputs }) => 
 
         // Look through all node outputs to find people/entities
         Object.entries(nodeOutputs).forEach(([nodeId, output]) => {
+            const outputObj = isRecord(output) ? output : {};
+
             // HR Employee
-            if (output.employee) {
+            const employee = isRecord(outputObj.employee) ? outputObj.employee : null;
+            if (employee) {
                 extracted.push({
-                    id: `${nodeId}_${output.employee._id || Date.now()}`,
+                    id: `${nodeId}_${(typeof employee._id === 'string' ? employee._id : Date.now())}`,
                     source: 'HR Module',
-                    name: output.employee.name,
-                    email: output.employee.email,
-                    phone: output.employee.phone,
-                    notes: output.employee.notes,
-                    role: output.employee.position || output.employee.department,
-                    data: output.employee,
+                    name: getString(employee.name),
+                    email: getString(employee.email),
+                    phone: getString(employee.phone),
+                    notes: getString(employee.notes),
+                    role: getString(employee.position) || getString(employee.department),
+                    data: employee,
                 });
             }
 
             // Church Member
-            if (output.member) {
+            const member = isRecord(outputObj.member) ? outputObj.member : null;
+            if (member) {
                 extracted.push({
-                    id: `${nodeId}_${output.member._id || Date.now()}`,
+                    id: `${nodeId}_${(typeof member._id === 'string' ? member._id : Date.now())}`,
                     source: 'Church Module',
-                    name: output.member.name,
-                    email: output.member.email,
-                    phone: output.member.phone,
-                    notes: output.member.notes,
-                    role: output.member.membership_type,
-                    data: output.member,
+                    name: getString(member.name),
+                    email: getString(member.email),
+                    phone: getString(member.phone),
+                    notes: getString(member.notes),
+                    role: getString(member.membership_type),
+                    data: member,
                 });
             }
 
             // Coaches Client
-            if (output.client) {
+            const client = isRecord(outputObj.client) ? outputObj.client : null;
+            if (client) {
                 extracted.push({
-                    id: `${nodeId}_${output.client._id || Date.now()}`,
+                    id: `${nodeId}_${(typeof client._id === 'string' ? client._id : Date.now())}`,
                     source: 'Coaches Module',
-                    name: output.client.name,
-                    email: output.client.email,
-                    phone: output.client.phone,
-                    notes: output.client.goals || output.client.notes,
-                    role: output.client.program ? `${output.client.program} Program` : 'Client',
-                    data: output.client,
+                    name: getString(client.name),
+                    email: getString(client.email),
+                    phone: getString(client.phone),
+                    notes: getString(client.notes),
+                    role: getString(client.goal) || getString(client.program),
+                    data: client,
+                });
+            }
+
+            // Freelancer
+            const project = isRecord(outputObj.project) ? outputObj.project : null;
+            if (project) {
+                extracted.push({
+                    id: `${nodeId}_${(typeof project._id === 'string' ? project._id : Date.now())}`,
+                    source: 'Freelancer Module',
+                    name: getString(project.client_name),
+                    email: getString(project.client_email),
+                    phone: getString(project.client_phone),
+                    notes: getString(project.notes),
+                    role: getString(project.project_type),
+                    data: project,
                 });
             }
 
             // CRM Contact (just in case)
-            if (output.contact && output.contact.name) {
+            const contact = isRecord(outputObj.contact) ? outputObj.contact : null;
+            if (contact && contact.name) {
                 extracted.push({
-                    id: `${nodeId}_${output.contact._id || Date.now()}`,
+                    id: `${nodeId}_${(typeof contact._id === 'string' ? contact._id : Date.now())}`,
                     source: 'CRM',
-                    name: output.contact.name,
-                    email: output.contact.email,
-                    phone: output.contact.phone,
-                    notes: output.contact.notes,
+                    name: getString(contact.name),
+                    email: getString(contact.email),
+                    phone: getString(contact.phone),
+                    notes: getString(contact.notes),
                     role: 'Contact',
-                    data: output.contact,
+                    data: contact,
                 });
             }
         });
@@ -119,14 +148,18 @@ export const VapiWebCaller: React.FC<VapiWebCallerProps> = ({ nodeOutputs }) => 
                 toast({ title: 'Call Ended', description: 'The voice session has ended.' });
             });
 
-            vapiRef.current.on('error', (e: any) => {
+            vapiRef.current.on('error', (e: unknown) => {
                 console.error('Vapi Error:', e);
                 setCallStatus('idle');
                 setActiveCandidateId(null);
+                const message =
+                    isRecord(e) && typeof e.message === 'string'
+                        ? e.message
+                        : undefined;
                 toast({
                     variant: 'destructive',
                     title: 'Connection Error',
-                    description: e.message || 'Could not connect to voice service.',
+                    description: message || 'Could not connect to voice service.',
                 });
             });
         }

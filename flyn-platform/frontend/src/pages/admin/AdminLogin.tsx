@@ -22,6 +22,18 @@ const AdminLogin = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
+  const state = location.state as unknown;
+  const fromPathname =
+    state &&
+    typeof state === 'object' &&
+    'from' in state &&
+    (state as { from?: unknown }).from &&
+    typeof (state as { from?: unknown }).from === 'object' &&
+    (state as { from?: { pathname?: unknown } }).from?.pathname &&
+    typeof (state as { from?: { pathname?: unknown } }).from?.pathname === 'string'
+      ? (state as { from?: { pathname: string } }).from.pathname
+      : undefined;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -32,7 +44,6 @@ const AdminLogin = () => {
       if (success) {
         const nextRaw = searchParams.get("next") || undefined;
         const next = nextRaw ? decodeURIComponent(nextRaw) : undefined;
-        const fromPathname = (location.state as any)?.from?.pathname as string | undefined;
         navigate(next || fromPathname || "/admin/landing", { replace: true });
       } else {
         setError("Invalid credentials");

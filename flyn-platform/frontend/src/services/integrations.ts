@@ -28,7 +28,9 @@ class ApiClient {
     if (typeof window !== 'undefined') {
       try {
         localStorage.removeItem('tenantId');
-      } catch {}
+      } catch (err) {
+        void err;
+      }
     }
   }
 
@@ -50,7 +52,9 @@ class ApiClient {
           return list[0].id;
         }
       }
-    } catch {}
+    } catch (err) {
+      void err;
+    }
     this.cachedTenantId = null;
     return null;
   }
@@ -82,7 +86,7 @@ class ApiClient {
     return response.json();
   }
 
-  async post<T>(path: string, data: any): Promise<T> {
+  async post<T>(path: string, data: unknown): Promise<T> {
     const run = async () => {
       const tenantId = await this.resolveTenantId();
       return fetch(`${this.baseUrl}/${path}`, {
@@ -120,12 +124,12 @@ class IntegrationsService {
     return this.apiClient.get<IntegrationsStatusResponse>('status');
   }
 
-  async connect(input: { key: IntegrationKey; mode: IntegrationMode; name: string; callbackUrl: string }): Promise<any> {
-    return this.apiClient.post<any>('connect', input);
+  async connect(input: { key: IntegrationKey; mode: IntegrationMode; name: string; callbackUrl: string }): Promise<unknown> {
+    return this.apiClient.post<unknown>('connect', input);
   }
 
-  async disconnect(input: { key: IntegrationKey }): Promise<any> {
-    return this.apiClient.post<any>('disconnect', input);
+  async disconnect(input: { key: IntegrationKey }): Promise<unknown> {
+    return this.apiClient.post<unknown>('disconnect', input);
   }
 }
 

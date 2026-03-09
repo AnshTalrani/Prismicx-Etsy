@@ -161,8 +161,9 @@ export function ChannelConnectModal({
       await onConnect(selectedChannel, config);
       setSelectedChannel(null);
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Failed to connect channel');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : undefined;
+      setError(msg || 'Failed to connect channel');
     } finally {
       setIsLoading(false);
     }

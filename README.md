@@ -23,11 +23,24 @@ npm --prefix flyn-platform/frontend install
 npm --prefix flyn-platform/frontend run dev
 ```
 
+- Dev server runs on `http://localhost:8080`.
+
 ### Backend
 
 ```bash
 npm --prefix flyn-platform/backend install
 npm --prefix flyn-platform/backend run start:dev
+```
+
+- Server listens on `http://localhost:3000`.
+- All HTTP routes are prefixed with `/api` (example: `http://localhost:3000/api`).
+
+## Smoke test
+
+```bash
+npm --prefix flyn-platform/frontend run lint
+npm --prefix flyn-platform/frontend run build
+npm --prefix flyn-platform/backend run start
 ```
 
 ## Environment variables

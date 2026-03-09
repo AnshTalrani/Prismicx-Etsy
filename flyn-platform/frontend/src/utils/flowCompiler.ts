@@ -31,6 +31,10 @@ export interface CompiledEdge {
   source: string;
   target: string;
   sourceHandle: string | null;
+  data?: {
+    conditionHandle?: string | null;
+    [key: string]: unknown;
+  };
 }
 
 export interface CompiledWorkflow {

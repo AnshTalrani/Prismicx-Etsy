@@ -3,7 +3,8 @@
  * Talks to the NestJS backend which stores data in NocoBase.
  */
 
-const BASE = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'}/freelancer`;
+const envBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
+const BASE = `${envBaseUrl?.trim() ? envBaseUrl.trim().replace(/\/$/, '') : 'https://pjpmzvu7wn.us-east-1.awsapprunner.com/api'}/freelancer`;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -15,16 +16,6 @@ export interface FreelancerProject {
   status: string;
   budget?: number | string;
   deadline?: string;
-  description?: string;
-}
-
-export interface FreelancerInvoice {
-  id: string;
-  projectId: string;
-  projectName?: string;
-  amount: number;
-  status: string;
-  dueDate?: string;
 }
 
 export interface FreelancerStats {
@@ -33,7 +24,7 @@ export interface FreelancerStats {
   totalHoursLogged: number;
   totalRevenue: number;
   outstandingAmount: number;
-  projectStatusBreakdown: { status: string; count: number }[];
+  projectStatusBreakdown: Array<{ status: string; count: number }>;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -47,28 +38,46 @@ const formatBudget = (budget?: number | string): string => {
 
 // ── API calls ─────────────────────────────────────────────────────────────────
 
-const getProjects = async (params?: { search?: string; status?: string; limit?: number }): Promise<FreelancerProject[]> => {
-  const qs = new URLSearchParams();
-  if (params?.search) qs.set('search', params.search);
-  if (params?.status) qs.set('status', params.status);
-  if (params?.limit) qs.set('limit', String(params.limit));
-  const res = await fetch(`${BASE}/projects?${qs}`);
-  if (!res.ok) return [];
-  const json = await res.json();
-  const raw: FreelancerProject[] = Array.isArray(json) ? json : (json.data ?? []);
-  // Map to match the freelancers table columns: name, client, status, budget, deadline
-  return raw.map((p) => ({
-    ...p,
-    client: p.clientName ?? p.client ?? '—',
-    budget: formatBudget(p.budget as number | undefined),
-    deadline: p.deadline ?? '—',
-  }));
-};
+export const freelancerService = {
+  getProjects: async (params?: { search?: string; status?: string; limit?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.status) query.set('status', params.status);
+    if (params?.limit) query.set('limit', String(params.limit));
+    const res = await fetch(`${BASE}/projects?${query.toString()}`);
+    if (!res.ok) return [];
+    const json = await res.json();
+    const raw: any[] = Array.isArray(json) ? json : (json.data ?? []);
+    
+    return raw.map((p) => ({
+      ...p,
+      client: p.clientName ?? p.client ?? '—',
+      budget: formatBudget(p.budget),
+      deadline: p.deadline ?? '—',
+    }));
+  },
 
-const getStats = async (): Promise<FreelancerStats> => {
-  const res = await fetch(`${BASE}/stats`);
-  if (!res.ok) return { totalProjects: 0, activeProjects: 0, totalHoursLogged: 0, totalRevenue: 0, outstandingAmount: 0, projectStatusBreakdown: [] };
-  return res.json();
-};
+  createProject: async (data: Partial<FreelancerProject>) => {
+    const res = await fetch(`${BASE}/projects`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
 
-export const freelancerService = { getProjects, getStats };
+  updateProject: async (id: string, data: Partial<FreelancerProject>) => {
+    const res = await fetch(`${BASE}/projects/${id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+
+  getStats: async (): Promise<FreelancerStats> => {
+    const res = await fetch(`${BASE}/stats`);
+    if (!res.ok) return { totalProjects: 0, activeProjects: 0, totalHoursLogged: 0, totalRevenue: 0, outstandingAmount: 0, projectStatusBreakdown: [] };
+    return res.json();
+  },
+};

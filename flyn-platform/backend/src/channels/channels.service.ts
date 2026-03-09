@@ -284,6 +284,59 @@ export class ChannelsService {
     return { id: doc.id, ...(doc.data() as any) };
   }
 
+  async handleChatwootWebhook(payload: any): Promise<{ success: boolean; error?: string }> {
+    try {
+      const outgoingMessage = this.chatwootService.parseOutgoingWebhook(payload);
+      if (!outgoingMessage) {
+        return { success: true }; // Not an outgoing message we care about
+      }
+
+      // Extract metadata to find the original channel
+      // Chatwoot usually sends inbox_id in the payload
+      const inboxId = String(payload.inbox?.id || payload.message?.inbox_id);
+      if (!inboxId) {
+        throw new BadRequestException('Inbox ID missing from Chatwoot webhook');
+      }
+
+      // Find the channel configuration for this inbox
+      const channel = await this.findChannelByInboxId(inboxId);
+      if (!channel) {
+        throw new NotFoundException(`Channel not found for Chatwoot inbox: ${inboxId}`);
+      }
+
+      // Get credentials for this channel
+      const credentials = await this.credentialsService.getCredentials(channel.tenantId, channel.type);
+      
+      // Send the message using the appropriate connector
+      const connector = this.getConnector(channel.type);
+      await connector.sendMessage(channel, credentials, outgoingMessage);
+
+      return { success: true };
+    } catch (error: any) {
+      this.logger.error(`Failed to handle Chatwoot webhook: ${error.message}`);
+      return { success: false, error: error.message };
+    }
+  }
+
+  private async findChannelByInboxId(inboxId: string): Promise<any | null> {
+    const db = this.firebase.firestore();
+    if (!db) return null;
+
+    const tenantsSnap = await db.collection('tenants').get();
+    for (const tenantDoc of tenantsSnap.docs) {
+      const channelsSnap = await tenantDoc.ref
+        .collection(this.collectionName)
+        .where('chatwootInboxId', '==', inboxId)
+        .limit(1)
+        .get();
+      if (!channelsSnap.empty) {
+        const ch = channelsSnap.docs[0];
+        return { id: ch.id, ...(ch.data() as any) };
+      }
+    }
+    return null;
+  }
+
   private async findChannelByExternalId(channelType: ChannelType, externalId: string): Promise<any | null> {
     const db = this.firebase.firestore();
     if (!db) return null;

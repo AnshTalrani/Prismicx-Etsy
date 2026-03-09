@@ -1,6 +1,10 @@
 import { createContext, useContext, useState, ReactNode, useCallback, useEffect } from "react";
 import { usePlan } from "./PlanContext";
 
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === "object" && value !== null;
+};
+
 // ============================================
 // USAGE METRIC KEYS - From pricing docs
 // ============================================
@@ -163,21 +167,57 @@ export const UsageProvider = ({ children }: { children: ReactNode }) => {
     const currentPeriod = getCurrentPeriod();
     
     if (stored) {
-      const parsed = JSON.parse(stored);
+      const parsed = JSON.parse(stored) as unknown;
+      const parsedObj = isRecord(parsed) ? parsed : {};
+      const parsedCurrentPeriod = typeof parsedObj.currentPeriod === "string" ? parsedObj.currentPeriod : undefined;
       // Reset if period changed
-      if (parsed.currentPeriod !== currentPeriod) {
+      if (parsedCurrentPeriod !== currentPeriod) {
         return {
           counters: createDefaultCounters(currentPlan),
           alerts: [],
           currentPeriod,
         };
       }
+
+      const rawCounters = Array.isArray(parsedObj.counters) ? parsedObj.counters : [];
+      const counters: UsageCounter[] = rawCounters
+        .map((c: unknown) => (isRecord(c) ? c : null))
+        .filter((c): c is Record<string, unknown> => !!c)
+        .map((c) => {
+          const metricKeyRaw = c.metricKey;
+          const periodRaw = c.period;
+          const usedRaw = c.used;
+          const limitRaw = c.limit;
+          const hardLimitRaw = c.hardLimit;
+
+          return {
+            metricKey: String(metricKeyRaw) as UsageMetricKey,
+            period: typeof periodRaw === "string" ? periodRaw : currentPeriod,
+            used: typeof usedRaw === "number" ? usedRaw : 0,
+            limit: typeof limitRaw === "number" ? limitRaw : 0,
+            hardLimit: typeof hardLimitRaw === "number" ? hardLimitRaw : 0,
+          };
+        });
+
+      const rawAlerts = Array.isArray(parsedObj.alerts) ? parsedObj.alerts : [];
+      const alerts: UsageAlert[] = rawAlerts
+        .map((a: unknown) => (isRecord(a) ? a : null))
+        .filter((a): a is Record<string, unknown> => !!a)
+        .map((a) => {
+          const triggeredAtRaw = a.triggeredAt;
+          return {
+            ...(a as unknown as Omit<UsageAlert, "triggeredAt">),
+            triggeredAt: new Date(
+              typeof triggeredAtRaw === "string" || typeof triggeredAtRaw === "number"
+                ? triggeredAtRaw
+                : Date.now(),
+            ),
+          } as UsageAlert;
+        });
       return {
-        ...parsed,
-        alerts: parsed.alerts.map((a: any) => ({
-          ...a,
-          triggeredAt: new Date(a.triggeredAt),
-        })),
+        counters,
+        alerts,
+        currentPeriod,
       };
     }
     

@@ -30,8 +30,9 @@ export function ChannelsPage({ tenantId }: ChannelsPageProps) {
       const data = await ChannelService.listChannels(tenantId);
       setChannels(data);
       setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load channels');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : undefined;
+      setError(msg || 'Failed to load channels');
     } finally {
       setIsLoading(false);
     }

@@ -97,7 +97,7 @@ const AIAgents = () => {
   // Vapi Voice State
   const [callStatus, setCallStatus] = useState<"idle" | "loading" | "active">("idle");
   const [activeAgentId, setActiveAgentId] = useState<number | null>(null);
-  const vapiRef = useRef<any>(null);
+  const vapiRef = useRef<Vapi | null>(null);
 
   // WebRTC Voice State
   const webrtc = useWebRTCCall();
@@ -120,7 +120,7 @@ const AIAgents = () => {
         toast({ title: "Call Ended", description: "The voice session has ended." });
       });
 
-      vapiRef.current.on('error', (e: any) => {
+      vapiRef.current.on('error', (e: unknown) => {
         console.error("Vapi Error:", e);
         setCallStatus('idle');
         setActiveAgentId(null);

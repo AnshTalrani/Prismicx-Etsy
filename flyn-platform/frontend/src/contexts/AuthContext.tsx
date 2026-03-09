@@ -17,11 +17,15 @@ const withTimeout = async <T,>(promise: Promise<T>, timeoutMs: number, message: 
   }
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === "object" && value !== null;
+};
+
 interface User {
   id: string;
   email: string;
   name: string;
-  role: "admin" | "manager" | "agent";
+  role: "owner" | "admin" | "manager" | "agent";
   organizationId: string;
 }
 
@@ -53,13 +57,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         AUTH_TIMEOUT_MS,
         "Timed out while reading auth token"
       );
-      const claims = token.claims as any;
+      const claims = isRecord(token.claims) ? token.claims : {};
+      const roleRaw = claims.role;
+      const role = roleRaw === "owner" || roleRaw === "admin" || roleRaw === "manager" || roleRaw === "agent" ? roleRaw : undefined;
+      const orgRaw = claims.organization_id;
+      const organizationId = typeof orgRaw === "string" ? orgRaw : "";
       const mapped: User = {
         id: fbUser.uid,
         email: fbUser.email || "",
         name: fbUser.displayName || (fbUser.email ? fbUser.email.split("@")[0] : "User"),
-        role: (claims.role as User["role"]) || "admin",
-        organizationId: (claims.organization_id as string) || "",
+        role: role || "admin",
+        organizationId,
       };
       setUser(mapped);
     });
@@ -79,13 +87,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         AUTH_TIMEOUT_MS,
         "Timed out while loading auth claims"
       );
-      const claims = token.claims as any;
+      const claims = isRecord(token.claims) ? token.claims : {};
+      const roleRaw = claims.role;
+      const role = roleRaw === "owner" || roleRaw === "admin" || roleRaw === "manager" || roleRaw === "agent" ? roleRaw : undefined;
+      const orgRaw = claims.organization_id;
+      const organizationId = typeof orgRaw === "string" ? orgRaw : "";
       const mapped: User = {
         id: cred.user.uid,
         email: cred.user.email || email,
         name: cred.user.displayName || email.split("@")[0],
-        role: (claims.role as User["role"]) || "admin",
-        organizationId: (claims.organization_id as string) || "",
+        role: role || "admin",
+        organizationId,
       };
       setUser(mapped);
       return true;

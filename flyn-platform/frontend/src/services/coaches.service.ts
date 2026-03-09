@@ -3,7 +3,8 @@
  * Talks to the NestJS backend which stores data in NocoBase.
  */
 
-const BASE = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'}/coaches`;
+const envBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
+const BASE = `${envBaseUrl?.trim() ? envBaseUrl.trim().replace(/\/$/, '') : 'https://pjpmzvu7wn.us-east-1.awsapprunner.com/api'}/coaches`;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -14,22 +15,8 @@ export interface CoachClient {
   phone?: string;
   program?: string;
   status: string;
-  progressRating?: number;
-  enrolledAt?: string;
-  // UI mapped fields
-  healthStatus?: 'green' | 'amber' | 'red';
-  activePrograms?: number;
-  successProbability?: string;
   nextSession?: string;
-}
-
-export interface CoachSession {
-  id: string;
-  clientId: string;
-  date: string;
-  duration: number;
-  notes?: string;
-  status: string;
+  healthStatus?: string;
 }
 
 export interface CoachesStats {
@@ -38,20 +25,18 @@ export interface CoachesStats {
   totalSessions: number;
   completedSessions: number;
   averageProgressRating: number;
-  programBreakdown: { program: string; count: number }[];
+  programBreakdown: Array<{ program: string; count: number }>;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** Derive health status colour from a 0-10 progress rating */
-const toHealthStatus = (rating?: number): 'green' | 'amber' | 'red' => {
-  if (!rating) return 'amber';
-  if (rating >= 7) return 'green';
-  if (rating >= 4) return 'amber';
+const toHealthStatus = (rating?: number): string => {
+  if (!rating) return 'gray';
+  if (rating >= 8) return 'green';
+  if (rating >= 5) return 'amber';
   return 'red';
 };
 
-/** Derive a success probability string from a 0-10 rating */
 const toSuccessProbability = (rating?: number): string => {
   if (!rating) return '—';
   return `${Math.round(rating * 10)}%`;
@@ -59,29 +44,47 @@ const toSuccessProbability = (rating?: number): string => {
 
 // ── API calls ─────────────────────────────────────────────────────────────────
 
-const getClients = async (params?: { search?: string; program?: string; limit?: number }): Promise<CoachClient[]> => {
-  const qs = new URLSearchParams();
-  if (params?.search) qs.set('search', params.search);
-  if (params?.program) qs.set('program', params.program);
-  if (params?.limit) qs.set('limit', String(params.limit));
-  const res = await fetch(`${BASE}/clients?${qs}`);
-  if (!res.ok) return [];
-  const json = await res.json();
-  const raw: CoachClient[] = Array.isArray(json) ? json : (json.data ?? []);
-  // Map to the columns expected by the Coaches dashboard table
-  return raw.map((c) => ({
-    ...c,
-    healthStatus: toHealthStatus(c.progressRating),
-    activePrograms: c.program ? 1 : 0,
-    successProbability: toSuccessProbability(c.progressRating),
-    nextSession: '—',
-  }));
-};
+export const coachesService = {
+  getClients: async (params?: { search?: string; program?: string; limit?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.program) query.set('program', params.program);
+    if (params?.limit) query.set('limit', String(params.limit));
+    const res = await fetch(`${BASE}/clients?${query.toString()}`);
+    if (!res.ok) return [];
+    const json = await res.json();
+    const raw: any[] = Array.isArray(json) ? json : (json.data ?? []);
+    
+    return raw.map((c) => ({
+      ...c,
+      healthStatus: toHealthStatus(c.progressRating),
+      activePrograms: c.program ? 1 : 0,
+      successProbability: toSuccessProbability(c.progressRating),
+      nextSession: '—',
+    }));
+  },
 
-const getStats = async (): Promise<CoachesStats> => {
-  const res = await fetch(`${BASE}/stats`);
-  if (!res.ok) return { totalClients: 0, activeClients: 0, totalSessions: 0, completedSessions: 0, averageProgressRating: 0, programBreakdown: [] };
-  return res.json();
-};
+  addClient: async (data: Partial<CoachClient>) => {
+    const res = await fetch(`${BASE}/clients`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
 
-export const coachesService = { getClients, getStats };
+  updateClient: async (id: string, data: Partial<CoachClient>) => {
+    const res = await fetch(`${BASE}/clients/${id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+
+  getStats: async (): Promise<CoachesStats> => {
+    const res = await fetch(`${BASE}/stats`);
+    if (!res.ok) return { totalClients: 0, activeClients: 0, totalSessions: 0, completedSessions: 0, averageProgressRating: 0, programBreakdown: [] };
+    return res.json();
+  },
+};

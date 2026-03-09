@@ -59,6 +59,10 @@ export function useWebRTCCall(
     const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isRecordingRef = useRef(false);
 
+    const isRecord = useCallback((value: unknown): value is Record<string, unknown> => {
+        return typeof value === 'object' && value !== null;
+    }, []);
+
     /**
      * Connect to the WebSocket gateway
      */
@@ -74,18 +78,28 @@ export function useWebRTCCall(
                 resolve(socket);
             });
 
-            socket.on('connect_error', (err) => {
+            socket.on('connect_error', (err: unknown) => {
                 console.error('[WebRTC] Socket connection error:', err);
-                reject(new Error(`Connection failed: ${err.message}`));
+                const msg = err instanceof Error ? err.message : 'Unknown error';
+                reject(new Error(`Connection failed: ${msg}`));
             });
 
-            socket.on('audio:response', (data) => {
+            socket.on('audio:response', (data: unknown) => {
                 console.log('[WebRTC] Audio response received');
-                setTranscript(data.text || null);
-                setResponse(data.responseText || null);
+                const payload = isRecord(data) ? data : {};
+                const nextTranscript =
+                    typeof payload.text === 'string' ? payload.text : null;
+                const nextResponse =
+                    typeof payload.responseText === 'string'
+                        ? payload.responseText
+                        : null;
+                const audio = typeof payload.audio === 'string' ? payload.audio : null;
 
-                if (data.audio && data.audio.length > 0) {
-                    playAudioBase64(data.audio);
+                setTranscript(nextTranscript);
+                setResponse(nextResponse);
+
+                if (audio && audio.length > 0) {
+                    playAudioBase64(audio);
                     setStatus('playing');
                     // After a short delay, go back to recording
                     setTimeout(() => {
@@ -98,15 +112,19 @@ export function useWebRTCCall(
                 }
             });
 
-            socket.on('audio:error', (data) => {
-                console.error('[WebRTC] Audio error:', data.message);
-                setError(data.message);
+            socket.on('audio:error', (data: unknown) => {
+                const payload = isRecord(data) ? data : {};
+                const message = typeof payload.message === 'string' ? payload.message : 'Unknown error';
+                console.error('[WebRTC] Audio error:', message);
+                setError(message);
                 setStatus('error');
             });
 
-            socket.on('audio:status', (data) => {
-                console.log('[WebRTC] Status update:', data.status);
-                if (data.status === 'processing') {
+            socket.on('audio:status', (data: unknown) => {
+                const payload = isRecord(data) ? data : {};
+                const nextStatus = typeof payload.status === 'string' ? payload.status : undefined;
+                console.log('[WebRTC] Status update:', nextStatus);
+                if (nextStatus === 'processing') {
                     setStatus('processing');
                 }
             });
@@ -149,9 +167,20 @@ export function useWebRTCCall(
             // 3. Start audio session on backend
             const sessionResult = await new Promise<{ sessionId: string }>(
                 (resolve, reject) => {
-                    socket.emit('audio:start', {}, (res: any) => {
-                        if (res.error) reject(new Error(res.error));
-                        else resolve(res);
+                    socket.emit('audio:start', {}, (res: unknown) => {
+                        if (!isRecord(res)) {
+                            reject(new Error('Invalid response from audio:start'));
+                            return;
+                        }
+                        if (typeof res.error === 'string' && res.error.length > 0) {
+                            reject(new Error(res.error));
+                            return;
+                        }
+                        if (typeof res.sessionId !== 'string' || res.sessionId.length === 0) {
+                            reject(new Error('Missing sessionId from audio:start'));
+                            return;
+                        }
+                        resolve({ sessionId: res.sessionId });
                     });
                 },
             );
@@ -209,10 +238,10 @@ export function useWebRTCCall(
 
             // Set up silence detection to auto-stop and send chunks
             setupSilenceDetection(stream, mediaRecorder);
-        } catch (err) {
-            const error = err as Error;
-            console.error('[WebRTC] Start call failed:', error);
-            setError(error.message);
+        } catch (err: unknown) {
+            console.error('[WebRTC] Start call failed:', err);
+            const msg = err instanceof Error ? err.message : 'Failed to start call';
+            setError(msg);
             setStatus('error');
             cleanup();
         }
@@ -357,12 +386,16 @@ export function useWebRTCCall(
 // ─── Helpers ────────────────────────────────────────────────────────────
 
 function getDefaultServerUrl(): string {
+    // In production, use the App Runner backend
+    if (!import.meta.env.DEV) {
+        return 'https://pjpmzvu7wn.us-east-1.awsapprunner.com';
+    }
     // In dev, backend runs on port 3000
     if (typeof window !== 'undefined') {
         const { protocol, hostname } = window.location;
         return `${protocol}//${hostname}:3000`;
     }
-    return 'http://localhost:3000';
+    return 'https://pjpmzvu7wn.us-east-1.awsapprunner.com';
 }
 
 function getSupportedMimeType(): string {
@@ -402,7 +435,7 @@ function playAudioBase64(base64Audio: string) {
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
         audio.onended = () => URL.revokeObjectURL(url);
-        audio.play().catch((err) => {
+        audio.play().catch((err: unknown) => {
             console.warn('[WebRTC] Auto-play blocked:', err);
         });
     } catch (err) {

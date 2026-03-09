@@ -26,14 +26,14 @@ export interface TableColumn<T> {
   key: keyof T | string;
   label: string;
   sortable?: boolean;
-  render?: (value: any, row: T) => React.ReactNode;
+  render?: (value: unknown, row: T) => React.ReactNode;
   className?: string;
 }
 
 export interface SavedView {
   id: string;
   name: string;
-  filters?: Record<string, any>;
+  filters?: Record<string, unknown>;
   sortKey?: string;
   sortDirection?: "asc" | "desc";
 }
@@ -77,7 +77,7 @@ type SortDirection = "asc" | "desc" | null;
  * EnhancedDataTable - Layer 3 of Dashboard
  * Rules: Sortable, filterable, bulk actions, saved views
  */
-export function EnhancedDataTable<T extends Record<string, any>>({
+export function EnhancedDataTable<T extends Record<string, unknown>>({
   columns,
   data,
   rowKey = "id" as keyof T,
@@ -96,12 +96,19 @@ export function EnhancedDataTable<T extends Record<string, any>>({
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
 
+  const renderCellValue = (value: unknown): React.ReactNode => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === "string" || typeof value === "number") return value;
+    if (typeof value === "boolean") return value ? "true" : "false";
+    return JSON.stringify(value);
+  };
+
   // Get nested value from object
   const getValue = (row: T, key: string) => {
     const keys = key.split(".");
-    let value: any = row;
+    let value: unknown = row;
     for (const k of keys) {
-      value = value?.[k];
+      value = typeof value === "object" && value !== null ? (value as Record<string, unknown>)[k] : undefined;
     }
     return value;
   };
@@ -312,7 +319,7 @@ export function EnhancedDataTable<T extends Record<string, any>>({
                       <TableCell key={String(col.key)} className={col.className}>
                         {col.render
                           ? col.render(getValue(row, String(col.key)), row)
-                          : getValue(row, String(col.key))}
+                          : renderCellValue(getValue(row, String(col.key)))}
                       </TableCell>
                     ))}
                     <TableCell onClick={(e) => e.stopPropagation()}>

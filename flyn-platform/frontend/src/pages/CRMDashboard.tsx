@@ -19,6 +19,18 @@ import AppLayout from '@/components/AppLayout';
 import type { Contact, CRMDashboardStats, PaginatedResult, Activity as ActivityType } from '@/services/crm';
 import * as crmService from '@/services/crm';
 
+const isCrmStatus = (
+    value: string,
+): value is 'lead' | 'qualified' | 'customer' | 'churned' | 'inactive' => {
+    return (
+        value === 'lead' ||
+        value === 'qualified' ||
+        value === 'customer' ||
+        value === 'churned' ||
+        value === 'inactive'
+    );
+};
+
 // ============================================================================
 // FALLBACK DATA (used when API unavailable)
 // ============================================================================
@@ -266,7 +278,11 @@ const CRMDashboard = () => {
                                     </label>
                                     <label className="block">
                                         <span className="text-xs text-slate-400 mb-1 block">Status</span>
-                                        <select value={addFormData.status} onChange={e => setAddFormData(p => ({ ...p, status: e.target.value as any }))}
+                                        <select value={addFormData.status} onChange={e => {
+                                            const next = e.target.value;
+                                            if (!isCrmStatus(next)) return;
+                                            setAddFormData(p => ({ ...p, status: next }));
+                                        }}
                                             className="w-full px-3 py-2 rounded-lg text-sm bg-white/5 border border-white/10 text-slate-300 focus:outline-none focus:border-emerald-500/50 transition-colors appearance-none cursor-pointer">
                                             <option value="lead">Lead</option>
                                             <option value="qualified">Qualified</option>

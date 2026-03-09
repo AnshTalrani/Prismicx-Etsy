@@ -193,12 +193,17 @@ export class ChannelsController {
    * Webhook receiver from Chatwoot (for outgoing messages)
    */
   @Post('webhook/chatwoot')
-  async chatwootWebhook(@Body() payload: any) {
+  async chatwootWebhook(
+    @Body() payload: any,
+    @Headers('x-chatwoot-signature') signature: string,
+  ) {
     this.logger.debug('Received Chatwoot webhook');
 
-    // Parse the outgoing message from Chatwoot
-    // This would route to the appropriate channel connector
-    // Implementation depends on your needs
+    const result = await this.channelsService.handleChatwootWebhook(payload);
+
+    if (!result.success) {
+      this.logger.error(`Chatwoot webhook failed: ${result.error}`);
+    }
 
     return { status: 'ok' };
   }

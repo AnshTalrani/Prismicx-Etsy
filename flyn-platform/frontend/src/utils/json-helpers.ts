@@ -2,13 +2,19 @@
  * Flattens a nested object into a single level object with dot notation keys
  * Example: { a: { b: 1 } } -> { "a.b": 1 }
  */
-export const flattenObject = (obj: any, prefix = ''): Record<string, string> => {
-    return Object.keys(obj).reduce((acc: Record<string, string>, k) => {
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+    return typeof value === 'object' && value !== null;
+};
+
+export const flattenObject = (obj: unknown, prefix = ''): Record<string, string> => {
+    const asRecord = (obj ?? {}) as Record<string, unknown>;
+    return Object.keys(asRecord).reduce((acc: Record<string, string>, k) => {
         const pre = prefix.length ? prefix + '.' : '';
-        if (typeof obj[k] === 'object' && obj[k] !== null && !Array.isArray(obj[k])) {
-            Object.assign(acc, flattenObject(obj[k], pre + k));
+        const value = asRecord[k];
+        if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+            Object.assign(acc, flattenObject(value, pre + k));
         } else {
-            acc[pre + k] = String(obj[k]);
+            acc[pre + k] = String(value);
         }
         return acc;
     }, {});
@@ -18,12 +24,22 @@ export const flattenObject = (obj: any, prefix = ''): Record<string, string> => 
  * Unflattens a single level object with dot notation keys into a nested object
  * Example: { "a.b": 1 } -> { a: { b: 1 } }
  */
-export const unflattenObject = (obj: Record<string, string>): any => {
-    const result: any = {};
+export const unflattenObject = (obj: Record<string, string>): unknown => {
+    const result: Record<string, unknown> = {};
     for (const i in obj) {
         const keys = i.split('.');
-        keys.reduce((acc, key, index) => {
-            return acc[key] || (acc[key] = isNaN(Number(keys[index + 1])) ? (keys.length - 1 === index ? obj[i] : {}) : []);
+        keys.reduce<unknown>((acc, key, index) => {
+            const container = (isRecord(acc) ? acc : {}) as Record<string, unknown>;
+
+            const nextKey = keys[index + 1];
+            const shouldBeArray = !isNaN(Number(nextKey));
+            const shouldSetLeaf = keys.length - 1 === index;
+
+            if (!(key in container)) {
+                container[key] = shouldSetLeaf ? obj[i] : shouldBeArray ? [] : {};
+            }
+
+            return container[key];
         }, result);
     }
     return result;

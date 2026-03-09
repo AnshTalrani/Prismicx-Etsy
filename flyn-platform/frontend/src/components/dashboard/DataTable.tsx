@@ -7,13 +7,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export interface Column<T> {
   key: keyof T | string;
   label: string;
-  render?: (value: any, row: T) => React.ReactNode;
+  render?: (value: unknown, row: T) => React.ReactNode;
   className?: string;
 }
 
@@ -27,7 +27,7 @@ export interface DataTableProps<T> {
 
 // Status badge renderer helper
 export const renderStatusBadge = (status: string) => {
-  const statusMap: Record<string, { variant: any; label: string }> = {
+  const statusMap: Record<string, { variant: BadgeProps["variant"]; label: string }> = {
     active: { variant: "active", label: "Active" },
     inactive: { variant: "inactive", label: "Inactive" },
     pending: { variant: "pending", label: "Pending" },
@@ -60,18 +60,25 @@ export const renderStatusBadge = (status: string) => {
   return <Badge variant={config.variant}>{config.label}</Badge>;
 };
 
-export function DataTable<T extends Record<string, any>>({
+export function DataTable<T extends Record<string, unknown>>({
   columns,
   data,
   emptyMessage = "No data to display",
   onRowClick,
   className,
 }: DataTableProps<T>) {
+  const renderCellValue = (value: unknown): React.ReactNode => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === "string" || typeof value === "number") return value;
+    if (typeof value === "boolean") return value ? "true" : "false";
+    return JSON.stringify(value);
+  };
+
   const getValue = (row: T, key: string) => {
     const keys = key.split(".");
-    let value: any = row;
+    let value: unknown = row;
     for (const k of keys) {
-      value = value?.[k];
+      value = typeof value === "object" && value !== null ? (value as Record<string, unknown>)[k] : undefined;
     }
     return value;
   };
@@ -111,7 +118,7 @@ export function DataTable<T extends Record<string, any>>({
                 <TableCell key={String(col.key)} className={col.className}>
                   {col.render
                     ? col.render(getValue(row, String(col.key)), row)
-                    : getValue(row, String(col.key))}
+                    : renderCellValue(getValue(row, String(col.key)))}
                 </TableCell>
               ))}
             </TableRow>

@@ -31,6 +31,12 @@ npm run dev
 
 This will start the Vite development server at `http://localhost:8080`.
 
+### Linting
+
+```bash
+npm run lint
+```
+
 ### Building for Production
 
 To build the application for production, run:

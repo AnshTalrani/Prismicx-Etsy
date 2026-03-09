@@ -51,6 +51,10 @@ interface NodeRun {
   completedAt?: string;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 interface RunResult {
   workflowRunId: string;
   status: string;
@@ -154,6 +158,11 @@ function NodeRunCard({ run, index, animate }: { run: NodeRun; index: number; ani
   const displayName = prettyNodeName(run.nodeId);
   const isAiNode = run.output && ('confidence' in run.output || 'classification' in run.output || 'intent' in run.output);
 
+  const output = run.output;
+  const outputObj = isRecord(output) ? output : undefined;
+  const routing = outputObj && isRecord(outputObj.routing) ? outputObj.routing : undefined;
+  const evaluationResults = outputObj ? outputObj.evaluationResults : undefined;
+
   return (
     <div className="relative pl-8 pb-8 last:pb-0 group" style={{ animation: animate ? `fadeSlideIn 0.4s ease-out ${index * 0.12}s both` : undefined }}>
       <div className="absolute left-[15px] top-8 bottom-0 w-px bg-zinc-800 group-last:hidden" />
@@ -186,9 +195,9 @@ function NodeRunCard({ run, index, animate }: { run: NodeRun; index: number; ani
         {isAiNode && run.output && (
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[
-              { label: 'Intent', value: (run.output as any).classification || (run.output as any).intent || '—', color: '#a855f7' },
-              { label: 'Confidence', value: `${(((run.output as any).confidence ?? 0) * 100).toFixed(1)}%`, color: '#22d3ee' },
-              { label: 'Route', value: (run.output as any).routing?.path ?? '—', color: '#f59e0b' },
+              { label: 'Intent', value: (outputObj?.classification ?? outputObj?.intent ?? '—'), color: '#a855f7' },
+              { label: 'Confidence', value: `${((Number(outputObj?.confidence ?? 0)) * 100).toFixed(1)}%`, color: '#22d3ee' },
+              { label: 'Route', value: (routing?.path ?? '—'), color: '#f59e0b' },
             ].map((item) => (
               <div key={item.label} className="rounded-lg p-2 text-center" style={{ backgroundColor: `${item.color}11`, border: `1px solid ${item.color}33` }}>
                 <p className="text-[10px] uppercase tracking-wider font-medium" style={{ color: `${item.color}99` }}>{item.label}</p>
@@ -198,13 +207,19 @@ function NodeRunCard({ run, index, animate }: { run: NodeRun; index: number; ani
           </div>
         )}
 
-        {run.output && 'evaluationResults' in run.output && Array.isArray((run.output as any).evaluationResults) && (
+        {Array.isArray(evaluationResults) && (
           <div className="mt-3 space-y-1">
-            {((run.output as any).evaluationResults as any[]).map((ev: any, i: number) => (
-              <div key={i} className={`text-xs px-2 py-1 rounded-md ${ev.result ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-                {ev.result ? '✅' : '❌'} {ev.reason || ev.condition || 'condition evaluated'}
-              </div>
-            ))}
+            {evaluationResults.map((ev, i) => {
+              const evObj = isRecord(ev) ? ev : {};
+              const result = Boolean(evObj.result);
+              const reason = typeof evObj.reason === 'string' ? evObj.reason : undefined;
+              const condition = typeof evObj.condition === 'string' ? evObj.condition : undefined;
+              return (
+                <div key={i} className={`text-xs px-2 py-1 rounded-md ${result ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                  {result ? '✅' : '❌'} {reason || condition || 'condition evaluated'}
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -257,8 +272,8 @@ export default function ExecutionViewer() {
         context: runRes.context ?? { variables: {}, nodeOutputs: {} },
       });
       setAnimateNodes(true);
-    } catch (err: any) {
-      const msg = typeof err?.message === 'string' ? err.message : JSON.stringify(err);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : JSON.stringify(err);
       setError(msg || 'Failed to load run');
     } finally {
       setLoading(false);
@@ -281,7 +296,12 @@ export default function ExecutionViewer() {
         ticketInput: data.ticketInput, workflow: data.workflow, message: data.message,
       });
       setTimeout(() => setAnimateNodes(true), 50);
-    } catch (err: any) { setError(err.message ?? 'Unknown error'); } finally { setLoading(false); }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
   }, [ticketText, customerName]);
 
   const totalDuration = result?.executionHistory.reduce((s, n) => s + (n.durationMs ?? 0), 0) ?? 0;

@@ -12,6 +12,52 @@ export class ChatwootIntegrationService {
     this.chatwootBaseUrl = process.env.CHATWOOT_BASE_URL || 'http://chatwoot:3000';
   }
 
+  async handleInboundMessage(input: {
+    tenantId: string;
+    channelType: ChannelType;
+    sender: {
+      id: string;
+      name?: string;
+      username?: string;
+      phone?: string;
+      email?: string;
+      avatar?: string;
+    };
+    content: string;
+    metadata?: any;
+  }): Promise<void> {
+    const accountId =
+      (input.metadata?.chatwootAccountId as string | undefined) ||
+      process.env.CHATWOOT_ACCOUNT_ID ||
+      '';
+
+    const inboxId =
+      (input.metadata?.chatwootInboxId as string | undefined) ||
+      process.env.CHATWOOT_INBOX_ID ||
+      '';
+
+    if (!accountId || !inboxId) {
+      this.logger.warn(
+        `Chatwoot account/inbox not configured (tenantId=${input.tenantId}, channelType=${input.channelType}). Skipping inbound message publish.`,
+      );
+      return;
+    }
+
+    const message: IncomingMessage = {
+      id: String(input.metadata?.messageId || input.metadata?.messageSid || input.metadata?.id || Date.now()),
+      channelExternalId: `${input.channelType}`,
+      sender: input.sender,
+      content: {
+        type: 'text',
+        text: input.content,
+      },
+      timestamp: Date.now(),
+      metadata: input.metadata,
+    };
+
+    await this.createMessage(accountId, inboxId, message);
+  }
+
   /**
    * Get existing Chatwoot inbox or create a new one for a channel
    */
@@ -56,7 +102,7 @@ export class ChatwootIntegrationService {
         this.httpService.post(
           `${this.chatwootBaseUrl}/api/v1/accounts/${accountId}/contacts`,
           { contact: contactPayload },
-          { headers: this.buildHeaders() },
+          { headers: this.buildHeaders(process.env.CHATWOOT_MASTER_API_TOKEN || '') },
         ),
       );
 
@@ -71,7 +117,7 @@ export class ChatwootIntegrationService {
             contact_id: contactId,
             status: 'open',
           },
-          { headers: this.buildHeaders() },
+          { headers: this.buildHeaders(process.env.CHATWOOT_MASTER_API_TOKEN || '') },
         ),
       );
 
@@ -102,7 +148,7 @@ export class ChatwootIntegrationService {
           `${this.chatwootBaseUrl}/api/v1/accounts/${accountId}/conversations`,
           {
             params: { inbox_id: inboxId, status: 'open' },
-            headers: this.buildHeaders(),
+            headers: this.buildHeaders(process.env.CHATWOOT_MASTER_API_TOKEN || ''),
           },
         ),
       );
@@ -153,7 +199,7 @@ export class ChatwootIntegrationService {
             content_attributes: content.attributes,
             attachments: content.attachments,
           },
-          { headers: this.buildHeaders() },
+          { headers: this.buildHeaders(process.env.CHATWOOT_MASTER_API_TOKEN || '') },
         ),
       );
 
@@ -176,8 +222,8 @@ export class ChatwootIntegrationService {
       // Format varies based on event type (message_created, etc.)
       if (payload.event === 'message_created' && payload.message_type === 'outgoing') {
         return {
-          id: payload.id,
-          recipientId: payload.conversation?.contact_inbox?.contact?.id,
+          id: String(payload.id),
+          recipientId: payload.conversation?.contact_inbox?.source_id || payload.conversation?.contact_inbox?.contact?.id,
           content: {
             type: 'text',
             text: payload.content,
@@ -211,10 +257,7 @@ export class ChatwootIntegrationService {
             },
           },
           {
-            headers: {
-              'Content-Type': 'application/json',
-              'api_access_token': apiToken,
-            },
+            headers: this.buildHeaders(apiToken),
           },
         ),
       );
@@ -226,11 +269,10 @@ export class ChatwootIntegrationService {
     }
   }
 
-  private buildHeaders(): Record<string, string> {
+  private buildHeaders(apiToken: string): Record<string, string> {
     return {
       'Content-Type': 'application/json',
-      // This should use the account-specific API token
-      'api_access_token': process.env.CHATWOOT_MASTER_API_TOKEN || '',
+      'api_access_token': apiToken,
     };
   }
 

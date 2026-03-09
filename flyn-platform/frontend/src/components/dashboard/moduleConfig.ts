@@ -33,8 +33,8 @@ export interface ModuleConfig {
   addInviteEntityType?: "member" | "guest" | "attendee";
   /** Layer 3: Table configuration */
   tableTitle?: string;
-  columns: TableColumn<any>[];
-  tableData: any[];
+  columns: TableColumn<Record<string, unknown>>[];
+  tableData: unknown[];
   /** Show health status chips in table */
   showHealthStatus?: boolean;
   /** Support tabbed profile view (Coaches) */

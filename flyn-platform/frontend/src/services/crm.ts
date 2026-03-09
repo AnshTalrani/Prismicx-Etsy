@@ -4,7 +4,8 @@
  * Wraps the /api/crm/* endpoints for use in React components.
  */
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://pjpmzvu7wn.us-east-1.awsapprunner.com';
+console.log('[CRM Service] Using API_BASE:', API_BASE);
 
 export interface Contact {
     _id?: string;

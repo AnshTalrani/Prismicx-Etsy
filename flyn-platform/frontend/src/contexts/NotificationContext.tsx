@@ -108,6 +108,10 @@ export interface Notification {
   dismissed: boolean;
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === "object" && value !== null;
+};
+
 // ============================================
 // NOTIFICATION TEMPLATES - Source of truth
 // ============================================
@@ -492,14 +496,31 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const [state, setState] = useState<NotificationContextState>(() => {
     const stored = localStorage.getItem("flyn_notifications");
     if (stored) {
-      const parsed = JSON.parse(stored);
+      const parsed = JSON.parse(stored) as unknown;
+      const parsedObj = isRecord(parsed) ? parsed : {};
+      const rawNotifications = Array.isArray(parsedObj.notifications) ? parsedObj.notifications : [];
+      const notifications = rawNotifications.map((n: unknown) => {
+        const nObj = isRecord(n) ? n : {};
+        const createdAtRaw = nObj.createdAt;
+        const readAtRaw = nObj.readAt;
+
+        return {
+          ...nObj,
+          createdAt: new Date(
+            typeof createdAtRaw === "string" || typeof createdAtRaw === "number"
+              ? createdAtRaw
+              : Date.now(),
+          ),
+          readAt:
+            typeof readAtRaw === "string" || typeof readAtRaw === "number"
+              ? new Date(readAtRaw)
+              : null,
+        } as Notification;
+      });
       return {
-        ...parsed,
-        notifications: parsed.notifications.map((n: any) => ({
-          ...n,
-          createdAt: new Date(n.createdAt),
-          readAt: n.readAt ? new Date(n.readAt) : null,
-        })),
+        notifications,
+        activeBanner: null,
+        activeModal: null,
       };
     }
     return {

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type ComponentProps } from "react";
 import { Send, ChevronLeft, Check, CheckCheck, AlertCircle, Mail, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Conversation, Message, QuickReply } from "@/types/inbox";
@@ -139,6 +139,13 @@ export function ChatThread({ conversation, quickReplies, onSendMessage, onBack }
     onSendMessage(text);
   };
 
+  const statusForBadge: ComponentProps<typeof StatusBadge>['status'] =
+    conversation.status === 'open'
+      ? 'active'
+      : conversation.status === 'pending' || conversation.status === 'resolved' || conversation.status === 'snoozed'
+        ? conversation.status
+        : 'active';
+
   return (
     <div className="flex flex-col h-full bg-card rounded-xl border shadow-sm overflow-hidden">
       {/* Header */}
@@ -163,7 +170,7 @@ export function ChatThread({ conversation, quickReplies, onSendMessage, onBack }
         </Avatar>
         <div className="flex-1">
           <h3 className="font-semibold text-sm">{conversation.contact.name}</h3>
-          <StatusBadge status={conversation.status === "open" ? "active" : (conversation.status as any)} />
+          <StatusBadge status={statusForBadge} />
         </div>
       </div>
 

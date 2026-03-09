@@ -35,6 +35,10 @@ type ConnectForm = {
   callbackUrl: string;
 };
 
+const isConnectMode = (value: string): value is ConnectForm['mode'] => {
+  return value === 'api_connector' || value === 'native_chatwoot';
+};
+
 const CHANNEL_TYPE_LABELS: Partial<Record<ChannelType, string>> = {
   whatsapp: "WhatsApp Business API",
   email: "Email",
@@ -222,7 +226,10 @@ const ChannelSettings = () => {
                 <Label>Connection Mode</Label>
                 <Select
                   value={form.mode}
-                  onValueChange={(v) => setForm((prev) => ({ ...prev, mode: v as any }))}
+                  onValueChange={(v) => {
+                    if (!isConnectMode(v)) return;
+                    setForm((prev) => ({ ...prev, mode: v }));
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select" />

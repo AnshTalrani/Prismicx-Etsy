@@ -40,7 +40,7 @@ export interface ChannelCredentials {
   smtpPassword?: string;
 
   // Generic
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface ChannelConfig {

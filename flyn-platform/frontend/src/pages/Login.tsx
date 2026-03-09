@@ -25,6 +25,18 @@ const Login = () => {
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
 
+  const state = location.state as unknown;
+  const fromPathname =
+    state &&
+    typeof state === 'object' &&
+    'from' in state &&
+    (state as { from?: unknown }).from &&
+    typeof (state as { from?: unknown }).from === 'object' &&
+    (state as { from?: { pathname?: unknown } }).from?.pathname &&
+    typeof (state as { from?: { pathname?: unknown } }).from?.pathname === 'string'
+      ? (state as { from?: { pathname: string } }).from.pathname
+      : undefined;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -35,7 +47,6 @@ const Login = () => {
       if (success) {
         const nextRaw = searchParams.get("next") || undefined;
         const next = nextRaw ? decodeURIComponent(nextRaw) : undefined;
-        const fromPathname = (location.state as any)?.from?.pathname as string | undefined;
         navigate(next || fromPathname || "/dashboard", { replace: true });
       } else {
         setError(t("auth.invalidCredentials"));

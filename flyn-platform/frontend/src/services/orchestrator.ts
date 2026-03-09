@@ -198,7 +198,7 @@ class OrchestratorApiClient {
                 target: edge.target,
                 // Prefer the logical routing handle stored on import (conditionHandle)
                 // over the visual sourceHandle, which is always null on generic nodes.
-                sourceHandle: (edge.data as any)?.conditionHandle ?? edge.sourceHandle ?? undefined,
+                sourceHandle: (edge.data as { conditionHandle?: string } | null | undefined)?.conditionHandle ?? edge.sourceHandle ?? undefined,
             })),
             execution_plan: {
                 startNodeId,
@@ -244,7 +244,7 @@ class OrchestratorApiClient {
                     description: config.description,
                 };
 
-            case 'action':
+            case 'action': {
                 // Map frontend action types to backend action types
                 let actionType = config.action_type || 'log';
                 if (actionType === 'webhook') {
@@ -302,6 +302,8 @@ class OrchestratorApiClient {
                     retryPolicy: config.retry_policy,
                     script: config.script,     // Transform actions use custom JS script
                 };
+
+            }
 
             case 'wait': {
                 // Map frontend 'signal' to backend 'event'

@@ -16,6 +16,9 @@ import {
   useReactFlow,
   BackgroundVariant,
   Node,
+  Edge,
+  type NodeTypes,
+  type EdgeTypes,
 } from "@xyflow/react";
 import { useTheme } from "next-themes";
 import "@xyflow/react/dist/style.css";
@@ -121,6 +124,10 @@ const PALETTE_COLORS: Record<string, { accent: string; icon: string }> = {
   freelancer: { accent: 'border-l-teal-600',     icon: 'text-teal-400' },
   coaches:    { accent: 'border-l-violet-500',   icon: 'text-violet-400' },
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
 
 // ============================================================================
 // NODE PALETTE ITEM
@@ -444,25 +451,40 @@ const FlowCanvas: React.FC = () => {
    * that the visual builder understands, then load into the store.
    */
   const loadFlowFromData = useCallback(
-    (rawNodes: Array<{ id: string; type: string; name: string; config: Record<string, unknown>; position: { x: number; y: number } }>,
-      rawEdges: Array<{ id: string; source: string; target: string; sourceHandle?: string }>) => {
+    (
+      rawNodes: unknown[],
+      rawEdges: unknown[],
+    ) => {
       // Decision / AI-decision nodes use DecisionNode which has explicit
       // source handles id="true" and id="false". All others use GenericNodeV2
       // which has only one source handle id="source".
       const DECISION_TYPES = new Set(['decision', 'ai_decision']);
 
-      const flowNodes: FlowNode[] = rawNodes.map((n) => {
-        const schema = NODE_SCHEMAS[n.type] ?? NODE_SCHEMAS['action'];
+      const flowNodes: FlowNode[] = rawNodes
+        .map((node) => (isRecord(node) ? node : null))
+        .filter((node): node is Record<string, unknown> => Boolean(node))
+        .map((n) => {
+        const id = typeof n.id === 'string' ? n.id : String(n.id ?? '');
+        const type = typeof n.type === 'string' ? n.type : String(n.type ?? 'action');
+        const name = typeof n.name === 'string' ? n.name : String(n.name ?? type);
+        const config = isRecord(n.config) ? (n.config as Record<string, unknown>) : {};
+        const pos = isRecord(n.position) ? n.position : {};
+        const position = {
+          x: typeof pos.x === 'number' ? pos.x : 0,
+          y: typeof pos.y === 'number' ? pos.y : 0,
+        };
+
+        const schema = NODE_SCHEMAS[type] ?? NODE_SCHEMAS['action'];
 
         // When importing from a flow JSON that uses entityData (e.g. seed flows),
         // unpack it into op_fields so the PropertyPanel form shows values correctly.
         // entityData remains in config so the executor can still read it via template interpolation.
-        let importedConfig = { ...n.config };
+        let importedConfig: Record<string, unknown> = { ...config };
         if (
           importedConfig.entityData &&
           typeof importedConfig.entityData === 'string' &&
           !importedConfig.op_fields &&
-          ['hr', 'church', 'coaches', 'freelancer'].includes(n.type)
+          ['hr', 'church', 'coaches', 'freelancer'].includes(type)
         ) {
           try {
             importedConfig = { ...importedConfig, op_fields: JSON.parse(importedConfig.entityData as string) };
@@ -470,12 +492,12 @@ const FlowCanvas: React.FC = () => {
         }
 
         return {
-            id: n.id,
-            type: DECISION_TYPES.has(n.type) ? 'decision' : 'generic',
-            position: n.position,
+            id,
+            type: DECISION_TYPES.has(type) ? 'decision' : 'generic',
+            position,
             data: {
-              label: n.name,
-              nodeType: n.type,
+              label: name,
+              nodeType: type,
               schema,
               config: importedConfig,
             },
@@ -493,9 +515,11 @@ const FlowCanvas: React.FC = () => {
         flowNodes.map((n) => [n.id, n.data.nodeType ?? '']),
       );
 
-      const flowEdges = rawEdges
+      const flowEdges: Edge[] = rawEdges
+        .map((edge) => (isRecord(edge) ? edge : null))
+        .filter((edge): edge is Record<string, unknown> => Boolean(edge))
         // Drop edges whose source or target node is missing
-        .filter((e) => nodeIdSet.has(e.source) && nodeIdSet.has(e.target))
+        .filter((e) => typeof e.source === 'string' && typeof e.target === 'string' && nodeIdSet.has(e.source) && nodeIdSet.has(e.target))
         .map((e, idx) => {
           // React Flow matches edges to handles by the handle's `id` prop.
           //
@@ -507,8 +531,10 @@ const FlowCanvas: React.FC = () => {
           //   drops the connection. Fix: set sourceHandle to null so it binds
           //   to the single real handle, and store the logical value in
           //   edge.data.conditionHandle for the compile → backend step.
-          const isFromDecisionNode = decisionNodeIds.has(e.source);
-          const rawHandle = e.sourceHandle ?? null;
+          const source = String(e.source);
+          const target = String(e.target);
+          const isFromDecisionNode = decisionNodeIds.has(source);
+          const rawHandle = typeof e.sourceHandle === 'string' ? e.sourceHandle : null;
 
           // Normalise incoming handle names to the canonical "true"/"false" that
           // DecisionNode uses. Legacy JSONs may use "cond_positive"/"cond_negative".
@@ -524,13 +550,13 @@ const FlowCanvas: React.FC = () => {
             logicalHandle = normalised;
           }
 
-          const srcNodeType = nodeTypeMap.get(e.source) ?? '';
+          const srcNodeType = nodeTypeMap.get(source) ?? '';
           const srcEdgeColor = getNodeColor(srcNodeType);
 
           return {
-            id: e.id ?? `imported_edge_${idx}`,
-            source: e.source,
-            target: e.target,
+            id: typeof e.id === 'string' ? e.id : `imported_edge_${idx}`,
+            source,
+            target,
             sourceHandle: visualHandle,   // null for generic nodes, "true"/"false" for decision nodes
             targetHandle: null,
             type: 'colored',
@@ -553,7 +579,7 @@ const FlowCanvas: React.FC = () => {
       // Single atomic update — prevents React Flow firing spurious onEdgesChange
       // "remove" events between a setNodes + setEdges two-step, which was
       // silently dropping multi-outgoing edges on import.
-      loadFlow(flowNodes, Array.from(edgeMap.values()) as any);
+      loadFlow(flowNodes, Array.from(edgeMap.values()));
     },
     [loadFlow],
   );
@@ -570,14 +596,13 @@ const FlowCanvas: React.FC = () => {
     }
 
     // Accept both compiled workflow format (compiled_nodes) and raw {nodes, edges}
-    const rawNodes =
-      (parsed.compiled_nodes as any[]) ??
-      (parsed.nodes as any[]) ??
-      [];
-    const rawEdges =
-      (parsed.compiled_edges as any[]) ??
-      (parsed.edges as any[]) ??
-      [];
+    const compiledNodes = isRecord(parsed) ? parsed.compiled_nodes : undefined;
+    const nodes = isRecord(parsed) ? parsed.nodes : undefined;
+    const compiledEdges = isRecord(parsed) ? parsed.compiled_edges : undefined;
+    const edges = isRecord(parsed) ? parsed.edges : undefined;
+
+    const rawNodes = Array.isArray(compiledNodes) ? compiledNodes : Array.isArray(nodes) ? nodes : [];
+    const rawEdges = Array.isArray(compiledEdges) ? compiledEdges : Array.isArray(edges) ? edges : [];
 
     if (!Array.isArray(rawNodes) || rawNodes.length === 0) {
       setImportError('No nodes found. Expected `compiled_nodes` or `nodes` array.');
@@ -920,8 +945,8 @@ const FlowCanvas: React.FC = () => {
             onDragOver={onDragOver}
             onPaneClick={onPaneClick}
             onNodeClick={onNodeClick}
-            nodeTypes={nodeTypes as any}
-            edgeTypes={edgeTypes as any}
+            nodeTypes={nodeTypes as unknown as NodeTypes}
+            edgeTypes={edgeTypes as unknown as EdgeTypes}
             fitView
             deleteKeyCode={["Backspace", "Delete"]}
             proOptions={{ hideAttribution: true }}
