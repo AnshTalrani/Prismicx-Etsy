@@ -1,6 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ChevronUp, ChevronDown, ChevronsUpDown, MoreHorizontal, Check, Save, Eye } from "lucide-react";
+import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight, MoreHorizontal, Check, Save, Eye, Trash2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -18,6 +18,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -64,6 +72,8 @@ interface EnhancedDataTableProps<T> {
   onSaveView?: () => void;
   /** Row click handler */
   onRowClick?: (row: T) => void;
+  /** Delete row handler — shows confirmation dialog then calls this */
+  onDeleteRow?: (id: string) => Promise<void> | void;
   /** Empty state message */
   emptyMessage?: string;
   /** Table title */
@@ -88,13 +98,23 @@ export function EnhancedDataTable<T extends Record<string, unknown>>({
   onViewChange,
   onSaveView,
   onRowClick,
+  onDeleteRow,
   emptyMessage = "No data to display",
   title,
   className,
 }: EnhancedDataTableProps<T>) {
+  const PAGE_SIZE = 10;
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Clamp current page to remain valid after data changes (e.g. after delete)
+  useEffect(() => {
+    setCurrentPage((p) => Math.min(p, Math.max(1, Math.ceil(data.length / PAGE_SIZE))));
+  }, [data.length]);
 
   const renderCellValue = (value: unknown): React.ReactNode => {
     if (value === null || value === undefined) return null;
@@ -129,6 +149,17 @@ export function EnhancedDataTable<T extends Record<string, unknown>>({
       return sortDirection === "asc" ? comparison : -comparison;
     });
   }, [data, sortKey, sortDirection]);
+
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(sortedData.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedData = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return sortedData.slice(start, start + PAGE_SIZE);
+  }, [sortedData, safePage]);
+
+  const firstItem = sortedData.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const lastItem = Math.min(safePage * PAGE_SIZE, sortedData.length);
 
   // Handle sort
   const handleSort = (key: string) => {
@@ -198,6 +229,7 @@ export function EnhancedDataTable<T extends Record<string, unknown>>({
   }
 
   return (
+    <>
     <Card className={cn("border-0 flyn-card overflow-hidden", className)}>
       {/* Header with views and bulk actions */}
       {(title || savedViews.length > 0 || hasSelected) && (
@@ -294,7 +326,7 @@ export function EnhancedDataTable<T extends Record<string, unknown>>({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sortedData.map((row, i) => {
+              {pagedData.map((row) => {
                 const rowId = String(row[rowKey]);
                 const isSelected = selectedRows.has(rowId);
 
@@ -336,7 +368,11 @@ export function EnhancedDataTable<T extends Record<string, unknown>>({
                           </DropdownMenuItem>
                           <DropdownMenuItem>Edit</DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-destructive">
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onClick={() => setPendingDeleteId(rowId)}
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
                             Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -349,6 +385,75 @@ export function EnhancedDataTable<T extends Record<string, unknown>>({
           </Table>
         </motion.div>
       </CardContent>
+
+      {/* Pagination Footer */}
+      {sortedData.length > PAGE_SIZE && (
+        <div className="flex items-center justify-between px-5 py-3 border-t border-white/5">
+          <span className="text-xs text-slate-500">
+            Showing {firstItem}–{lastItem} of {sortedData.length}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+              className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="text-xs text-slate-400 min-w-[60px] text-center">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={safePage >= totalPages}
+              className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </Card>
+
+    {/* Delete Confirmation Dialog */}
+    {onDeleteRow && (
+      <Dialog open={pendingDeleteId !== null} onOpenChange={(open) => { if (!open && !isDeleting) setPendingDeleteId(null); }}>
+        <DialogContent className="bg-slate-900 border-white/10 text-white">
+          <DialogHeader>
+            <DialogTitle>Confirm Delete</DialogTitle>
+            <DialogDescription className="text-slate-400">
+              Are you sure you want to delete this record? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="pt-4">
+            <Button
+              variant="ghost"
+              onClick={() => setPendingDeleteId(null)}
+              disabled={isDeleting}
+              className="text-slate-400 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={async () => {
+                if (!pendingDeleteId) return;
+                setIsDeleting(true);
+                try {
+                  await onDeleteRow(pendingDeleteId);
+                } finally {
+                  setIsDeleting(false);
+                  setPendingDeleteId(null);
+                }
+              }}
+            >
+              {isDeleting ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )}
+    </>
   );
 }

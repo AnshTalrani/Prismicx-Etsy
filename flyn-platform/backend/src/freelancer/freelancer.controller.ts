@@ -15,7 +15,7 @@
  */
 
 import {
-    Controller, Get, Post, Param, Body, Query,
+    Controller, Get, Post, Delete, Param, Body, Query, HttpCode,
 } from '@nestjs/common';
 import { FreelancerService } from './freelancer.service';
 
@@ -102,5 +102,11 @@ export class FreelancerController {
             outstandingAmount: outstanding,
             projectStatusBreakdown: Object.entries(byStatus).map(([status, count]) => ({ status, count })),
         };
+    }
+
+    @Delete('projects/:id')
+    @HttpCode(200)
+    async deleteProject(@Param('id') id: string) {
+        return { success: await this.freelancerService.deleteProject(id) };
     }
 }

@@ -15,7 +15,7 @@
  */
 
 import {
-    Controller, Get, Post, Param, Body, Query,
+    Controller, Get, Post, Delete, Param, Body, Query, HttpCode,
 } from '@nestjs/common';
 import { CoachesService } from './coaches.service';
 
@@ -102,5 +102,11 @@ export class CoachesController {
             averageProgressRating: avgRating,
             programBreakdown: Object.entries(byProgram).map(([program, count]) => ({ program, count })),
         };
+    }
+
+    @Delete('clients/:id')
+    @HttpCode(200)
+    async deleteClient(@Param('id') id: string) {
+        return { success: await this.coachesService.deleteClient(id) };
     }
 }

@@ -87,4 +87,15 @@ export const coachesService = {
     if (!res.ok) return { totalClients: 0, activeClients: 0, totalSessions: 0, completedSessions: 0, averageProgressRating: 0, programBreakdown: [] };
     return res.json();
   },
+
+  deleteClient: async (id: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${BASE}/clients/${id}`, { method: 'DELETE' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      return json.success !== false;
+    } catch {
+      return false;
+    }
+  },
 };

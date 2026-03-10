@@ -15,7 +15,7 @@
  */
 
 import {
-    Controller, Get, Post, Param, Body, Query,
+    Controller, Get, Post, Delete, Param, Body, Query, HttpCode,
 } from '@nestjs/common';
 import { ChurchService } from './church.service';
 
@@ -81,6 +81,18 @@ export class ChurchController {
     @Post('events')
     async createEvent(@Body() body: any) {
         return this.churchService.createEvent(body);
+    }
+
+    @Delete('members/:id')
+    @HttpCode(200)
+    async deleteMember(@Param('id') id: string) {
+        return { success: await this.churchService.deleteMember(id) };
+    }
+
+    @Delete('events/:id')
+    @HttpCode(200)
+    async deleteEvent(@Param('id') id: string) {
+        return { success: await this.churchService.deleteEvent(id) };
     }
 
     // ── Stats ────────────────────────────────────────────────────────────────

@@ -15,7 +15,7 @@
  */
 
 import {
-    Controller, Get, Post, Param, Body, Query,
+    Controller, Get, Post, Delete, Param, Body, Query, HttpCode,
 } from '@nestjs/common';
 import { HRService } from './hr.service';
 
@@ -83,6 +83,12 @@ export class HRController {
     // ── Stats ────────────────────────────────────────────────────────────────
 
     // ── Seed ──────────────────────────────────────────────────────────────────
+
+    @Delete('employees/:id')
+    @HttpCode(200)
+    async deleteEmployee(@Param('id') id: string) {
+        return { success: await this.hrService.deleteEmployee(id) };
+    }
 
     @Post('seed')
     async seedDemoData() {

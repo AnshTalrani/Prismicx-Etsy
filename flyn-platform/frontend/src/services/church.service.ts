@@ -71,4 +71,15 @@ export const churchService = {
     if (!res.ok) return [];
     return res.json();
   },
+
+  deleteMember: async (id: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${BASE}/members/${id}`, { method: 'DELETE' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      return json.success !== false;
+    } catch {
+      return false;
+    }
+  },
 };

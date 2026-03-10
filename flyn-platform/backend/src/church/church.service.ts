@@ -146,4 +146,24 @@ export class ChurchService {
         if (!result) return filters.eventType ? _events.filter((e) => e.eventType === filters.eventType) : [..._events];
         return result.data.map(mapEvent);
     }
+
+    async deleteMember(id: string): Promise<boolean> {
+        if (!this.nc.isConnected) {
+            const idx = _members.findIndex((m) => m._id === id);
+            if (idx === -1) return false;
+            _members.splice(idx, 1);
+            return true;
+        }
+        return this.nc.destroy(COL_MEMBERS, id);
+    }
+
+    async deleteEvent(id: string): Promise<boolean> {
+        if (!this.nc.isConnected) {
+            const idx = _events.findIndex((e) => e._id === id);
+            if (idx === -1) return false;
+            _events.splice(idx, 1);
+            return true;
+        }
+        return this.nc.destroy(COL_EVENTS, id);
+    }
 }

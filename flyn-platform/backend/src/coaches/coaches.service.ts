@@ -142,4 +142,14 @@ export class CoachesService {
         if (!result) return clientId ? _progress.filter((p) => p.clientId === clientId) : [..._progress];
         return result.data.map(mapProgress);
     }
+
+    async deleteClient(id: string): Promise<boolean> {
+        if (!this.nc.isConnected) {
+            const idx = _clients.findIndex((c) => c._id === id);
+            if (idx === -1) return false;
+            _clients.splice(idx, 1);
+            return true;
+        }
+        return this.nc.destroy(COL_CLIENTS, id);
+    }
 }

@@ -142,4 +142,14 @@ export class FreelancerService {
         if (!result) return projectId ? _invoices.filter((i) => i.projectId === projectId) : [..._invoices];
         return result.data.map(mapInvoice);
     }
+
+    async deleteProject(id: string): Promise<boolean> {
+        if (!this.nc.isConnected) {
+            const idx = _projects.findIndex((p) => p._id === id);
+            if (idx === -1) return false;
+            _projects.splice(idx, 1);
+            return true;
+        }
+        return this.nc.destroy(COL_PROJECTS, id);
+    }
 }

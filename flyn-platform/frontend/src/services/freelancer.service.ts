@@ -80,4 +80,15 @@ export const freelancerService = {
     if (!res.ok) return { totalProjects: 0, activeProjects: 0, totalHoursLogged: 0, totalRevenue: 0, outstandingAmount: 0, projectStatusBreakdown: [] };
     return res.json();
   },
+
+  deleteProject: async (id: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${BASE}/projects/${id}`, { method: 'DELETE' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      return json.success !== false;
+    } catch {
+      return false;
+    }
+  },
 };

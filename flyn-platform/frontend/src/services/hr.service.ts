@@ -70,4 +70,15 @@ export const hrService = {
     if (!res.ok) return [];
     return res.json();
   },
+
+  deleteEmployee: async (id: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${BASE}/employees/${id}`, { method: 'DELETE' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      return json.success !== false;
+    } catch {
+      return false;
+    }
+  },
 };

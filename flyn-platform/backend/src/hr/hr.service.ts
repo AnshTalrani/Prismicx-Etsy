@@ -396,4 +396,14 @@ export class HRService {
         this.logger.log(`HR seed complete: ${createdEmployees.length} employees, ${leaveCount} leave requests, ${attendanceCount} attendance logs`);
         return { employees: createdEmployees.length, leaveRequests: leaveCount, attendanceLogs: attendanceCount };
     }
+
+    async deleteEmployee(id: string): Promise<boolean> {
+        if (!this.nc.isConnected) {
+            const idx = _employees.findIndex((e) => e._id === id);
+            if (idx === -1) return false;
+            _employees.splice(idx, 1);
+            return true;
+        }
+        return this.nc.destroy(COL_EMPLOYEES, id);
+    }
 }
