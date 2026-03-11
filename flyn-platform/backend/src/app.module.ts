@@ -14,6 +14,7 @@ import { HRModule } from './hr/hr.module';
 import { ChurchModule } from './church/church.module';
 import { CoachesModule } from './coaches/coaches.module';
 import { FreelancerModule } from './freelancer/freelancer.module';
+import { EsimModule } from './esim/esim.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { FreelancerModule } from './freelancer/freelancer.module';
     ChurchModule,
     CoachesModule,
     FreelancerModule,
+    EsimModule,
   ],
   controllers: [AppController],
   providers: [AppService],

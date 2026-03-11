@@ -35,13 +35,14 @@ async function bootstrap() {
         .split(',')
         .map(o => o.trim())
         .filter(o => o.length > 0);
-      
+
       const defaultOrigins = [
         'http://localhost:8080',
         'http://localhost:8081',
         'http://localhost:5173',
         'http://127.0.0.1:5173',
         'https://myflynai.com',
+        'https://esim.myflynai.com',
         'https://app.myflynai.com',
       ];
 

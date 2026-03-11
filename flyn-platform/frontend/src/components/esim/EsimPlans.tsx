@@ -1,9 +1,62 @@
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Check, ArrowRight, Star } from "lucide-react";
+import { Check, ArrowRight, Star, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { esimService, EsimPackageSummary } from "@/services/esim.service";
 
 export const EsimPlans = () => {
-    const plans = [
+    const [popularPackages, setPopularPackages] = useState<EsimPackageSummary[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const load = async () => {
+            try {
+                setLoading(true);
+                const data = await esimService.getPopularPackages(3);
+                setPopularPackages(data);
+            } catch (err) {
+                console.error("Failed to load popular packages:", err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        load();
+    }, []);
+
+    // Map popular packages into display format, with middle one as "popular"
+    const plans = popularPackages.map((pkg, index) => {
+        const isRegional = pkg.countryCount > 1 && pkg.countryCount <= 40;
+        const isGlobal = pkg.countryCount > 40;
+        const type = isGlobal ? "Global" : isRegional ? "Regional" : "Local";
+        const badge = isGlobal ? "Worldwide" : isRegional ? "Multi-Country" : "Single Country";
+
+        return {
+            type,
+            badge,
+            example: isGlobal
+                ? `${pkg.countryCount}+ Countries`
+                : isRegional
+                    ? `${pkg.countryCount} Countries`
+                    : pkg.countries[0] || "Worldwide",
+            flag: isGlobal ? "🌍" : isRegional ? "🌐" : "",
+            data: pkg.unlimited ? "Unlimited" : `${pkg.dataQuantity} ${pkg.dataUnit}`,
+            validity: `${pkg.validity} ${pkg.validityUnit}${pkg.validity > 1 ? "s" : ""}`,
+            price: `$${pkg.price.toFixed(2)}`,
+            features: [
+                `${pkg.connectivity} data`,
+                pkg.tether ? "Hotspot capable" : null,
+                pkg.countryCount > 1 ? `Coverage in ${pkg.countryCount} countries` : null,
+                "Instant QR delivery",
+                "No contract required",
+                pkg.unlimited ? "Unlimited data" : null,
+            ].filter(Boolean) as string[],
+            popular: index === 1, // Middle plan is popular
+            pkg,
+        };
+    });
+
+    // Fallback static plans if API fails or is loading
+    const fallbackPlans = [
         {
             type: "Local",
             badge: "Single Country",
@@ -57,6 +110,8 @@ export const EsimPlans = () => {
         },
     ];
 
+    const displayPlans = plans.length > 0 ? plans : fallbackPlans;
+
     return (
         <section id="plans" className="py-20 lg:py-28 bg-[#0a0a1a] relative overflow-hidden">
             {/* Gradient accent */}
@@ -84,8 +139,15 @@ export const EsimPlans = () => {
                     </p>
                 </motion.div>
 
-                <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
-                    {plans.map((plan, index) => (
+                {loading && (
+                    <div className="flex items-center justify-center py-12">
+                        <Loader2 className="w-6 h-6 text-emerald-400 animate-spin" />
+                        <span className="ml-3 text-white/40">Loading plans...</span>
+                    </div>
+                )}
+
+                <div className={`grid md:grid-cols-3 gap-6 lg:gap-8 ${loading ? "opacity-50" : ""}`}>
+                    {displayPlans.map((plan, index) => (
                         <motion.div
                             key={plan.type}
                             initial={{ opacity: 0, y: 30 }}
