@@ -73,6 +73,9 @@ export enum NodeType {
     FREELANCER = 'freelancer',
     COACHES = 'coaches',
 
+    // Dynamic agent nodes
+    VOICE_AGENT = 'voice_agent',
+
     // Inbox / Messaging nodes
     INBOX_TRIGGER = 'inbox_trigger',
     SEND_REPLY = 'send_reply',

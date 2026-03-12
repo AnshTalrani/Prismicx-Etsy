@@ -8,6 +8,7 @@ import React from 'react';
 import { X, Trash2 } from 'lucide-react';
 import { useFlowStore, useSelectedNode } from '@/hooks/useFlowStore';
 import { SchemaField } from '@/config/nodeSchemas';
+import { useDynamicSchemaFields } from '@/hooks/useDynamicSchemaFields';
 import { Button } from '@/components/ui/button';
 import NodeTestPanel from './NodeTestPanel';
 import {
@@ -330,6 +331,10 @@ const PropertyPanel: React.FC = () => {
   }
 
   const schema = selectedNode.data.schema;
+  const dynamicFields = useDynamicSchemaFields(
+    selectedNode.data.nodeType,
+    schema?.fields || [],
+  );
   const IconComponent = schema?.iconComponent;
 
   return (
@@ -365,7 +370,7 @@ const PropertyPanel: React.FC = () => {
         onWheel={(e) => e.stopPropagation()}
       >
         <div className="p-4 space-y-4">
-          {schema?.fields?.map((field) => renderField(field))}
+          {dynamicFields.map((field) => renderField(field))}
         </div>
       </div>
 

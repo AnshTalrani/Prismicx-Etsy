@@ -1344,6 +1344,42 @@ last_order_date = right.last_order_date`,
   },
 
   // ---------------------------------------------------------------------------
+  // VOICE AGENT NODE - Dynamic (user-created) AI Voice Agent
+  // ---------------------------------------------------------------------------
+  voice_agent: {
+    type: 'voice_agent',
+    label: 'Voice Agent',
+    icon: 'Bot',
+    iconComponent: Bot,
+    color: 'from-indigo-500 to-purple-600',
+    category: 'ai',
+    description: 'Execute a custom voice agent created in the Agent Builder. Select a saved agent and trigger an outbound call.',
+    fields: [
+      {
+        name: 'agent_id',
+        label: 'Select Agent',
+        type: 'select',
+        required: true,
+        options: [], // Populated dynamically from useAgentStore
+        placeholder: 'Choose a saved agent…',
+      },
+      {
+        name: 'customer_number',
+        label: 'Customer Phone Number',
+        type: 'text',
+        required: true,
+        placeholder: '+1234567890 or {{trigger.phone}}',
+      },
+      {
+        name: 'phone_number_id',
+        label: 'Vapi Phone Number ID (Optional)',
+        type: 'text',
+        placeholder: 'Overrides default Vapi phone number',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
   // SPLIT NODE - Fork into parallel branches
   // ---------------------------------------------------------------------------
   split: {

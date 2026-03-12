@@ -21,6 +21,7 @@ import {
   Trash2 
 } from 'lucide-react';
 import { SchemaField } from '@/config/nodeSchemas';
+import { useDynamicSchemaFields } from '@/hooks/useDynamicSchemaFields';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -70,6 +71,10 @@ const NODE_COLORS: Record<string, { bg: string; border: string; accent: string; 
   vapi: {
     bg: 'bg-card', border: 'border-purple-700/40',
     accent: 'bg-purple-700', icon: 'text-purple-400',
+  },
+  voice_agent: {
+    bg: 'bg-card', border: 'border-indigo-500/40',
+    accent: 'bg-indigo-500', icon: 'text-indigo-400',
   },
   webrtc: {
     bg: 'bg-card', border: 'border-sky-600/40',
@@ -380,7 +385,8 @@ const GenericNode: React.FC<GenericNodeProps> = ({ id, data, selected }) => {
   const isSelected = selectedNodeId === id || selected;
   const colors = NODE_COLORS[data.nodeType] || NODE_COLORS.default;
   const IconComponent = data.schema?.iconComponent;
-  const fields = data.schema?.fields || [];
+  const staticFields = data.schema?.fields || [];
+  const fields = useDynamicSchemaFields(data.nodeType, staticFields);
 
   // Handle node click
   const handleClick = useCallback((e: React.MouseEvent) => {

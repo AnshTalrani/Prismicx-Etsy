@@ -45,6 +45,7 @@ import { InboxTriggerExecutor } from './node-executor/executors/inbox-trigger.ex
 import { SendReplyExecutor } from './node-executor/executors/send-reply.executor';
 import { DecisionExecutor } from './node-executor/executors/decision.executor';
 import { AiActionExecutor } from './node-executor/executors/ai-action.executor';
+import { DynamicVoiceAgentExecutor } from '../agents';
 
 /**
  * Main Orchestrator Service
@@ -94,6 +95,7 @@ export class OrchestratorService implements OnModuleInit {
         private readonly sendReplyExecutor: SendReplyExecutor,
         private readonly decisionExecutor: DecisionExecutor,
         private readonly aiActionExecutor: AiActionExecutor,
+        private readonly dynamicVoiceAgentExecutor: DynamicVoiceAgentExecutor,
     ) { }
 
     onModuleInit() {
@@ -135,6 +137,7 @@ export class OrchestratorService implements OnModuleInit {
         this.executorRegistry.register(this.sendReplyExecutor);
         this.executorRegistry.register(this.decisionExecutor);
         this.executorRegistry.register(this.aiActionExecutor);
+        this.executorRegistry.register(this.dynamicVoiceAgentExecutor);
     }
 
     /**

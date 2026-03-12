@@ -1,13 +1,40 @@
-import { motion } from "framer-motion";
-import { Bot, Plus, MessageSquare, Phone, Mail, Sparkles, Mic, PhoneOff, Loader2, Radio, X } from "lucide-react";
+/**
+ * AI Agents Page — Production Rewrite
+ * ------------------------------------
+ * Displays agents from backend (via useAgentStore).
+ * Supports: create, edit, delete, Vapi voice call.
+ * Shares state with the Workflow Builder voice_agent node selector.
+ */
+
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Bot,
+  Plus,
+  MessageSquare,
+  Phone,
+  Mail,
+  Sparkles,
+  Mic,
+  PhoneOff,
+  Loader2,
+  Radio,
+  Pencil,
+  Trash2,
+  Search,
+  X,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import Vapi from "@vapi-ai/web";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useWebRTCCall } from "@/hooks/useWebRTCCall";
+import { useAgentStore } from "@/hooks/useAgentStore";
+import AgentBuilder from "@/components/agents/AgentBuilder";
+import type { Agent, CreateAgentPayload } from "@/services/agents";
 import {
   Dialog,
   DialogContent,
@@ -15,166 +42,292 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 
-const agents = [
+// ============================================================================
+// HELPERS
+// ============================================================================
+
+/**
+ * Safely extract a plain-string error message from any thrown value.
+ * Handles: Error instances, {message} objects, {error: {message}} nesting,
+ * arrays (Vapi validation), and raw strings.
+ */
+function extractErrorMessage(err: unknown): string {
+  if (!err) return "";
+  if (typeof err === "string") return err;
+  if (err instanceof Error) return err.message;
+  if (typeof err === "object") {
+    const obj = err as Record<string, unknown>;
+
+    // Direct .message (could be string or array)
+    if (obj.message) {
+      if (typeof obj.message === "string") return obj.message;
+      if (Array.isArray(obj.message)) return obj.message.join(", ");
+      return String(obj.message);
+    }
+
+    // Nested .error.message (Vapi SDK wraps errors)
+    if (obj.error && typeof obj.error === "object") {
+      const inner = obj.error as Record<string, unknown>;
+      if (typeof inner.message === "string") return inner.message;
+      if (Array.isArray(inner.message)) return inner.message.join(", ");
+    }
+
+    // Plain .error string
+    if (typeof obj.error === "string") return obj.error;
+
+    // Last resort
+    return JSON.stringify(err);
+  }
+  return String(err);
+}
+
+// ============================================================================
+// Built-in (seed) agents — always visible for demo purposes
+// ============================================================================
+
+const SEED_AGENTS: Agent[] = [
   {
-    id: 1,
-    name: "Olivia Fisher",
-    role: "AI Marketing Agent",
-    avatar: "OF",
-    skills: ["Marketing Automation", "Lead Generation"],
-    channels: ["Email", "WhatsApp"],
-    status: "active",
-  },
-  {
-    id: 2,
-    name: "Albert Nguyen",
-    role: "AI Sales Agent",
-    avatar: "AN",
-    skills: ["Sales Outreach", "Follow-ups"],
-    channels: ["Voice", "SMS"],
-    status: "active",
-    assistantId: "mock-vapi-assistant-id", // Placeholder for actual ID
-  },
-  {
-    id: 3,
-    name: "Sarah AI",
-    role: "AI Support Agent",
-    avatar: "SA",
-    skills: ["Customer Support", "FAQ Handling"],
-    channels: ["Web Chat", "Email"],
-    status: "idle",
-  },
-  {
-    id: 4,
+    id: "seed-morgan",
+    tenantId: "default-tenant",
     name: "Morgan",
     role: "Lead Qualification Agent",
     avatar: "MO",
     skills: ["Lead Qualification", "Sales Outreach"],
     channels: ["Voice"],
     status: "active",
-    assistantId: "6320989a-e507-46ce-8dd4-7a7ff22ba9c3",
+    vapiAssistantId: "6320989a-e507-46ce-8dd4-7a7ff22ba9c3",
+    firstMessage: "Hi there! I'm Morgan, your lead qualification specialist.",
+    modelProvider: "openai",
+    modelName: "gpt-4o",
+    voiceProvider: "11labs",
+    voiceId: "21m00Tcm4TlvDq8ikWAM",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    createdBy: "system",
   },
   {
-    id: 5,
+    id: "seed-feedback",
+    tenantId: "default-tenant",
     name: "Flyn Feedback Agent",
     role: "User Feedback & NPS Agent",
     avatar: "FF",
     skills: ["NPS Scoring", "Testimonial Collection"],
     channels: ["Voice", "Web Chat"],
     status: "active",
-    assistantId: "828e507f-7675-4753-94c8-d3dcefdb6ddf",
+    vapiAssistantId: "828e507f-7675-4753-94c8-d3dcefdb6ddf",
+    firstMessage: "Hello! I'd love to hear your feedback.",
+    modelProvider: "openai",
+    modelName: "gpt-4o",
+    voiceProvider: "11labs",
+    voiceId: "21m00Tcm4TlvDq8ikWAM",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    createdBy: "system",
   },
   {
-    id: 6,
+    id: "seed-hr",
+    tenantId: "default-tenant",
     name: "General Purpose HR Agent",
     role: "HR Support Agent",
     avatar: "HR",
     skills: ["PTO", "Payroll", "Onboarding"],
     channels: ["Voice"],
     status: "active",
-    assistantId: "24ef44c1-aafb-4355-bbf3-ff2b0768cb64",
-  },
-  {
-    id: 7,
-    name: "Freelancer Management Agent",
-    role: "Freelancer Onboarding",
-    avatar: "FM",
-    skills: ["Onboarding", "Freelancer Support"],
-    channels: ["Voice"],
-    status: "active",
-    assistantId: "fb5522f8-5218-4a45-b69d-bb5cdac2a6d5",
-  },
-  {
-    id: 8,
-    name: "Church Support Agent",
-    role: "Member & Volunteer Onboarding",
-    avatar: "CS",
-    skills: ["Member Onboarding", "Staff Support"],
-    channels: ["Voice"],
-    status: "active",
-    assistantId: "9b388d24-bf28-423f-a7d2-384dc4a8cb4a",
+    vapiAssistantId: "24ef44c1-aafb-4355-bbf3-ff2b0768cb64",
+    firstMessage: "Hello! I'm your HR assistant. How can I help?",
+    modelProvider: "openai",
+    modelName: "gpt-4o",
+    voiceProvider: "11labs",
+    voiceId: "21m00Tcm4TlvDq8ikWAM",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    createdBy: "system",
   },
 ];
+
+// ============================================================================
+// COMPONENT
+// ============================================================================
 
 const AIAgents = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const { agents: storeAgents, loading, fetchAgents, createAgent, updateAgent, deleteAgent } = useAgentStore();
 
-  // Vapi Voice State
+  // Merge seed + backend agents (deduplicate by id)
+  const agents = useMemo(() => {
+    const backendIds = new Set(storeAgents.map((a) => a.id));
+    const seeds = SEED_AGENTS.filter((s) => !backendIds.has(s.id));
+    return [...storeAgents, ...seeds];
+  }, [storeAgents]);
+
+  // Fetch on mount
+  useEffect(() => {
+    fetchAgents();
+  }, []);
+
+  // ── Search ──
+  const [search, setSearch] = useState("");
+  const filtered = useMemo(() => {
+    if (!search.trim()) return agents;
+    const q = search.toLowerCase();
+    return agents.filter(
+      (a) =>
+        a.name.toLowerCase().includes(q) ||
+        a.role?.toLowerCase().includes(q) ||
+        a.skills?.some((s) => s.toLowerCase().includes(q)),
+    );
+  }, [agents, search]);
+
+  // ── Vapi Voice ──
   const [callStatus, setCallStatus] = useState<"idle" | "loading" | "active">("idle");
-  const [activeAgentId, setActiveAgentId] = useState<number | null>(null);
+  const [activeAgentId, setActiveAgentId] = useState<string | null>(null);
   const vapiRef = useRef<Vapi | null>(null);
 
-  // WebRTC Voice State
+  // ── WebRTC ──
   const webrtc = useWebRTCCall();
-  const [webrtcAgentId, setWebrtcAgentId] = useState<number | null>(null);
+  const [webrtcAgentId, setWebrtcAgentId] = useState<string | null>(null);
 
-  // Agent detail/create dialog state
-  const [selectedAgent, setSelectedAgent] = useState<typeof agents[0] | null>(null);
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  // ── Dialogs ──
+  const [showBuilder, setShowBuilder] = useState(false);
+  const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
+  const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
+  const [deletingAgent, setDeletingAgent] = useState<Agent | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  // Initialize Vapi instances
+  // ── Init Vapi ──
   useEffect(() => {
     const publicKey = import.meta.env.VITE_VAPI_PUBLIC_KEY;
-    if (publicKey) {
-      vapiRef.current = new Vapi(publicKey);
+    if (!publicKey) return;
 
-      vapiRef.current.on('call-start', () => {
-        setCallStatus('active');
-        toast({ title: "Call Connected", description: "You are now speaking with the AI." });
-      });
+    // Route Vapi web-call creation through our backend to avoid CORS issues.
+    // The SDK sends POST <apiBaseUrl>/call/web — our backend proxies it to api.vapi.ai.
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
+      ? `${import.meta.env.VITE_API_BASE_URL.replace(/\/$/, '')}/vapi-proxy`
+      : undefined;
 
-      vapiRef.current.on('call-end', () => {
-        setCallStatus('idle');
-        setActiveAgentId(null);
-        toast({ title: "Call Ended", description: "The voice session has ended." });
-      });
+    vapiRef.current = new Vapi(publicKey, apiBaseUrl);
 
-      vapiRef.current.on('error', (e: unknown) => {
-        console.error("Vapi Error:", e);
-        setCallStatus('idle');
-        setActiveAgentId(null);
-        toast({
-          variant: "destructive",
-          title: "Connection Error",
-          description: "Could not connect to voice service. Check API keys.",
-        });
+    vapiRef.current.on("call-start", () => {
+      setCallStatus("active");
+      toast({ title: "Call Connected", description: "You are now speaking with the AI." });
+    });
+
+    vapiRef.current.on("call-end", () => {
+      setCallStatus("idle");
+      setActiveAgentId(null);
+      toast({ title: "Call Ended", description: "The voice session has ended." });
+    });
+
+    vapiRef.current.on("error", (e: unknown) => {
+      console.error("Vapi Error:", e);
+      setCallStatus("idle");
+      setActiveAgentId(null);
+
+      // Extract a plain-string message from the (potentially nested) error object.
+      // The Vapi SDK may emit objects like {type, error: {message, statusCode, ...}, ...}
+      // and `message` can be a string OR an array — always coerce to string.
+      const msg = extractErrorMessage(e) || "Could not connect to voice service.";
+
+      toast({
+        variant: "destructive",
+        title: "Voice Connection Error",
+        description: msg.length > 120 ? msg.slice(0, 120) + "…" : msg,
       });
-    }
+    });
 
     return () => {
-      if (vapiRef.current) {
-        vapiRef.current.stop();
-      }
+      vapiRef.current?.stop();
     };
   }, []);
 
-  const toggleVoiceCall = async (agent: typeof agents[0]) => {
+  const toggleVoiceCall = async (agent: Agent) => {
     if (!vapiRef.current) {
-      toast({
-        variant: "destructive",
-        title: "Configuration Missing",
-        description: "VAPI_PUBLIC_KEY is not configured.",
-      });
+      toast({ variant: "destructive", title: "Configuration Missing", description: "VAPI_PUBLIC_KEY is not configured." });
       return;
     }
-
-    if (callStatus === "active" || callStatus === "loading") {
+    if (callStatus !== "idle") {
       vapiRef.current.stop();
+      return;
+    }
+    if (!agent.vapiAssistantId) {
+      toast({ variant: "destructive", title: "No Vapi Assistant", description: "This agent has no Vapi assistant ID. Save it first to create one." });
       return;
     }
 
     try {
       setCallStatus("loading");
       setActiveAgentId(agent.id);
-      // Fallback to a blank assistant if no ID is provided
-      await vapiRef.current.start(agent.assistantId || undefined);
+
+      // Race the start call against a 30-second timeout
+      const timeout = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Voice connection timed out after 30 seconds.")), 30_000),
+      );
+      await Promise.race([vapiRef.current.start(agent.vapiAssistantId), timeout]);
     } catch (err) {
-      console.error(err);
+      console.error("toggleVoiceCall error:", err);
       setCallStatus("idle");
       setActiveAgentId(null);
+      const msg = extractErrorMessage(err) || "Failed to start voice call.";
+      toast({
+        variant: "destructive",
+        title: "Voice Call Failed",
+        description: msg.length > 140 ? msg.slice(0, 140) + "…" : msg,
+      });
     }
+  };
+
+  // ── Save handler ──
+  const handleSave = async (payload: Agent) => {
+    setSaving(true);
+    try {
+      if (editingAgent) {
+        await updateAgent(editingAgent.id, payload as unknown as CreateAgentPayload);
+        toast({ title: "Agent Updated", description: `"${payload.name}" has been updated.` });
+      } else {
+        await createAgent(payload as unknown as CreateAgentPayload);
+        toast({ title: "Agent Created", description: `"${payload.name}" has been created and synced with Vapi.` });
+      }
+      setShowBuilder(false);
+      setEditingAgent(null);
+    } catch (err) {
+      toast({ variant: "destructive", title: "Error", description: extractErrorMessage(err) || "Operation failed." });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deletingAgent) return;
+    try {
+      await deleteAgent(deletingAgent.id);
+      toast({ title: "Agent Deleted", description: `"${deletingAgent.name}" has been removed.` });
+    } catch (err) {
+      toast({ variant: "destructive", title: "Error", description: extractErrorMessage(err) || "Failed to delete agent." });
+    }
+    setDeletingAgent(null);
+  };
+
+  // ── Channel icon ──
+  const ChannelIcon = ({ channel }: { channel: string }) => {
+    const Icon = channel === "Voice" ? Phone : channel === "Email" ? Mail : MessageSquare;
+    return (
+      <div className="p-2 rounded-lg bg-muted" title={channel}>
+        <Icon className="h-4 w-4 text-muted-foreground" />
+      </div>
+    );
   };
 
   return (
@@ -188,95 +341,95 @@ const AIAgents = () => {
         >
           <div>
             <h1 className="text-3xl font-bold text-foreground">{t("aiAgents.title")}</h1>
-            <p className="text-muted-foreground mt-1">
-              {t("aiAgents.subtitle")}
-            </p>
+            <p className="text-muted-foreground mt-1">{t("aiAgents.subtitle")}</p>
           </div>
-          <Button className="flyn-button-gradient" onClick={() => setShowCreateDialog(true)}>
+          <Button
+            className="flyn-button-gradient"
+            onClick={() => { setEditingAgent(null); setShowBuilder(true); }}
+          >
             <Plus className="h-4 w-4 mr-2" />
             {t("aiAgents.createAgent")}
           </Button>
         </motion.div>
 
+        {/* Search */}
+        <div className="relative mb-6 max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search agents…" className="pl-9" />
+          {search && (
+            <button className="absolute right-3 top-1/2 -translate-y-1/2" onClick={() => setSearch("")}>
+              <X className="h-4 w-4 text-muted-foreground" />
+            </button>
+          )}
+        </div>
+
+        {/* Loading */}
+        {loading && agents.length === 0 && (
+          <div className="flex items-center justify-center h-64 text-muted-foreground">
+            <Loader2 className="h-6 w-6 animate-spin mr-2" />
+            Loading agents…
+          </div>
+        )}
+
         {/* Agents Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {agents.map((agent, index) => (
+          <AnimatePresence mode="popLayout">
+          {filtered.map((agent, index) => (
             <motion.div
               key={agent.id}
+              layout
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 + index * 0.05 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ delay: 0.05 + index * 0.03 }}
             >
-              <Card className="flyn-card border-0 overflow-hidden">
+              <Card className="flyn-card border-0 overflow-hidden group">
                 <CardContent className="p-6">
                   {/* Avatar & Status */}
                   <div className="flex flex-col items-center text-center mb-4">
                     <div className="relative">
                       <div className="w-20 h-20 rounded-full flyn-gradient-bg flex items-center justify-center text-white text-2xl font-bold">
-                        {agent.avatar}
+                        {agent.avatar || agent.name.slice(0, 2).toUpperCase()}
                       </div>
-                      <div
-                        className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-card ${agent.status === "active" ? "bg-emerald-500" : "bg-muted-foreground"
-                          }`}
-                      />
+                      <div className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-card ${agent.status === "active" ? "bg-emerald-500" : "bg-muted-foreground"}`} />
                     </div>
                     <h3 className="font-semibold text-lg mt-3">{agent.name}</h3>
                     <p className="text-sm text-muted-foreground">{agent.role}</p>
+                    {agent.vapiAssistantId && <Badge variant="outline" className="mt-1 text-[10px]">Vapi Synced</Badge>}
                   </div>
 
                   {/* Skills */}
-                  <div className="flex flex-wrap justify-center gap-2 mb-4">
-                    {agent.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="px-2.5 py-1 rounded-lg bg-secondary text-xs font-medium text-secondary-foreground"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+                  {agent.skills && agent.skills.length > 0 && (
+                    <div className="flex flex-wrap justify-center gap-2 mb-4">
+                      {agent.skills.map((skill) => (
+                        <span key={skill} className="px-2.5 py-1 rounded-lg bg-secondary text-xs font-medium text-secondary-foreground">{skill}</span>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Channels */}
                   <div className="flex justify-center gap-2 mb-4">
-                    {agent.channels.map((channel) => {
-                      const Icon = channel === "Voice" ? Phone
-                        : channel === "Email" ? Mail
-                          : MessageSquare;
-                      return (
-                        <div
-                          key={channel}
-                          className="p-2 rounded-lg bg-muted"
-                          title={channel}
-                        >
-                          <Icon className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                      );
-                    })}
+                    {agent.channels.map((c) => <ChannelIcon key={c} channel={c} />)}
                   </div>
 
                   {/* Action Buttons */}
                   <div className="flex gap-2 w-full mt-4">
                     <Button variant="secondary" className="flex-1" onClick={() => setSelectedAgent(agent)}>
                       <Sparkles className="h-4 w-4 mr-2" />
-                      {t("aiAgents.viewAgent")}
+                      View
                     </Button>
 
-                    {/* Voice Test Button for agents with Voice channel */}
-                    {agent.channels.includes("Voice") && (
+                    {agent.channels.includes("Voice") && agent.vapiAssistantId && (
                       <Button
                         variant={activeAgentId === agent.id ? "destructive" : "default"}
-                        className={`flex-1 ${activeAgentId === agent.id ? '' : 'flyn-button-gradient'}`}
+                        className={`flex-1 ${activeAgentId === agent.id ? "" : "flyn-button-gradient"}`}
                         onClick={() => toggleVoiceCall(agent)}
-                        disabled={callStatus === 'loading' && activeAgentId !== agent.id}
+                        disabled={callStatus === "loading" && activeAgentId !== agent.id}
                       >
                         {activeAgentId === agent.id ? (
                           <>
-                            {callStatus === 'loading' ? (
-                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            ) : (
-                              <PhoneOff className="h-4 w-4 mr-2" />
-                            )}
-                            {callStatus === 'loading' ? 'Connecting...' : 'End Call'}
+                            {callStatus === "loading" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <PhoneOff className="h-4 w-4 mr-2" />}
+                            {callStatus === "loading" ? "Connecting…" : "End Call"}
                           </>
                         ) : (
                           <>
@@ -286,51 +439,18 @@ const AIAgents = () => {
                         )}
                       </Button>
                     )}
+                  </div>
 
-                    {/* WebRTC Voice Button */}
-                    <Button
-                      id={`webrtc-btn-${agent.id}`}
-                      variant={webrtcAgentId === agent.id ? "destructive" : "outline"}
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => {
-                        if (webrtcAgentId === agent.id) {
-                          webrtc.endCall();
-                          setWebrtcAgentId(null);
-                        } else {
-                          setWebrtcAgentId(agent.id);
-                          webrtc.startCall().catch(() => setWebrtcAgentId(null));
-                        }
-                      }}
-                      disabled={
-                        (webrtcAgentId !== null && webrtcAgentId !== agent.id) ||
-                        webrtc.status === 'connecting'
-                      }
-                    >
-                      {webrtcAgentId === agent.id ? (
-                        <>
-                          {webrtc.status === 'connecting' ? (
-                            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                          ) : webrtc.status === 'processing' ? (
-                            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                          ) : (
-                            <PhoneOff className="h-4 w-4 mr-1" />
-                          )}
-                          {webrtc.status === 'connecting'
-                            ? 'Connecting...'
-                            : webrtc.status === 'processing'
-                              ? 'Processing...'
-                              : webrtc.status === 'recording'
-                                ? '🔴 Listening...'
-                                : 'End WebRTC'}
-                        </>
-                      ) : (
-                        <>
-                          <Radio className="h-4 w-4 mr-1" />
-                          WebRTC
-                        </>
-                      )}
+                  {/* Edit / Delete */}
+                  <div className="flex gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button variant="ghost" size="sm" className="flex-1" onClick={() => { setEditingAgent(agent); setShowBuilder(true); }}>
+                      <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
                     </Button>
+                    {!agent.id.startsWith("seed-") && (
+                      <Button variant="ghost" size="sm" className="flex-1 text-destructive hover:text-destructive" onClick={() => setDeletingAgent(agent)}>
+                        <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -338,20 +458,18 @@ const AIAgents = () => {
           ))}
 
           {/* Add New Agent Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-          >
-            <Card className="border-2 border-dashed border-muted-foreground/30 h-full min-h-[300px] cursor-pointer hover:border-primary/50 transition-colors" onClick={() => setShowCreateDialog(true)}>
+          </AnimatePresence>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+            <Card
+              className="border-2 border-dashed border-muted-foreground/30 h-full min-h-[300px] cursor-pointer hover:border-primary/50 transition-colors"
+              onClick={() => { setEditingAgent(null); setShowBuilder(true); }}
+            >
               <CardContent className="h-full flex flex-col items-center justify-center p-6">
                 <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4">
                   <Plus className="h-8 w-8 text-muted-foreground" />
                 </div>
                 <p className="font-medium text-muted-foreground">{t("aiAgents.createNewAgent")}</p>
-                <p className="text-sm text-muted-foreground/60 text-center mt-1">
-                  {t("aiAgents.createNewAgentDesc")}
-                </p>
+                <p className="text-sm text-muted-foreground/60 text-center mt-1">{t("aiAgents.createNewAgentDesc")}</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -365,7 +483,7 @@ const AIAgents = () => {
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-full flyn-gradient-bg flex items-center justify-center text-white font-bold">
-                      {selectedAgent.avatar}
+                      {selectedAgent.avatar || selectedAgent.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
                       <div>{selectedAgent.name}</div>
@@ -374,14 +492,38 @@ const AIAgents = () => {
                   </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 pt-2">
-                  <div>
-                    <h4 className="text-sm font-medium mb-2">Skills</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedAgent.skills.map((s) => (
-                        <span key={s} className="px-2.5 py-1 rounded-lg bg-secondary text-xs font-medium">{s}</span>
-                      ))}
+                  {selectedAgent.description && (
+                    <div>
+                      <h4 className="text-sm font-medium mb-1">Description</h4>
+                      <p className="text-sm text-muted-foreground">{selectedAgent.description}</p>
+                    </div>
+                  )}
+                  {selectedAgent.systemPrompt && (
+                    <div>
+                      <h4 className="text-sm font-medium mb-1">System Prompt</h4>
+                      <p className="text-xs text-muted-foreground bg-muted p-2 rounded whitespace-pre-wrap max-h-40 overflow-auto">{selectedAgent.systemPrompt}</p>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <h4 className="font-medium mb-1">Model</h4>
+                      <p className="text-muted-foreground">{selectedAgent.modelProvider} / {selectedAgent.modelName}</p>
+                    </div>
+                    <div>
+                      <h4 className="font-medium mb-1">Voice</h4>
+                      <p className="text-muted-foreground">{selectedAgent.voiceProvider} / {selectedAgent.voiceId?.slice(0, 12)}…</p>
                     </div>
                   </div>
+                  {selectedAgent.skills && selectedAgent.skills.length > 0 && (
+                    <div>
+                      <h4 className="text-sm font-medium mb-2">Skills</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedAgent.skills.map((s) => (
+                          <span key={s} className="px-2.5 py-1 rounded-lg bg-secondary text-xs font-medium">{s}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div>
                     <h4 className="text-sm font-medium mb-2">Channels</h4>
                     <div className="flex gap-2">
@@ -392,15 +534,15 @@ const AIAgents = () => {
                   </div>
                   <div>
                     <h4 className="text-sm font-medium mb-2">Status</h4>
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${selectedAgent.status === 'active' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-muted text-muted-foreground'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${selectedAgent.status === 'active' ? 'bg-emerald-500' : 'bg-muted-foreground'}`} />
-                      {selectedAgent.status === 'active' ? 'Active' : 'Idle'}
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${selectedAgent.status === "active" ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground"}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${selectedAgent.status === "active" ? "bg-emerald-500" : "bg-muted-foreground"}`} />
+                      {selectedAgent.status === "active" ? "Active" : selectedAgent.status}
                     </span>
                   </div>
-                  {selectedAgent.assistantId && selectedAgent.assistantId !== 'mock-vapi-assistant-id' && (
+                  {selectedAgent.vapiAssistantId && (
                     <div>
-                      <h4 className="text-sm font-medium mb-1">Assistant ID</h4>
-                      <code className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded">{selectedAgent.assistantId}</code>
+                      <h4 className="text-sm font-medium mb-1">Vapi Assistant ID</h4>
+                      <code className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded break-all">{selectedAgent.vapiAssistantId}</code>
                     </div>
                   )}
                 </div>
@@ -409,19 +551,37 @@ const AIAgents = () => {
           </DialogContent>
         </Dialog>
 
-        {/* Create Agent Dialog */}
-        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-          <DialogContent>
+        {/* Agent Builder Dialog */}
+        <Dialog open={showBuilder} onOpenChange={(open) => { if (!open) { setShowBuilder(false); setEditingAgent(null); } }}>
+          <DialogContent className="max-w-lg">
             <DialogHeader>
-              <DialogTitle>Create New Agent</DialogTitle>
-              <DialogDescription>Configure a new AI agent with custom skills, channels, and personality.</DialogDescription>
+              <DialogTitle>{editingAgent ? "Edit Agent" : "Create New Agent"}</DialogTitle>
+              <DialogDescription>Configure your AI voice agent. It will be synced with Vapi and available across the platform.</DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 pt-2">
-              <p className="text-sm text-muted-foreground">Agent creation is being connected to the backend. You can currently test existing agents using the Voice and WebRTC buttons on each agent card.</p>
-              <Button variant="secondary" className="w-full" onClick={() => setShowCreateDialog(false)}>Got it</Button>
-            </div>
+            <AgentBuilder
+              agent={editingAgent || undefined}
+              onSave={handleSave}
+              onCancel={() => { setShowBuilder(false); setEditingAgent(null); }}
+              saving={saving}
+            />
           </DialogContent>
         </Dialog>
+
+        {/* Delete Confirmation */}
+        <AlertDialog open={!!deletingAgent} onOpenChange={(open) => !open && setDeletingAgent(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Agent</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete <strong>{deletingAgent?.name}</strong>? This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground">Delete</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </AppLayout>
   );

@@ -589,6 +589,14 @@ class OrchestratorApiClient {
                 };
             }
 
+            case 'voice_agent': {
+                return {
+                    agentId: config.agent_id,
+                    customerNumber: config.customer_number,
+                    phoneNumberId: config.phone_number_id,
+                };
+            }
+
             case 'hr':
             case 'church':
             case 'coaches':

@@ -57,6 +57,7 @@ import { InboxTriggerExecutor } from './node-executor/executors/inbox-trigger.ex
 import { SendReplyExecutor } from './node-executor/executors/send-reply.executor';
 import { DecisionExecutor } from './node-executor/executors/decision.executor';
 import { AiActionExecutor } from './node-executor/executors/ai-action.executor';
+import { AgentModule, DynamicVoiceAgentExecutor } from '../agents';
 
 /**
  * Orchestrator Module
@@ -78,6 +79,7 @@ import { AiActionExecutor } from './node-executor/executors/ai-action.executor';
         CoachesModule,
         ChatwootModule,
         TenantsModule,
+        AgentModule,
         HttpModule.register({
             timeout: 30000,
             maxRedirects: 5,
@@ -134,6 +136,7 @@ import { AiActionExecutor } from './node-executor/executors/ai-action.executor';
         SendReplyExecutor,
         DecisionExecutor,
         AiActionExecutor,
+        DynamicVoiceAgentExecutor,
     ],
     exports: [
         OrchestratorService,

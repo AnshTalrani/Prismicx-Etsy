@@ -35,6 +35,7 @@ export const NODE_TYPE_COLORS: Record<string, string> = {
   hr_voice_agent: '#eab308',   // Yellow (HR Voice)
   freelancer_voice_agent: '#0d9488', // Teal
   church_voice_agent: '#db2777', // Pink
+  voice_agent: '#6366f1',        // Indigo (Dynamic Agent)
 
   // ── Data & Integration ────────────────────────────────────────────────────
   query_records: '#06b6d4',    // Cyan
