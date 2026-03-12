@@ -636,7 +636,6 @@ const FlowCanvas: React.FC = () => {
       description: t("automations.nodesSaved", { count: result.workflow?.metadata.node_count }),
     });
 
-    console.log("Compiled Workflow:", JSON.stringify(result.workflow, null, 2));
     setDirty(false);
   }, [nodes, edges, toast, setDirty]);
 
@@ -727,10 +726,6 @@ const FlowCanvas: React.FC = () => {
 
     // 1. Compile & validate
     const compiledResult = compileAndValidate(nodes, edges);
-    console.log("═══════════════════════════════════════════════════════════");
-    console.log("🚀 WORKFLOW TEST RUN — executing against real backend");
-    console.log("═══════════════════════════════════════════════════════════");
-    console.log(JSON.stringify(compiledResult.workflow, null, 2));
 
     if (!compiledResult.success || !compiledResult.workflow) {
       toast({
@@ -760,8 +755,6 @@ const FlowCanvas: React.FC = () => {
         compiledResult.workflow,
         {} // no trigger data for test runs
       );
-
-      console.log("✅ Test run completed:", response);
 
       // 4. Extract per-node outputs from the response
       const nodeOutputs: Record<string, unknown> = {};

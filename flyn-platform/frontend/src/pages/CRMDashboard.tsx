@@ -16,6 +16,7 @@ import {
     Filter as FilterIcon, Download, MessageSquare, Handshake,
 } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
+import { useToast } from '@/hooks/use-toast';
 import type { Contact, CRMDashboardStats, PaginatedResult, Activity as ActivityType } from '@/services/crm';
 import * as crmService from '@/services/crm';
 
@@ -151,6 +152,7 @@ const KPICard = ({ title, value, subtitle, icon, trend, trendDirection }: {
 const CRMDashboard = () => {
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const { toast } = useToast();
     const [stats, setStats] = useState<CRMDashboardStats>(FALLBACK_STATS);
     const [contacts, setContacts] = useState<Contact[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -515,7 +517,8 @@ const CRMDashboard = () => {
                                     </thead>
                                     <tbody>
                                         {contacts.length > 0 ? contacts.map((contact) => (
-                                            <tr key={contact.id || contact._id} className="border-b border-white/[0.03] hover:bg-white/[0.03] transition-colors cursor-pointer group">
+                                            <tr key={contact.id || contact._id} className="border-b border-white/[0.03] hover:bg-white/[0.03] transition-colors cursor-pointer group"
+                                                onClick={() => toast({ title: contact.name, description: `${contact.email} — ${contact.company || 'No company'} — Score: ${contact.score || 0}` })}>
                                                 <td className="px-5 py-3">
                                                     <div>
                                                         <p className="text-sm text-white font-medium group-hover:text-indigo-300 transition-colors">{contact.name}</p>

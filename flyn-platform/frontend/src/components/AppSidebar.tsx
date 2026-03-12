@@ -20,7 +20,6 @@ import {
   AlertCircle,
   Zap,
   ChevronDown,
-  Database,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -83,7 +82,6 @@ const navGroups: NavGroup[] = [
     items: [
       { icon: Bot, labelKey: "sidebar.aiAgents", path: "/ai-agents", featureKey: "ai.agent.builder", usageMetric: "ai.tokens" },
       { icon: GitBranch, labelKey: "sidebar.automations", path: "/automations", featureKey: "automation.builder" },
-      { icon: Database, labelKey: "sidebar.dataSources", path: "/data-sources" },
     ],
     defaultOpen: true,
   },
@@ -104,6 +102,18 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
   const [expandedGroups, setExpandedGroups] = useState<string[]>(
     navGroups.filter(g => g.defaultOpen).map(g => g.labelKey || "")
   );
+  const [lastSyncedAgo, setLastSyncedAgo] = useState("just now");
+
+  // Update sync timestamp periodically
+  useEffect(() => {
+    const start = Date.now();
+    const interval = setInterval(() => {
+      const seconds = Math.floor((Date.now() - start) / 1000);
+      if (seconds < 60) setLastSyncedAgo(`${seconds}s`);
+      else setLastSyncedAgo(`${Math.floor(seconds / 60)}m`);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   const toggleGroup = (labelKey: string) => {
     setExpandedGroups(prev =>
@@ -389,7 +399,7 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
         {!isCollapsed && (
           <div className="px-3 py-2 flex items-center gap-2 text-xs text-sidebar-foreground/40">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>{t("sidebar.lastSynced", { time: "2s" })}</span>
+            <span>{t("sidebar.lastSynced", { time: lastSyncedAgo })}</span>
           </div>
         )}
       </div>

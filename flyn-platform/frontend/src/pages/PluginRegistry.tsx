@@ -53,6 +53,7 @@ const plugins: PluginConfig[] = [
         gradient: 'from-amber-500 to-orange-600',
         status: 'coming_soon',
         features: ['Employee Profiles', 'Onboarding Workflows', 'Leave Management', 'Performance Reviews'],
+        route: '/dashboard/hr',
     },
     {
         id: 'church',
@@ -63,6 +64,7 @@ const plugins: PluginConfig[] = [
         gradient: 'from-pink-500 to-rose-600',
         status: 'coming_soon',
         features: ['Member Directory', 'Small Groups', 'Donations', 'Volunteer Scheduling'],
+        route: '/dashboard/church',
     },
     {
         id: 'coaches',
@@ -73,6 +75,7 @@ const plugins: PluginConfig[] = [
         gradient: 'from-violet-500 to-purple-600',
         status: 'coming_soon',
         features: ['Client Management', 'Session Booking', 'Progress Tracking', 'Billing'],
+        route: '/dashboard/coaches',
     },
     {
         id: 'freelancers',
@@ -83,6 +86,7 @@ const plugins: PluginConfig[] = [
         gradient: 'from-teal-500 to-cyan-600',
         status: 'coming_soon',
         features: ['Project Management', 'Time Tracking', 'Invoicing', 'Client Portal'],
+        route: '/dashboard/freelancers',
     },
 ];
 
@@ -138,13 +142,13 @@ const PluginRegistry = () => {
                             <div
                                 key={plugin.id}
                                 onClick={() => plugin.route && navigate(plugin.route)}
-                                className={`group relative rounded-2xl border transition-all duration-300 ${plugin.status === 'active'
+                                className={`group relative rounded-2xl border transition-all duration-300 ${plugin.route
                                     ? 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/20 cursor-pointer hover:shadow-xl hover:shadow-black/20'
                                     : 'border-white/5 bg-white/[0.01] opacity-70'
                                     }`}
                             >
-                                {/* Gradient glow on hover for active plugins */}
-                                {plugin.status === 'active' && (
+                                {/* Gradient glow on hover for navigable plugins */}
+                                {plugin.route && (
                                     <div className={`absolute -inset-px rounded-2xl bg-gradient-to-br ${plugin.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-300 blur-sm`} />
                                 )}
 
@@ -186,8 +190,15 @@ const PluginRegistry = () => {
                                             </span>
                                             <ChevronRight className="w-4 h-4 text-indigo-400 group-hover:translate-x-1 transition-transform" />
                                         </div>
+                                    ) : plugin.route ? (
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-sm font-medium text-slate-400 group-hover:text-slate-300 transition-colors">
+                                                Preview Dashboard
+                                            </span>
+                                            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-1 transition-transform" />
+                                        </div>
                                     ) : (
-                                        <div className="text-sm text-slate-500 italic">Available soon</div>
+                                        <div className="text-sm text-slate-500 italic">Coming soon</div>
                                     )}
                                 </div>
                             </div>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Inbox as InboxIcon, MessageSquare, Filter, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -5,9 +6,18 @@ import AppLayout from "@/components/AppLayout";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { UnifiedInbox } from "@/features/unifiedInbox/UnifiedInbox";
+import { useToast } from "@/hooks/use-toast";
 
 const Inbox = () => {
   const { t } = useTranslation();
+  const { toast } = useToast();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+
+  const handleFilter = () => {
+    setShowFilters(!showFilters);
+    toast({ title: showFilters ? "Filters hidden" : "Filters active", description: showFilters ? "Filter panel closed." : "Use the search bar to filter conversations by keyword." });
+  };
 
   return (
     <AppLayout>
@@ -30,9 +40,14 @@ const Inbox = () => {
               <Input
                 placeholder={t("inbox.searchPlaceholder")}
                 className="pl-10 w-64"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <button className="p-2.5 rounded-lg bg-secondary hover:bg-secondary/80 transition-colors">
+            <button
+              className={`p-2.5 rounded-lg transition-colors ${showFilters ? 'bg-primary/20 text-primary' : 'bg-secondary hover:bg-secondary/80'}`}
+              onClick={handleFilter}
+            >
               <Filter className="h-5 w-5 text-muted-foreground" />
             </button>
           </div>

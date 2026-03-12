@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 interface Plan {
   id: string;
@@ -26,7 +27,7 @@ interface Invoice {
 const PLANS: Plan[] = [
   { id: "starter", name: "Starter", tier: "Startup", price: 30, isSelected: false },
   { id: "standard", name: "Standard", tier: "Medium", price: 30, isSelected: true },
-  { id: "professional", name: "Professional", tier: "Modium", price: 60, isSelected: false },
+  { id: "professional", name: "Professional", tier: "Premium", price: 60, isSelected: false },
 ];
 
 const INVOICES: Invoice[] = [
@@ -46,6 +47,20 @@ const Billing = () => {
   const usagePercent = 62;
   const contactsUsed = 10000;
   const { t } = useTranslation();
+  const { toast } = useToast();
+
+  const handleUpgrade = () => {
+    const plan = PLANS.find(p => p.id === selectedPlan);
+    toast({ title: "Upgrade requested", description: `You selected the ${plan?.name} plan ($${plan?.price}/mo). Payment integration coming soon.` });
+  };
+
+  const handleViewAllInvoices = () => {
+    toast({ title: "Invoices", description: "Full invoice history will be available when billing is connected." });
+  };
+
+  const handleEditPayment = () => {
+    toast({ title: "Payment method", description: "Payment method editing will be available once Stripe is connected." });
+  };
 
   return (
     <AppLayout>
@@ -96,7 +111,7 @@ const Billing = () => {
                     ))}
                   </div>
 
-                  <Button className="w-full flyn-button-gradient">
+                  <Button className="w-full flyn-button-gradient" onClick={handleUpgrade}>
                     {t("billing.upgradePlan")}
                   </Button>
                 </CardContent>
@@ -113,7 +128,7 @@ const Billing = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-semibold">{t("billing.invoices")}</h2>
-                    <button className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    <button className="text-sm text-muted-foreground hover:text-foreground transition-colors" onClick={handleViewAllInvoices}>
                       {t("common.viewAll")}
                     </button>
                   </div>
@@ -182,7 +197,7 @@ const Billing = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-semibold">{t("billing.invoices")}</h2>
-                    <button className="text-sm text-primary hover:underline transition-colors">
+                    <button className="text-sm text-primary hover:underline transition-colors" onClick={handleViewAllInvoices}>
                       {t("common.viewAll")}
                     </button>
                   </div>
@@ -225,12 +240,12 @@ const Billing = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-semibold">{t("billing.paymentMethod")}</h2>
-                    <button className="text-sm text-primary hover:underline transition-colors">
+                    <button className="text-sm text-primary hover:underline transition-colors" onClick={handleEditPayment}>
                       {t("common.edit")}
                     </button>
                   </div>
 
-                  <button className="w-full flex items-center justify-between p-4 rounded-xl border hover:bg-muted/50 transition-colors">
+                  <button onClick={handleEditPayment} className="w-full flex items-center justify-between p-4 rounded-xl border hover:bg-muted/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="text-2xl font-bold text-primary tracking-tight">VISA</div>
                       <span className="text-muted-foreground">•••• 5234</span>

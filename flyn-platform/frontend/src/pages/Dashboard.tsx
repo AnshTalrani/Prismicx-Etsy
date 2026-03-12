@@ -250,8 +250,6 @@ const Dashboard = () => {
             </Card>
           </motion.div>
         )}
-
-        {/* Placeholder removed per requirement */}
       </div>
     </AppLayout>
   );

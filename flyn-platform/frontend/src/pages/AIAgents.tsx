@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Bot, Plus, MessageSquare, Phone, Mail, Sparkles, Mic, PhoneOff, Loader2, Radio } from "lucide-react";
+import { Bot, Plus, MessageSquare, Phone, Mail, Sparkles, Mic, PhoneOff, Loader2, Radio, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useState, useEffect, useRef } from "react";
 import Vapi from "@vapi-ai/web";
@@ -8,6 +8,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useWebRTCCall } from "@/hooks/useWebRTCCall";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const agents = [
   {
@@ -103,6 +110,10 @@ const AIAgents = () => {
   const webrtc = useWebRTCCall();
   const [webrtcAgentId, setWebrtcAgentId] = useState<number | null>(null);
 
+  // Agent detail/create dialog state
+  const [selectedAgent, setSelectedAgent] = useState<typeof agents[0] | null>(null);
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+
   // Initialize Vapi instances
   useEffect(() => {
     const publicKey = import.meta.env.VITE_VAPI_PUBLIC_KEY;
@@ -181,7 +192,7 @@ const AIAgents = () => {
               {t("aiAgents.subtitle")}
             </p>
           </div>
-          <Button className="flyn-button-gradient">
+          <Button className="flyn-button-gradient" onClick={() => setShowCreateDialog(true)}>
             <Plus className="h-4 w-4 mr-2" />
             {t("aiAgents.createAgent")}
           </Button>
@@ -245,7 +256,7 @@ const AIAgents = () => {
 
                   {/* Action Buttons */}
                   <div className="flex gap-2 w-full mt-4">
-                    <Button variant="secondary" className="flex-1">
+                    <Button variant="secondary" className="flex-1" onClick={() => setSelectedAgent(agent)}>
                       <Sparkles className="h-4 w-4 mr-2" />
                       {t("aiAgents.viewAgent")}
                     </Button>
@@ -332,7 +343,7 @@ const AIAgents = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
           >
-            <Card className="border-2 border-dashed border-muted-foreground/30 h-full min-h-[300px] cursor-pointer hover:border-primary/50 transition-colors">
+            <Card className="border-2 border-dashed border-muted-foreground/30 h-full min-h-[300px] cursor-pointer hover:border-primary/50 transition-colors" onClick={() => setShowCreateDialog(true)}>
               <CardContent className="h-full flex flex-col items-center justify-center p-6">
                 <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4">
                   <Plus className="h-8 w-8 text-muted-foreground" />
@@ -345,6 +356,72 @@ const AIAgents = () => {
             </Card>
           </motion.div>
         </div>
+
+        {/* Agent Detail Dialog */}
+        <Dialog open={!!selectedAgent} onOpenChange={(open) => !open && setSelectedAgent(null)}>
+          <DialogContent className="max-w-md">
+            {selectedAgent && (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full flyn-gradient-bg flex items-center justify-center text-white font-bold">
+                      {selectedAgent.avatar}
+                    </div>
+                    <div>
+                      <div>{selectedAgent.name}</div>
+                      <p className="text-sm font-normal text-muted-foreground">{selectedAgent.role}</p>
+                    </div>
+                  </DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 pt-2">
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Skills</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedAgent.skills.map((s) => (
+                        <span key={s} className="px-2.5 py-1 rounded-lg bg-secondary text-xs font-medium">{s}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Channels</h4>
+                    <div className="flex gap-2">
+                      {selectedAgent.channels.map((c) => (
+                        <span key={c} className="px-2.5 py-1 rounded-lg bg-primary/10 text-xs font-medium text-primary">{c}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium mb-2">Status</h4>
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${selectedAgent.status === 'active' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-muted text-muted-foreground'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${selectedAgent.status === 'active' ? 'bg-emerald-500' : 'bg-muted-foreground'}`} />
+                      {selectedAgent.status === 'active' ? 'Active' : 'Idle'}
+                    </span>
+                  </div>
+                  {selectedAgent.assistantId && selectedAgent.assistantId !== 'mock-vapi-assistant-id' && (
+                    <div>
+                      <h4 className="text-sm font-medium mb-1">Assistant ID</h4>
+                      <code className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded">{selectedAgent.assistantId}</code>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Create Agent Dialog */}
+        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create New Agent</DialogTitle>
+              <DialogDescription>Configure a new AI agent with custom skills, channels, and personality.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 pt-2">
+              <p className="text-sm text-muted-foreground">Agent creation is being connected to the backend. You can currently test existing agents using the Voice and WebRTC buttons on each agent card.</p>
+              <Button variant="secondary" className="w-full" onClick={() => setShowCreateDialog(false)}>Got it</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </AppLayout>
   );

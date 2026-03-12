@@ -1,5 +1,6 @@
 import { useState, ReactNode, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "react-router-dom";
 import AppSidebar from "@/components/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -120,7 +121,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                         <UsageMeter metricKey="ai.tokens" compact />
                       </div>
                       <Button variant="outline" size="sm" className="w-full" asChild>
-                        <a href="/settings?tab=billing">View All Usage</a>
+                        <Link to="/settings/billing">View All Usage</Link>
                       </Button>
                     </div>
                   </PopoverContent>
@@ -153,10 +154,10 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <a href="/settings">Settings</a>
+                    <Link to="/settings">Settings</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <a href="/settings/white-label">White Label</a>
+                    <Link to="/settings/white-label">White Label</Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={logout} className="text-destructive">

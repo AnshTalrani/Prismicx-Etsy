@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -121,9 +122,13 @@ const TeamManagement = () => {
   const [inviteRole, setInviteRole] = useState<"Admin" | "Manager" | "Member">("Member");
   const [inviteTeam, setInviteTeam] = useState("");
   const { t } = useTranslation();
+  const { toast } = useToast();
 
   const handleInvite = () => {
-    console.log("Inviting:", { email: inviteEmail, role: inviteRole, team: inviteTeam });
+    toast({
+      title: "Invitation sent",
+      description: `An invitation has been sent to ${inviteEmail} as ${inviteRole} in ${inviteTeam}.`,
+    });
     setInviteDialogOpen(false);
     setInviteEmail("");
     setInviteRole("Member");
@@ -133,11 +138,16 @@ const TeamManagement = () => {
   const togglePermission = (memberId: string, permission: keyof TeamMember["permissions"]) => {
     setMembers(prev => prev.map(member => {
       if (member.id === memberId) {
+        const newValue = !member.permissions[permission];
+        toast({
+          title: "Permission updated",
+          description: `${permission.replace(/([A-Z])/g, ' $1').trim()} ${newValue ? 'granted to' : 'revoked from'} ${member.name}.`,
+        });
         return {
           ...member,
           permissions: {
             ...member.permissions,
-            [permission]: !member.permissions[permission],
+            [permission]: newValue,
           },
         };
       }

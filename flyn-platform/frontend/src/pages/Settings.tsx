@@ -1,3 +1,4 @@
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe, CreditCard, Users } from "lucide-react";
@@ -6,9 +7,87 @@ import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+
+const PREFS_KEY = "flyn_settings_prefs";
+
+const loadPrefs = () => {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+};
+
+const savePrefs = (prefs: Record<string, unknown>) => {
+  localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+};
+
 const Settings = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { toast } = useToast();
+  const { user, updateUserProfile, changePassword } = useAuth();
+
+  // Expanded inline section
+  const [expandedSection, setExpandedSection] = useState<string | null>(null);
+
+  // Persisted preferences
+  const [prefs, setPrefs] = useState(() => ({
+    emailNotifications: true,
+    desktopNotifications: true,
+    aiSuggestions: true,
+    ...loadPrefs(),
+  }));
+
+  // Profile form state
+  const [profileName, setProfileName] = useState(user?.name || "");
+  const [profileEmail, setProfileEmail] = useState(user?.email || "");
+
+  // Security form state
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+
+  const updatePref = useCallback((key: string, value: boolean) => {
+    setPrefs((prev: Record<string, unknown>) => {
+      const next = { ...prev, [key]: value };
+      savePrefs(next);
+      toast({ title: "Preference saved", description: `${key.replace(/([A-Z])/g, ' $1').trim()} ${value ? 'enabled' : 'disabled'}` });
+      return next;
+    });
+  }, [toast]);
+
+  const handleSaveProfile = async () => {
+    const success = await updateUserProfile({ name: profileName, email: profileEmail });
+    if (success) {
+      toast({ title: "Profile updated", description: "Your profile information has been saved." });
+    } else {
+      toast({ variant: "destructive", title: "Update failed", description: "Could not update your profile. You may need to re-login for email changes." });
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword) {
+      toast({ variant: "destructive", title: "Missing fields", description: "Please fill in both password fields." });
+      return;
+    }
+    if (newPassword.length < 6) {
+      toast({ variant: "destructive", title: "Weak password", description: "Password must be at least 6 characters." });
+      return;
+    }
+    const success = await changePassword(currentPassword, newPassword);
+    if (success) {
+      toast({ title: "Password updated", description: "Your password has been changed successfully." });
+      setCurrentPassword("");
+      setNewPassword("");
+    } else {
+      toast({ variant: "destructive", title: "Password change failed", description: "Current password may be incorrect." });
+    }
+  };
 
   const settingsSections = [
     {
@@ -16,42 +95,49 @@ const Settings = () => {
       title: t("settings.profile"),
       description: "Personal information and preferences",
       href: null,
+      key: "profile",
     },
     {
       icon: Users,
       title: t("settings.teamManagement"),
       description: "Manage your team members and roles",
       href: "/settings/team",
+      key: "team",
     },
     {
       icon: Bell,
       title: t("settings.notifications"),
       description: "Configure alerts and updates",
       href: null,
+      key: "notifications",
     },
     {
       icon: Shield,
       title: t("settings.security"),
       description: "Password and 2FA settings",
       href: null,
+      key: "security",
     },
     {
       icon: Palette,
       title: t("settings.appearance"),
       description: "Theme and display options",
       href: null,
+      key: "appearance",
     },
     {
       icon: Globe,
       title: t("settings.integrations"),
       description: "Connect and manage your messaging channels",
       href: "/settings/channels",
+      key: "integrations",
     },
     {
       icon: CreditCard,
       title: t("settings.billing"),
       description: "Plans and payment methods",
       href: "/settings/billing",
+      key: "billing",
     },
   ];
 
@@ -81,7 +167,13 @@ const Settings = () => {
             >
               <Card
                 className="hover:bg-muted/50 transition-colors cursor-pointer border-border/50"
-                onClick={() => section.href && navigate(section.href)}
+                onClick={() => {
+                  if (section.href) {
+                    navigate(section.href);
+                  } else {
+                    setExpandedSection(expandedSection === section.key ? null : section.key);
+                  }
+                }}
               >
                 <CardContent className="p-4 flex items-center justify-between">
                   <div className="flex items-center gap-4">
@@ -95,11 +187,97 @@ const Settings = () => {
                       </p>
                     </div>
                   </div>
-                  {section.href && (
-                    <div className="text-muted-foreground">→</div>
-                  )}
+                  <div className="text-muted-foreground">
+                    {section.href ? "→" : expandedSection === section.key ? "▾" : "›"}
+                  </div>
                 </CardContent>
               </Card>
+
+              {/* Inline expanded panel */}
+              {expandedSection === section.key && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="mt-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Card className="border-primary/20">
+                    <CardContent className="p-5 space-y-4">
+                      {section.key === "profile" && (
+                        <>
+                          <div className="space-y-2">
+                            <Label>Name</Label>
+                            <Input value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="Your name" />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Email</Label>
+                            <Input value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} placeholder="your@email.com" />
+                          </div>
+                          <Button onClick={handleSaveProfile} className="flyn-button-gradient">Save Profile</Button>
+                        </>
+                      )}
+                      {section.key === "notifications" && (
+                        <>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <Label className="font-medium">Email Notifications</Label>
+                              <p className="text-sm text-muted-foreground">Receive important updates via email</p>
+                            </div>
+                            <Switch checked={prefs.emailNotifications} onCheckedChange={(v) => updatePref("emailNotifications", v)} />
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <Label className="font-medium">Desktop Notifications</Label>
+                              <p className="text-sm text-muted-foreground">Get push notifications in your browser</p>
+                            </div>
+                            <Switch checked={prefs.desktopNotifications} onCheckedChange={(v) => updatePref("desktopNotifications", v)} />
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <Label className="font-medium">AI Suggestions</Label>
+                              <p className="text-sm text-muted-foreground">Get smart suggestions from Flyn AI</p>
+                            </div>
+                            <Switch checked={prefs.aiSuggestions} onCheckedChange={(v) => updatePref("aiSuggestions", v)} />
+                          </div>
+                        </>
+                      )}
+                      {section.key === "security" && (
+                        <>
+                          <div className="space-y-2">
+                            <Label>Current Password</Label>
+                            <Input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder="••••••••" />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>New Password</Label>
+                            <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••" />
+                          </div>
+                          <Button onClick={handleChangePassword} className="flyn-button-gradient">Change Password</Button>
+                          <p className="text-xs text-muted-foreground">Two-factor authentication can be configured once your account is verified.</p>
+                        </>
+                      )}
+                      {section.key === "appearance" && (
+                        <>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <Label className="font-medium">Theme</Label>
+                              <p className="text-sm text-muted-foreground">Toggle between light and dark mode</p>
+                            </div>
+                            <ThemeToggle />
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <Label className="font-medium">Language</Label>
+                              <p className="text-sm text-muted-foreground">Choose your preferred language</p>
+                            </div>
+                            <LanguageSwitcher collapsed={false} variant="sidebar" />
+                          </div>
+                        </>
+                      )}
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              )}
             </motion.div>
           ))}
         </div>
@@ -119,21 +297,21 @@ const Settings = () => {
                   <Label className="font-medium">{t("settings.emailNotifications")}</Label>
                   <p className="text-sm text-muted-foreground">{t("settings.emailNotificationsDesc")}</p>
                 </div>
-                <Switch defaultChecked />
+                <Switch checked={prefs.emailNotifications} onCheckedChange={(v) => updatePref("emailNotifications", v)} />
               </div>
               <div className="flex items-center justify-between">
                 <div>
                   <Label className="font-medium">{t("settings.desktopNotifications")}</Label>
                   <p className="text-sm text-muted-foreground">{t("settings.desktopNotificationsDesc")}</p>
                 </div>
-                <Switch defaultChecked />
+                <Switch checked={prefs.desktopNotifications} onCheckedChange={(v) => updatePref("desktopNotifications", v)} />
               </div>
               <div className="flex items-center justify-between">
                 <div>
                   <Label className="font-medium">{t("settings.aiSuggestions")}</Label>
                   <p className="text-sm text-muted-foreground">{t("settings.aiSuggestionsDesc")}</p>
                 </div>
-                <Switch defaultChecked />
+                <Switch checked={prefs.aiSuggestions} onCheckedChange={(v) => updatePref("aiSuggestions", v)} />
               </div>
             </CardContent>
           </Card>

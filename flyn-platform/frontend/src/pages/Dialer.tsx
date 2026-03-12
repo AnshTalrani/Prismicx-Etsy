@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Phone, Mic, MicOff, PhoneOff, User, Clock, Hash } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 const Dialer = () => {
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -13,6 +15,48 @@ const Dialer = () => {
   const [isMuted, setIsMuted] = useState(false);
   const [callDuration, setCallDuration] = useState("00:00");
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startTimeRef = useRef<number>(0);
+
+  // Call duration timer
+  useEffect(() => {
+    if (isInCall) {
+      startTimeRef.current = Date.now();
+      timerRef.current = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+        const minutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
+        const seconds = String(elapsed % 60).padStart(2, "0");
+        setCallDuration(`${minutes}:${seconds}`);
+      }, 1000);
+    } else {
+      if (timerRef.current) clearInterval(timerRef.current);
+      setCallDuration("00:00");
+    }
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [isInCall]);
+
+  const handleStartCall = () => {
+    setIsInCall(true);
+    toast({ title: "Call started", description: `Calling ${phoneNumber}...` });
+  };
+
+  const handleEndCall = () => {
+    setIsInCall(false);
+    setIsMuted(false);
+    toast({ title: "Call ended", description: `Duration: ${callDuration}` });
+  };
+
+  const handleMuteToggle = () => {
+    setIsMuted(!isMuted);
+    toast({ title: isMuted ? "Unmuted" : "Muted", description: isMuted ? "Microphone is now active" : "Microphone is now muted" });
+  };
+
+  const handleCallRecent = (number: string, name: string) => {
+    setPhoneNumber(number.replace(/[^\d+]/g, ""));
+    toast({ title: "Number loaded", description: `Ready to call ${name}` });
+  };
 
   const dialPad = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
@@ -78,14 +122,14 @@ const Dialer = () => {
                 {isInCall ? (
                   <div className="flex gap-3">
                     <Button
-                      onClick={() => setIsMuted(!isMuted)}
+                      onClick={handleMuteToggle}
                       variant="secondary"
                       className="flex-1 h-14"
                     >
                       {isMuted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
                     </Button>
                     <Button
-                      onClick={() => setIsInCall(false)}
+                      onClick={handleEndCall}
                       className="flex-1 h-14 bg-destructive hover:bg-destructive/90"
                     >
                       <PhoneOff className="h-6 w-6" />
@@ -93,7 +137,7 @@ const Dialer = () => {
                   </div>
                 ) : (
                   <Button
-                    onClick={() => setIsInCall(true)}
+                    onClick={handleStartCall}
                     className="w-full h-14 flyn-button-gradient text-lg"
                     disabled={!phoneNumber}
                   >
@@ -135,6 +179,7 @@ const Dialer = () => {
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.3 + index * 0.05 }}
                       className="flex items-center gap-4 p-4 rounded-xl bg-muted/50 hover:bg-muted transition-colors cursor-pointer"
+                      onClick={() => handleCallRecent(call.number, call.name)}
                     >
                       <div className={`w-12 h-12 rounded-full flex items-center justify-center ${call.typeKey === "dialer.missed"
                           ? "bg-destructive/10 text-destructive"
@@ -163,12 +208,12 @@ const Dialer = () => {
                   <p className="text-sm text-muted-foreground mb-4">
                     {t("dialer.aiVoiceAgentDesc")}
                   </p>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/ai-agents')}>
                     <div className="w-12 h-12 rounded-xl flyn-gradient-bg flex items-center justify-center">
                       <Mic className="h-6 w-6 text-white" />
                     </div>
                     <div>
-                      <p className="font-medium">Albert Nguyen</p>
+                      <p className="font-medium">AI Voice Agents</p>
                       <p className="text-sm text-muted-foreground">{t("dialer.aiAgentReady")}</p>
                     </div>
                   </div>

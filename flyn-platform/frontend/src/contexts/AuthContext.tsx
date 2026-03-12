@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { auth } from "@/lib/firebase";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, getIdTokenResult } from "firebase/auth";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, getIdTokenResult, updateProfile as fbUpdateProfile, updateEmail as fbUpdateEmail, updatePassword as fbUpdatePassword, EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 
 const AUTH_TIMEOUT_MS = 15000;
 
@@ -34,6 +34,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
+  updateUserProfile: (data: { name?: string; email?: string }) => Promise<boolean>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -112,6 +114,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     signOut(auth).catch(() => {});
   };
 
+  const updateUserProfile = async (data: { name?: string; email?: string }): Promise<boolean> => {
+    try {
+      const fbUser = auth?.currentUser;
+      if (!fbUser) return false;
+      if (data.name !== undefined) {
+        await fbUpdateProfile(fbUser, { displayName: data.name });
+      }
+      if (data.email !== undefined && data.email !== fbUser.email) {
+        await fbUpdateEmail(fbUser, data.email);
+      }
+      // Update local state immediately
+      setUser((prev) => prev ? {
+        ...prev,
+        ...(data.name !== undefined ? { name: data.name } : {}),
+        ...(data.email !== undefined ? { email: data.email } : {}),
+      } : null);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string): Promise<boolean> => {
+    try {
+      const fbUser = auth?.currentUser;
+      if (!fbUser || !fbUser.email) return false;
+      const credential = EmailAuthProvider.credential(fbUser.email, currentPassword);
+      await reauthenticateWithCredential(fbUser, credential);
+      await fbUpdatePassword(fbUser, newPassword);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -119,6 +156,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isAuthenticated: !!user,
         login,
         logout,
+        updateUserProfile,
+        changePassword,
       }}
     >
       {children}

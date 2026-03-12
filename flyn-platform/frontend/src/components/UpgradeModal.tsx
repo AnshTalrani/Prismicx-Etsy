@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { usePlan, PlanTier, PLANS, FeatureKey } from "@/contexts/PlanContext";
 import { Check, Sparkles, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 
 interface UpgradeModalProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface UpgradeModalProps {
 export const UpgradeModal = ({ open, onOpenChange, featureKey, requiredPlan }: UpgradeModalProps) => {
   const { currentPlan, upgradePlan, getRequiredPlanForFeature } = usePlan();
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const targetPlan = requiredPlan || (featureKey ? getRequiredPlanForFeature(featureKey) : "GROWTH");
   const planInfo = targetPlan ? PLANS[targetPlan] : PLANS.GROWTH;
@@ -21,6 +23,7 @@ export const UpgradeModal = ({ open, onOpenChange, featureKey, requiredPlan }: U
   const handleUpgrade = (plan: PlanTier) => {
     upgradePlan(plan);
     onOpenChange(false);
+    navigate("/settings/billing");
   };
 
   return (

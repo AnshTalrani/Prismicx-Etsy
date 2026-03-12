@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Sparkles, Info } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { usePlan } from "@/contexts/PlanContext";
 import { useNotifications } from "@/contexts/NotificationContext";
@@ -68,9 +69,9 @@ export const SandboxBanner = () => {
             className={isSandboxMode() ? "flyn-button-gradient" : ""}
             asChild
           >
-            <a href="/settings?tab=billing">
+            <Link to="/settings/billing">
               {isSandboxMode() ? "Upgrade to Go Live" : "Choose Plan"}
-            </a>
+            </Link>
           </Button>
           <Button 
             size="icon" 
