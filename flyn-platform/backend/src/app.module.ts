@@ -16,6 +16,7 @@ import { CoachesModule } from './coaches/coaches.module';
 import { FreelancerModule } from './freelancer/freelancer.module';
 import { EsimModule } from './esim/esim.module';
 import { AgentModule } from './agents';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { AgentModule } from './agents';
     FreelancerModule,
     EsimModule,
     AgentModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],

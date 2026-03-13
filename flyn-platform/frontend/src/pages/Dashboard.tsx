@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
@@ -16,6 +16,7 @@ import {
   Clock,
   Zap,
   Sparkles,
+  Loader2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
@@ -24,17 +25,52 @@ import { usePlan } from "@/contexts/PlanContext";
 import { useUsage } from "@/contexts/UsageContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { UsageMeter } from "@/components/UsageMeter";
+import { API_BASE_URL } from "@/lib/api";
+
+interface StatItem {
+  value: string;
+  trend: string;
+}
+
+interface DashboardStats {
+  activeConversations: StatItem;
+  callsToday: StatItem;
+  automationsRun: StatItem;
+  responseTime: StatItem;
+}
 
 const Dashboard = () => {
   const { isSandboxMode, currentPlan } = usePlan();
   const { notify } = useNotifications();
   const { t } = useTranslation();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const tenantId = localStorage.getItem("tenantId") || "";
+        const headers: Record<string, string> = {};
+        if (tenantId) headers["x-tenant-id"] = tenantId;
+
+        const res = await fetch(`${API_BASE_URL}/dashboard/stats`, { headers });
+        if (res.ok) {
+          setStats(await res.json());
+        }
+      } catch (err) {
+        console.warn("Failed to load dashboard stats:", err);
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+    fetchStats();
+  }, []);
 
   const statsData = [
-    { labelKey: "dashboard.stats.activeConversations", value: "128", icon: MessageSquare, trend: "+12%" },
-    { labelKey: "dashboard.stats.callsToday", value: "47", icon: Phone, trend: "+8%" },
-    { labelKey: "dashboard.stats.automationsRun", value: "234", icon: Zap, trend: "+23%" },
-    { labelKey: "dashboard.stats.responseTime", value: "2.4m", icon: Clock, trend: "-15%" },
+    { labelKey: "dashboard.stats.activeConversations", value: stats?.activeConversations.value ?? "—", icon: MessageSquare, trend: stats?.activeConversations.trend ?? "0%" },
+    { labelKey: "dashboard.stats.callsToday", value: stats?.callsToday.value ?? "—", icon: Phone, trend: stats?.callsToday.trend ?? "0%" },
+    { labelKey: "dashboard.stats.automationsRun", value: stats?.automationsRun.value ?? "—", icon: Zap, trend: stats?.automationsRun.trend ?? "0%" },
+    { labelKey: "dashboard.stats.responseTime", value: stats?.responseTime.value ?? "—", icon: Clock, trend: stats?.responseTime.trend ?? "—" },
   ];
 
   const moduleCards = [
@@ -131,8 +167,8 @@ const Dashboard = () => {
                 key={action.path}
                 to={action.path}
                 className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium transition-all duration-200 ${action.primary
-                    ? "flyn-button-gradient"
-                    : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                  ? "flyn-button-gradient"
+                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
                   }`}
               >
                 <Icon className="h-4 w-4" />
@@ -169,7 +205,11 @@ const Dashboard = () => {
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="text-sm text-muted-foreground">{t(stat.labelKey)}</p>
-                        <p className="text-3xl font-bold mt-1">{stat.value}</p>
+                        {statsLoading ? (
+                          <div className="h-9 w-16 mt-1 rounded bg-muted animate-pulse" />
+                        ) : (
+                          <p className="text-3xl font-bold mt-1">{stat.value}</p>
+                        )}
                       </div>
                       <div className="p-2.5 rounded-xl bg-primary/10">
                         <Icon className="h-5 w-5 text-primary" />
