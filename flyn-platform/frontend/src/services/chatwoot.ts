@@ -164,31 +164,35 @@ class ApiClient {
 
 class ChatwootDataMapper {
   static mapConversation(cwConversation: ChatwootConversationResponse): Conversation {
-    const mappedMessages = (cwConversation.messages || []).map(this.mapMessage);
+    const mappedMessages = (cwConversation.messages || []).map(ChatwootDataMapper.mapMessage);
 
     const statusRaw = typeof cwConversation.status === 'string' ? cwConversation.status : '';
     const normalizedStatus = isConversationStatus(statusRaw) ? statusRaw : 'open';
 
-    const channelRaw = typeof cwConversation.meta.channel === 'string' ? cwConversation.meta.channel : '';
+    const meta = cwConversation.meta || ({} as any);
+    const sender = meta.sender || ({} as any);
+    const contact = cwConversation.contact || ({} as any);
+
+    const channelRaw = typeof meta.channel === 'string' ? meta.channel : '';
     const normalizedChannel = isChannelType(channelRaw) ? channelRaw : 'webchat';
 
     return {
-      id: cwConversation.id.toString(),
-      inboxId: cwConversation.inbox_id.toString(),
+      id: String(cwConversation.id ?? ''),
+      inboxId: String(cwConversation.inbox_id ?? ''),
       contact: {
-        id: cwConversation.contact.id.toString(),
-        name: cwConversation.meta.sender.name,
-        email: cwConversation.meta.sender.email,
-        phone: cwConversation.meta.sender.phone_number,
-        avatar: cwConversation.meta.sender.thumbnail,
+        id: String(contact.id ?? sender.id ?? ''),
+        name: sender.name || contact.name || 'Unknown',
+        email: sender.email || contact.email,
+        phone: sender.phone_number || contact.phone_number,
+        avatar: sender.thumbnail || contact.thumbnail,
       },
       messages: mappedMessages,
       status: normalizedStatus,
       channel: normalizedChannel,
       lastMessage: mappedMessages.length ? mappedMessages[mappedMessages.length - 1] : undefined,
-      unreadCount: cwConversation.unread_count,
-      createdAt: new Date(cwConversation.created_at * 1000),
-      updatedAt: new Date(cwConversation.updated_at * 1000),
+      unreadCount: cwConversation.unread_count ?? 0,
+      createdAt: new Date((cwConversation.created_at || 0) * 1000),
+      updatedAt: new Date((cwConversation.updated_at || 0) * 1000),
     };
   }
 
@@ -292,13 +296,24 @@ class ChatwootService {
   private unwrapArray(input: unknown): unknown[] {
     if (Array.isArray(input)) return input;
     if (!isRecord(input)) return [];
-    return (
-      asArray(input.payload) ||
-      asArray(input.data) ||
-      asArray(input.conversations) ||
-      asArray(input.inboxes) ||
-      asArray(input.canned_responses)
-    );
+
+    // Direct array properties
+    if (Array.isArray(input.payload) && input.payload.length > 0) return input.payload;
+    if (Array.isArray(input.conversations) && input.conversations.length > 0) return input.conversations as unknown[];
+    if (Array.isArray(input.inboxes) && input.inboxes.length > 0) return input.inboxes as unknown[];
+    if (Array.isArray(input.canned_responses) && input.canned_responses.length > 0) return input.canned_responses as unknown[];
+
+    // Handle nested Chatwoot response: { data: { payload: [...] } }
+    if (isRecord(input.data)) {
+      const nested = input.data;
+      if (Array.isArray(nested.payload)) return nested.payload as unknown[];
+      if (Array.isArray(nested)) return nested as unknown[];
+    }
+
+    // Fallback: if data itself is an array
+    if (Array.isArray(input.data)) return input.data;
+
+    return [];
   }
 
   async getChannels(): Promise<Channel[]> {
@@ -323,7 +338,13 @@ class ChatwootService {
   async getConversations(): Promise<Conversation[]> {
     const raw = await this.apiClient.get<unknown>('conversations');
     const conversations = this.unwrapArray(raw);
-    return (conversations as ChatwootConversationResponse[]).map(ChatwootDataMapper.mapConversation);
+    return (conversations as ChatwootConversationResponse[]).map((c) => ChatwootDataMapper.mapConversation(c));
+  }
+
+  async getConversationMessages(conversationId: string): Promise<Message[]> {
+    const raw = await this.apiClient.get<unknown>(`conversations/${conversationId}/messages`);
+    const messages = this.unwrapArray(raw);
+    return messages.map((m) => ChatwootDataMapper.mapMessage(m));
   }
 
   async sendMessage(conversationId: string, content: string): Promise<Message> {

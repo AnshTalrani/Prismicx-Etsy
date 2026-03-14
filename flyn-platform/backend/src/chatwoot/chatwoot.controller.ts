@@ -43,7 +43,7 @@ export class ChatwootController {
   async getConversations(@Headers('x-tenant-id') tenantId?: string) {
     const cfg = await this.cfgFromTenantHeader(tenantId);
     try {
-      return await this.chatwootService.proxyGet('conversations', cfg);
+      return await this.chatwootService.proxyGet('conversations?status=open', cfg);
     } catch (err) {
       if (this.isChatwootNotConfigured(err)) return [];
       throw err;

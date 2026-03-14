@@ -54,6 +54,14 @@ const PropertyPanel: React.FC = () => {
   const updateNodeConfig = useFlowStore((state) => state.updateNodeConfig);
   const updateNestedNodeConfig = useFlowStore((state) => state.updateNestedNodeConfig);
 
+  // Hooks must be called unconditionally — before any early returns
+  const schema = selectedNode?.data.schema;
+  const dynamicFields = useDynamicSchemaFields(
+    selectedNode?.data.nodeType || '',
+    schema?.fields || [],
+  );
+  const IconComponent = schema?.iconComponent;
+
   // Handle field change
   const handleFieldChange = (fieldName: string, value: unknown) => {
     if (selectedNode) {
@@ -75,10 +83,25 @@ const PropertyPanel: React.FC = () => {
     }
   };
 
+  // No node selected state — return AFTER all hooks have been called
+  if (!selectedNode) {
+    return (
+      <div className="h-full bg-card flex flex-col">
+        <div className="p-4 border-b border-border">
+          <h3 className="font-semibold text-sm text-muted-foreground">Properties</h3>
+        </div>
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="text-center text-muted-foreground/60">
+            <div className="text-4xl mb-3">👆</div>
+            <p className="text-sm">Select a node to configure</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Render a field based on its type
   const renderField = (field: SchemaField) => {
-    if (!selectedNode) return null;
-
     const config = selectedNode.data.config || {};
     const fieldValue = config[field.name];
     const supportsVariables = VARIABLE_ENABLED_FIELDS.includes(field.name);
@@ -312,30 +335,6 @@ const PropertyPanel: React.FC = () => {
         return null;
     }
   };
-
-  // No node selected state
-  if (!selectedNode) {
-    return (
-      <div className="h-full bg-card flex flex-col">
-        <div className="p-4 border-b border-border">
-          <h3 className="font-semibold text-sm text-muted-foreground">Properties</h3>
-        </div>
-        <div className="flex-1 flex items-center justify-center p-6">
-          <div className="text-center text-muted-foreground/60">
-            <div className="text-4xl mb-3">👆</div>
-            <p className="text-sm">Select a node to configure</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const schema = selectedNode.data.schema;
-  const dynamicFields = useDynamicSchemaFields(
-    selectedNode.data.nodeType,
-    schema?.fields || [],
-  );
-  const IconComponent = schema?.iconComponent;
 
   return (
     <div className="h-full bg-card flex flex-col">

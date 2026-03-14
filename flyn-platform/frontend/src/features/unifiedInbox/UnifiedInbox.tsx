@@ -78,6 +78,28 @@ export function UnifiedInbox() {
   const handleSelectConversation = (conversationId: string) => {
     setSelectedConversationId(conversationId);
     setShowMobileChat(true);
+
+    // Immediately clear the unread badge for the selected conversation
+    setConversations((prev) =>
+      prev.map((conv) =>
+        conv.id === conversationId ? { ...conv, unreadCount: 0 } : conv
+      )
+    );
+
+    // Fetch the full message history for this conversation
+    chatwootService.getConversationMessages(conversationId).then((messages) => {
+      if (messages.length > 0) {
+        setConversations((prev) =>
+          prev.map((conv) =>
+            conv.id === conversationId
+              ? { ...conv, messages, lastMessage: messages[messages.length - 1] }
+              : conv
+          )
+        );
+      }
+    }).catch((err) => {
+      console.error('Failed to load messages for conversation', conversationId, err);
+    });
   };
 
   const handleBack = () => {

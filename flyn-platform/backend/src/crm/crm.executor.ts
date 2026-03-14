@@ -16,7 +16,8 @@ export interface CRMNodeConfig {
     operation: 'create_contact' | 'update_contact' | 'get_contacts' | 'create_deal' | 'update_deal_stage' | 'log_activity';
     contactId?: string;
     dealId?: string;
-    entityData?: string;     // JSON string of entity data
+    entityData?: string;     // JSON string of entity data (legacy)
+    op_fields?: Record<string, unknown>;  // Dynamic group fields from the UI schema
     filter?: string;         // JSON string of filter criteria
     limit?: number;
 }
@@ -44,9 +45,13 @@ export class CRMExecutor extends BaseExecutor {
         });
 
         try {
-            // Parse entity data if provided (may contain template variables)
+            // Parse entity data — prefer op_fields (from UI schema) over entityData (legacy JSON string)
             let entityData: Record<string, unknown> = {};
-            if (config.entityData) {
+            if (config.op_fields && typeof config.op_fields === 'object') {
+                // op_fields comes from the dynamic_group schema — interpolate template variables
+                entityData = this.interpolateObjectTemplates(config.op_fields, context.previousOutputs);
+                this.logger.debug(`Using op_fields: ${JSON.stringify(entityData)}`);
+            } else if (config.entityData) {
                 try {
                     const interpolated = this.interpolateTemplates(config.entityData, context.previousOutputs);
                     entityData = JSON.parse(interpolated);
@@ -201,6 +206,23 @@ export class CRMExecutor extends BaseExecutor {
             if (typeof value === 'object') return JSON.stringify(value);
             return String(value);
         });
+    }
+
+    /**
+     * Interpolate template variables in all string values of an object
+     */
+    private interpolateObjectTemplates(obj: Record<string, unknown>, data: Record<string, unknown>): Record<string, unknown> {
+        const result: Record<string, unknown> = {};
+        for (const [key, value] of Object.entries(obj)) {
+            if (typeof value === 'string') {
+                result[key] = this.interpolateTemplates(value, data);
+            } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+                result[key] = this.interpolateObjectTemplates(value as Record<string, unknown>, data);
+            } else {
+                result[key] = value;
+            }
+        }
+        return result;
     }
 
     /**
