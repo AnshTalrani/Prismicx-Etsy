@@ -13,17 +13,17 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Member, Donation, ChurchEvent } from './church.types';
 import { NocoBaseService } from '../nocobase/nocobase.service';
 
-const COL_MEMBERS   = 'flyn_church_members';
+const COL_MEMBERS = 'flyn_church_members';
 const COL_DONATIONS = 'flyn_church_donations';
-const COL_EVENTS    = 'flyn_church_events';
+const COL_EVENTS = 'flyn_church_events';
 
-const _members:   Member[]      = [];
-const _donations: Donation[]    = [];
-const _events:    ChurchEvent[] = [];
-function mkId() { return `mem_${Date.now()}_${Math.random().toString(36).slice(2,7)}`; }
+const _members: Member[] = [];
+const _donations: Donation[] = [];
+const _events: ChurchEvent[] = [];
+function mkId() { return `mem_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`; }
 
 function mapMember(r: any): Member {
-    return { _id: String(r.id ?? r._id ?? mkId()), name: r.name ?? '', email: r.email, phone: r.phone, familyId: r.familyId ?? r.family_id, membershipType: r.membershipType ?? r.membership_type ?? 'member', status: r.status ?? 'active', notes: r.notes, createdAt: r.createdAt ? new Date(r.createdAt) : new Date(), updatedAt: r.updatedAt ? new Date(r.updatedAt) : new Date() };
+    return { _id: String(r.id ?? r._id ?? mkId()), name: r.name ?? '', email: r.email, phone: r.phone, familyId: r.familyId ?? r.family_id, membershipType: r.membershipType ?? r.membership_type ?? 'member', status: r.status ?? 'active', discipleshipStage: r.discipleshipStage ?? r.discipleship_stage, ministryTier: r.ministryTier ?? r.ministry_tier, lastAttendance: r.lastAttendance ?? r.last_attendance, givingCapacity: r.givingCapacity ?? r.giving_capacity, attendanceRate: r.attendanceRate ?? r.attendance_rate, notes: r.notes, createdAt: r.createdAt ? new Date(r.createdAt) : new Date(), updatedAt: r.updatedAt ? new Date(r.updatedAt) : new Date() };
 }
 function mapDonation(r: any): Donation {
     return { _id: String(r.id ?? r._id ?? mkId()), memberId: String(r.memberId ?? r.member_id ?? ''), amount: Number(r.amount ?? 0), donationType: r.donationType ?? r.donation_type ?? 'offering', notes: r.notes, createdAt: r.createdAt ? new Date(r.createdAt) : new Date() };
@@ -36,18 +36,18 @@ function mapEvent(r: any): ChurchEvent {
 export class ChurchService {
     private readonly logger = new Logger(ChurchService.name);
 
-    constructor(private readonly nc: NocoBaseService) {}
+    constructor(private readonly nc: NocoBaseService) { }
 
     // -- Members -------------------------------------------------------------------
 
     async addMember(data: Partial<Member>): Promise<Member> {
         if (!this.nc.isConnected) {
-            const m: Member = { _id: mkId(), name: data.name ?? 'Unknown', email: data.email, phone: data.phone, familyId: data.familyId, membershipType: data.membershipType ?? 'member', status: 'active', notes: data.notes, createdAt: new Date(), updatedAt: new Date() };
+            const m: Member = { _id: mkId(), name: data.name ?? 'Unknown', email: data.email, phone: data.phone, familyId: data.familyId, membershipType: data.membershipType ?? 'member', status: 'active', discipleshipStage: data.discipleshipStage, ministryTier: data.ministryTier, lastAttendance: data.lastAttendance, givingCapacity: data.givingCapacity, attendanceRate: data.attendanceRate, notes: data.notes, createdAt: new Date(), updatedAt: new Date() };
             _members.push(m); this.logger.warn(`[fallback] Member in memory: ${m.name}`); return m;
         }
-        const raw = await this.nc.create(COL_MEMBERS, { name: data.name ?? 'Unknown', email: data.email ?? null, phone: data.phone ?? null, familyId: data.familyId ?? null, membershipType: data.membershipType ?? 'member', status: 'active', notes: data.notes ?? null });
+        const raw = await this.nc.create(COL_MEMBERS, { name: data.name ?? 'Unknown', email: data.email ?? null, phone: data.phone ?? null, familyId: data.familyId ?? null, membershipType: data.membershipType ?? 'member', status: 'active', discipleship_stage: data.discipleshipStage ?? null, ministry_tier: data.ministryTier ?? null, last_attendance: data.lastAttendance ?? null, giving_capacity: data.givingCapacity ?? null, attendance_rate: data.attendanceRate ?? null, notes: data.notes ?? null });
         if (!raw) {
-            const m: Member = { _id: mkId(), name: data.name ?? 'Unknown', email: data.email, phone: data.phone, familyId: data.familyId, membershipType: data.membershipType ?? 'member', status: 'active', notes: data.notes, createdAt: new Date(), updatedAt: new Date() };
+            const m: Member = { _id: mkId(), name: data.name ?? 'Unknown', email: data.email, phone: data.phone, familyId: data.familyId, membershipType: data.membershipType ?? 'member', status: 'active', discipleshipStage: data.discipleshipStage, ministryTier: data.ministryTier, lastAttendance: data.lastAttendance, givingCapacity: data.givingCapacity, attendanceRate: data.attendanceRate, notes: data.notes, createdAt: new Date(), updatedAt: new Date() };
             _members.push(m);
             this.logger.warn(`[fallback] Member in memory (NocoBase create failed): ${m.name}`);
             return m;
@@ -64,7 +64,13 @@ export class ChurchService {
             _members[idx] = { ..._members[idx], ...data, updatedAt: new Date() };
             return _members[idx];
         }
-        const raw = await this.nc.update(COL_MEMBERS, id, { ...data, updatedAt: new Date().toISOString() });
+        const ncData: any = { ...data, updatedAt: new Date().toISOString() };
+        if (data.discipleshipStage !== undefined) { ncData.discipleship_stage = data.discipleshipStage; delete ncData.discipleshipStage; }
+        if (data.ministryTier !== undefined) { ncData.ministry_tier = data.ministryTier; delete ncData.ministryTier; }
+        if (data.lastAttendance !== undefined) { ncData.last_attendance = data.lastAttendance; delete ncData.lastAttendance; }
+        if (data.givingCapacity !== undefined) { ncData.giving_capacity = data.givingCapacity; delete ncData.givingCapacity; }
+        if (data.attendanceRate !== undefined) { ncData.attendance_rate = data.attendanceRate; delete ncData.attendanceRate; }
+        const raw = await this.nc.update(COL_MEMBERS, id, ncData);
         return raw ? mapMember(raw) : null;
     }
 

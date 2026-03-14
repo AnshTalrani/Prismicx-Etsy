@@ -16,6 +16,7 @@ export interface ChurchMember {
   ministryTier?: string;
   lastAttendance?: string;
   givingCapacity?: string;
+  attendanceRate?: string | number;
 }
 
 export interface ChurchStats {

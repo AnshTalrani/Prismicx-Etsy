@@ -10,6 +10,11 @@ export interface Member {
     familyId?: string;
     membershipType: 'visitor' | 'member' | 'leader' | 'pastor';
     status: 'active' | 'inactive';
+    discipleshipStage?: string;
+    ministryTier?: string;
+    lastAttendance?: string;
+    givingCapacity?: string;
+    attendanceRate?: string | number;
     notes?: string;
     createdAt: Date;
     updatedAt: Date;
