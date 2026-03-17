@@ -17,6 +17,9 @@ import { FreelancerModule } from './freelancer/freelancer.module';
 import { EsimModule } from './esim/esim.module';
 import { AgentModule } from './agents';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { TeamModule } from './team/team.module';
+import { BrandingModule } from './branding/branding.module';
+import { ChannelsModule } from './channels/channels.module';
 
 @Module({
   imports: [
@@ -36,6 +39,9 @@ import { DashboardModule } from './dashboard/dashboard.module';
     EsimModule,
     AgentModule,
     DashboardModule,
+    TeamModule,
+    BrandingModule,
+    ChannelsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

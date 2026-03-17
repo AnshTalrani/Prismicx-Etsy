@@ -1,4 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { API_BASE_URL } from "@/lib/api";
+import { authedFetch } from "@/services/authApi";
 
 export interface BrandingSettings {
   // Logo
@@ -105,10 +107,42 @@ export const BrandingProvider = ({ children }: { children: ReactNode }) => {
     document.title = branding.appName;
   }, [branding]);
 
+  // Load from backend (per-tenant) when available
+  useEffect(() => {
+    let cancelled = false;
+    const loadRemote = async () => {
+      try {
+        const resp = await authedFetch(`${API_BASE_URL}/branding`);
+        if (!resp.ok) return;
+        const remote = (await resp.json()) as BrandingSettings | null;
+        if (cancelled) return;
+        if (remote) {
+          const merged = { ...defaultBranding, ...remote };
+          setBranding(merged);
+          localStorage.setItem("flyn_branding", JSON.stringify(merged));
+        }
+      } catch {
+        // ignore (fallback to local cache)
+      }
+    };
+
+    loadRemote();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const updateBranding = (updates: Partial<BrandingSettings>) => {
     setBranding((prev) => {
       const updated = { ...prev, ...updates };
       localStorage.setItem("flyn_branding", JSON.stringify(updated));
+
+      // Best-effort remote save
+      authedFetch(`${API_BASE_URL}/branding`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates),
+      }).catch(() => {});
       return updated;
     });
   };
@@ -116,6 +150,12 @@ export const BrandingProvider = ({ children }: { children: ReactNode }) => {
   const resetBranding = () => {
     setBranding(defaultBranding);
     localStorage.removeItem("flyn_branding");
+
+    authedFetch(`${API_BASE_URL}/branding`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(defaultBranding),
+    }).catch(() => {});
   };
 
   return (

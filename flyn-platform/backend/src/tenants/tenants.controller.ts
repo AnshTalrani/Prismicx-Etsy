@@ -1,7 +1,8 @@
-import { BadRequestException, Body, Controller, Get, InternalServerErrorException, Logger, Param, Patch, Post, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, InternalServerErrorException, Logger, Param, Patch, Post, UnauthorizedException, UseGuards, UsePipes, ValidationPipe, Req } from '@nestjs/common';
 import { TenantsService, Tenant } from './tenants.service';
 import { FirebaseService } from '../firebase/firebase.service';
 import { ChatwootService } from '../chatwoot/chatwoot.service';
+import { FirebaseAuthGuard, AuthRequest } from '../billing/guards/firebase-auth.guard';
 
 @Controller('tenants')
 export class TenantsController {
@@ -13,9 +14,29 @@ export class TenantsController {
     private readonly chatwoot: ChatwootService,
   ) {}
 
+  private tenantIdFromReq(req: AuthRequest): string {
+    return ((req.firebaseUser?.['organization_id'] as string) ?? req.firebaseUser?.uid ?? '').toString();
+  }
+
   @Get()
   list(): Promise<Tenant[]> {
     return this.tenants.listTenants();
+  }
+
+  @Get('me')
+  @UseGuards(FirebaseAuthGuard)
+  me(@Req() req: AuthRequest): Promise<Tenant> {
+    return this.tenants.getTenant(this.tenantIdFromReq(req));
+  }
+
+  @Patch('me')
+  @UseGuards(FirebaseAuthGuard)
+  @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false, transform: true }))
+  patchMe(
+    @Req() req: AuthRequest,
+    @Body() body: Partial<Omit<Tenant, 'id' | 'createdAt'>>,
+  ): Promise<Tenant> {
+    return this.tenants.updateTenant(this.tenantIdFromReq(req), body);
   }
 
   @Post()

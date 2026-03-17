@@ -55,7 +55,13 @@ export class FirebaseService {
 
   firestore(): admin.firestore.Firestore | undefined {
     if (!this.app) return undefined;
-    return admin.firestore();
+    const db = admin.firestore();
+    try {
+      db.settings({ ignoreUndefinedProperties: true });
+    } catch (e) {
+      // Ignore "already initialized" errors
+    }
+    return db;
   }
 
   auth(): admin.auth.Auth | undefined {

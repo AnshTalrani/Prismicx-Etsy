@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, ChevronRight, CreditCard } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -8,58 +8,149 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-
-interface Plan {
-  id: string;
-  name: string;
-  tier: string;
-  price: number;
-  isSelected: boolean;
-}
-
-interface Invoice {
-  id: string;
-  date: string;
-  amount: number;
-  status: "Paid" | "Unpaid";
-}
-
-const PLANS: Plan[] = [
-  { id: "starter", name: "Starter", tier: "Startup", price: 30, isSelected: false },
-  { id: "standard", name: "Standard", tier: "Medium", price: 30, isSelected: true },
-  { id: "professional", name: "Professional", tier: "Premium", price: 60, isSelected: false },
-];
-
-const INVOICES: Invoice[] = [
-  { id: "INV-0045", date: "Jun 21, 2023", amount: 30.00, status: "Paid" },
-  { id: "INV-0044", date: "Jun 21, 2023", amount: 30.00, status: "Unpaid" },
-  { id: "INV-0043", date: "Jun 21, 2023", amount: 30.00, status: "Paid" },
-];
-
-const INVOICES_RIGHT: Invoice[] = [
-  { id: "INV-0045", date: "Mar 3, 2024", amount: 30.00, status: "Paid" },
-  { id: "INV-0044", date: "Mar 3, 2024", amount: 0, status: "Unpaid" },
-  { id: "INV-0043", date: "Mar 3, 2024", amount: 10.00, status: "Paid" },
-];
+import { useAuth } from "@/contexts/AuthContext";
+import { billingService, type BillingPlan, type PaymentRecord, type SubscriptionRecord } from "@/services/billing";
 
 const Billing = () => {
-  const [selectedPlan, setSelectedPlan] = useState("standard");
-  const usagePercent = 62;
-  const contactsUsed = 10000;
+  const { user } = useAuth();
+  const [plans, setPlans] = useState<BillingPlan[]>([]);
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>("");
+  const [isLoadingPlans, setIsLoadingPlans] = useState(false);
+  const [isLoadingPayments, setIsLoadingPayments] = useState(false);
+  const [isSubscribing, setIsSubscribing] = useState(false);
+  const [subscription, setSubscription] = useState<SubscriptionRecord | null>(null);
+
+  const usagePercent = 0;
+  const contactsUsed = 0;
   const { t } = useTranslation();
   const { toast } = useToast();
 
-  const handleUpgrade = () => {
-    const plan = PLANS.find(p => p.id === selectedPlan);
-    toast({ title: "Upgrade requested", description: `You selected the ${plan?.name} plan ($${plan?.price}/mo). Payment integration coming soon.` });
+  const visiblePlans = useMemo(() => {
+    return plans.filter((p) => p.isActive);
+  }, [plans]);
+
+  useEffect(() => {
+    const load = async () => {
+      setIsLoadingPlans(true);
+      try {
+        const list = await billingService.listPlans();
+        setPlans(list || []);
+        if (list?.length && !selectedPlanId) {
+          setSelectedPlanId(list[0].id);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to load plans";
+        toast({ title: "Unable to load plans", description: msg, variant: "destructive" });
+        setPlans([]);
+      } finally {
+        setIsLoadingPlans(false);
+      }
+    };
+
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const loadPayments = async () => {
+    setIsLoadingPayments(true);
+    try {
+      const list = await billingService.listPayments();
+      setPayments(list || []);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to load payments";
+      toast({ title: "Unable to load payments", description: msg, variant: "destructive" });
+      setPayments([]);
+    } finally {
+      setIsLoadingPayments(false);
+    }
   };
 
-  const handleViewAllInvoices = () => {
-    toast({ title: "Invoices", description: "Full invoice history will be available when billing is connected." });
+  useEffect(() => {
+    if (!user) return;
+    loadPayments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  const handleUpgrade = async () => {
+    if (!user) {
+      toast({ variant: "destructive", title: "Not signed in", description: "Please log in to manage billing." });
+      return;
+    }
+
+    const plan = visiblePlans.find((p) => p.id === selectedPlanId);
+    if (!plan) {
+      toast({ variant: "destructive", title: "Plan not found", description: "Please select a plan to continue." });
+      return;
+    }
+
+    setIsSubscribing(true);
+    try {
+      const countryCode = "US";
+      const res = await billingService.subscribe({
+        tenantId: user.organizationId || user.id,
+        planId: plan.id,
+        countryCode,
+        email: user.email,
+      });
+      setSubscription(res);
+      toast({ title: "Subscription updated", description: `Your subscription status is now ${res.status}.` });
+      await loadPayments();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Unable to subscribe";
+      toast({ variant: "destructive", title: "Upgrade failed", description: msg });
+    } finally {
+      setIsSubscribing(false);
+    }
   };
 
-  const handleEditPayment = () => {
-    toast({ title: "Payment method", description: "Payment method editing will be available once Stripe is connected." });
+  const handleViewAllInvoices = async () => {
+    await loadPayments();
+    toast({ title: "Payments refreshed", description: "Showing latest payment records." });
+  };
+
+  const handleEditPayment = async () => {
+    if (!user) return;
+    setIsSubscribing(true);
+    try {
+      // In a real implementation, this would redirect to a Stripe Customer Portal
+      // or open a modal to update payment methods. 
+      // For now, we'll trigger a checkout session that allows payment method updates.
+      // Use a small positive amount (e.g. $1.00) because gateways/validators often reject 0.
+      const res = await billingService.createCheckout({
+        tenantId: user.organizationId || user.id,
+        amount: 100, // $1.00 (in smallest unit)
+        currency: "usd",
+        countryCode: "US",
+        description: "Payment Method Verification",
+        customerEmail: user.email || "",
+        successUrl: window.location.href,
+        cancelUrl: window.location.href,
+      });
+      
+      if (res.paymentUrl) {
+        window.location.href = res.paymentUrl;
+      } else {
+        toast({ title: "Payment method", description: "Redirecting to billing portal..." });
+      }
+    } catch (err) {
+      toast({ 
+        variant: "destructive", 
+        title: "Error", 
+        description: err instanceof Error ? err.message : "Failed to open billing portal" 
+      });
+    } finally {
+      setIsSubscribing(false);
+    }
+  };
+
+  const formatMoney = (amount: number, currency: string) => {
+    const val = amount / 100;
+    try {
+      return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(val);
+    } catch {
+      return `${val.toFixed(2)} ${currency}`;
+    }
   };
 
   return (
@@ -88,32 +179,46 @@ const Billing = () => {
                 <CardContent className="p-6">
                   <h2 className="text-xl font-semibold mb-4">{t("billing.subscription")}</h2>
 
-                  <div className="flex gap-3 mb-6">
-                    {PLANS.map((plan) => (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
+                    {(visiblePlans.length ? visiblePlans : plans).map((plan) => (
                       <button
                         key={plan.id}
-                        onClick={() => setSelectedPlan(plan.id)}
-                        className={`flex-1 p-3 rounded-xl border-2 transition-all text-center ${selectedPlan === plan.id
+                        onClick={() => setSelectedPlanId(plan.id)}
+                        disabled={isLoadingPlans}
+                        className={`min-w-0 p-3 rounded-xl border-2 transition-all text-center ${selectedPlanId === plan.id
                             ? "border-primary bg-gradient-to-r from-primary to-primary/80 text-primary-foreground"
                             : "border-border hover:border-primary/50"
                           }`}
                       >
-                        <div className={`text-sm font-medium ${selectedPlan === plan.id ? "text-primary-foreground" : "text-foreground"}`}>
-                          {plan.name}
+                        <div className={`text-sm font-medium truncate ${selectedPlanId === plan.id ? "text-primary-foreground" : "text-foreground"}`}>
+                          {plan.name || "Plan"}
                         </div>
-                        <div className={`text-xs mt-1 ${selectedPlan === plan.id ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
-                          {plan.tier}
+                        <div className={`text-xs mt-1 ${selectedPlanId === plan.id ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+                          {plan.interval}
                         </div>
-                        <div className={`text-lg font-bold mt-1 ${selectedPlan === plan.id ? "text-primary-foreground" : "text-foreground"}`}>
-                          ${plan.price}<span className="text-xs font-normal">{t("billing.perMonth")}</span>
+                        <div className={`text-lg font-bold mt-1 ${selectedPlanId === plan.id ? "text-primary-foreground" : "text-foreground"}`}>
+                          {plan.pricing?.[0]
+                            ? formatMoney(plan.pricing[0].amount, plan.pricing[0].currency)
+                            : "—"}
+                          <span className="text-xs font-normal">{t("billing.perMonth")}</span>
                         </div>
                       </button>
                     ))}
                   </div>
 
-                  <Button className="w-full flyn-button-gradient" onClick={handleUpgrade}>
-                    {t("billing.upgradePlan")}
+                  <Button 
+                    className="w-full flyn-button-gradient" 
+                    onClick={handleUpgrade} 
+                    disabled={isSubscribing || isLoadingPlans || !selectedPlanId}
+                  >
+                    {isSubscribing ? "Processing..." : t("billing.upgradePlan")}
                   </Button>
+
+                  {subscription ? (
+                    <div className="text-xs text-muted-foreground mt-3">
+                      <div>Subscription: {subscription.status}</div>
+                    </div>
+                  ) : null}
                 </CardContent>
               </Card>
             </motion.div>
@@ -142,20 +247,36 @@ const Billing = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {INVOICES.map((invoice) => (
-                        <tr key={invoice.id} className="border-t">
-                          <td className="py-3 text-sm font-medium">{invoice.id}</td>
-                          <td className="py-3 text-sm text-muted-foreground">{invoice.date}</td>
-                          <td className="py-3 text-right">
-                            <Badge
-                              variant={invoice.status === "Paid" ? "outline" : "destructive"}
-                              className={invoice.status === "Paid" ? "bg-emerald-50 text-emerald-600 border-emerald-200" : ""}
-                            >
-                              {invoice.status === "Paid" ? t("billing.paid") : t("billing.unpaid")}
-                            </Badge>
+                      {isLoadingPayments ? (
+                        <tr className="border-t">
+                          <td className="py-3 text-sm text-muted-foreground" colSpan={3}>
+                            Loading...
                           </td>
                         </tr>
-                      ))}
+                      ) : payments.length === 0 ? (
+                        <tr className="border-t">
+                          <td className="py-3 text-sm text-muted-foreground" colSpan={3}>
+                            No payments found.
+                          </td>
+                        </tr>
+                      ) : (
+                        payments.slice(0, 5).map((p) => (
+                          <tr key={p.id} className="border-t">
+                            <td className="py-3 text-sm font-medium">{p.id}</td>
+                            <td className="py-3 text-sm text-muted-foreground">
+                              {new Date(p.createdAt).toLocaleDateString()}
+                            </td>
+                            <td className="py-3 text-right">
+                              <Badge
+                                variant={p.status === "successful" ? "outline" : p.status === "pending" ? "secondary" : "destructive"}
+                                className={p.status === "successful" ? "bg-emerald-50 text-emerald-600 border-emerald-200" : ""}
+                              >
+                                {p.status}
+                              </Badge>
+                            </td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </CardContent>
@@ -183,49 +304,6 @@ const Billing = () => {
                   </div>
 
                   <Progress value={usagePercent} className="h-2" />
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            {/* Invoices Card (Right) */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.25 }}
-            >
-              <Card className="border">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-xl font-semibold">{t("billing.invoices")}</h2>
-                    <button className="text-sm text-primary hover:underline transition-colors" onClick={handleViewAllInvoices}>
-                      {t("common.viewAll")}
-                    </button>
-                  </div>
-
-                  <table className="w-full">
-                    <thead>
-                      <tr className="text-sm text-muted-foreground">
-                        <th className="text-left pb-3 font-medium">{t("billing.invoiceId")}</th>
-                        <th className="text-left pb-3 font-medium">{t("billing.date")}</th>
-                        <th className="text-right pb-3 font-medium">{t("billing.amount")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {INVOICES_RIGHT.map((invoice) => (
-                        <tr key={invoice.id} className="border-t">
-                          <td className="py-3 text-sm font-medium">{invoice.id}</td>
-                          <td className="py-3 text-sm text-muted-foreground">{invoice.date}</td>
-                          <td className="py-3 text-right">
-                            {invoice.status === "Unpaid" ? (
-                              <span className="text-destructive text-sm font-medium">{t("billing.unpaid")}</span>
-                            ) : (
-                              <span className="text-sm font-medium">${invoice.amount.toFixed(2)}</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
                 </CardContent>
               </Card>
             </motion.div>

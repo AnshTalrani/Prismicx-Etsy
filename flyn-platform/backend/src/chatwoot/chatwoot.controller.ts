@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Body, Param, Headers } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Headers } from '@nestjs/common';
 import { ChatwootService } from './chatwoot.service';
 import { TenantsService } from '../tenants/tenants.service';
 
@@ -25,6 +25,7 @@ export class ChatwootController {
   @Get('inboxes')
   async getInboxes(@Headers('x-tenant-id') tenantId?: string) {
     const cfg = await this.cfgFromTenantHeader(tenantId);
+    if (!cfg) return [];
     try {
       return await this.chatwootService.proxyGet('inboxes', cfg);
     } catch (err) {
@@ -39,9 +40,16 @@ export class ChatwootController {
     return this.chatwootService.proxyPost('inboxes', data, cfg);
   }
 
+  @Delete('inboxes/:id')
+  async deleteInbox(@Param('id') id: string, @Headers('x-tenant-id') tenantId?: string) {
+    const cfg = await this.cfgFromTenantHeader(tenantId);
+    return this.chatwootService.proxyDelete(`inboxes/${id}`, cfg);
+  }
+
   @Get('conversations')
   async getConversations(@Headers('x-tenant-id') tenantId?: string) {
     const cfg = await this.cfgFromTenantHeader(tenantId);
+    if (!cfg) return [];
     try {
       return await this.chatwootService.proxyGet('conversations?status=open', cfg);
     } catch (err) {
@@ -59,6 +67,7 @@ export class ChatwootController {
   @Get('canned_responses')
   async getCannedResponses(@Headers('x-tenant-id') tenantId?: string) {
     const cfg = await this.cfgFromTenantHeader(tenantId);
+    if (!cfg) return [];
     try {
       return await this.chatwootService.proxyGet('canned_responses', cfg);
     } catch (err) {

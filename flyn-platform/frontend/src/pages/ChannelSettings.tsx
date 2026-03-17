@@ -95,6 +95,17 @@ const ChannelSettings = () => {
     }
   };
 
+  const handleDisconnectInbox = async (inboxId: string) => {
+    try {
+      await chatwootService.deleteInbox(inboxId);
+      toast({ title: "Disconnected", description: "Channel was removed from Chatwoot." });
+      await Promise.all([loadChannels(), loadIntegrations()]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to disconnect";
+      toast({ title: "Unable to disconnect", description: msg, variant: "destructive" });
+    }
+  };
+
   const loadIntegrations = async () => {
     try {
       const status = await integrationsService.getStatus();
@@ -314,7 +325,7 @@ const ChannelSettings = () => {
                         <CheckCircle className="w-3.5 h-3.5 mr-1" />
                         Connected
                       </Badge>
-                      <Button variant="ghost" size="sm" disabled>
+                      <Button variant="ghost" size="sm" onClick={() => handleDisconnectInbox(ch.id)}>
                         <XCircle className="h-4 w-4 mr-1" />
                         Disconnect
                       </Button>

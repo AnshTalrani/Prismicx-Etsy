@@ -14,6 +14,7 @@
 
 import {
   Controller,
+  Get,
   Post,
   Body,
   Headers,
@@ -22,11 +23,54 @@ import {
   Logger,
 } from '@nestjs/common';
 
+import { VapiService } from '../orchestrator/vapi/vapi.service';
+
 const VAPI_API_URL = 'https://api.vapi.ai';
 
 @Controller('vapi-proxy')
 export class VapiProxyController {
   private readonly logger = new Logger(VapiProxyController.name);
+
+  private defaultAssistantId: string | null = null;
+
+  constructor(private readonly vapiService: VapiService) {}
+
+  @Get('default-assistant')
+  async getDefaultAssistant() {
+    if (this.defaultAssistantId) {
+      return { assistantId: this.defaultAssistantId };
+    }
+
+    try {
+      const created = await this.vapiService.createAssistant({
+        name: 'Flyn Default Web Assistant',
+        firstMessage: 'Hello! How can I help today?',
+        systemPrompt: 'You are a helpful AI assistant for Flyn. Be concise and professional.',
+        modelProvider: 'openai',
+        modelName: 'gpt-4o',
+        voiceProvider: '11labs',
+        voiceId: '21m00Tcm4TlvDq8ikWAM',
+      });
+
+      const assistantId = (created as any)?.assistantId as string | undefined;
+      if (!assistantId) {
+        throw new Error('Vapi createAssistant did not return assistantId');
+      }
+
+      this.defaultAssistantId = assistantId;
+      return { assistantId };
+    } catch (err) {
+      this.logger.error(`Failed to create default Vapi assistant: ${(err as Error).message}`);
+      throw new HttpException(
+        {
+          statusCode: 500,
+          message: `Failed to create default Vapi assistant: ${(err as Error).message}`,
+          error: 'Vapi Assistant Error',
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 
   /**
    * Proxy for `POST /call/web` — the endpoint the Vapi Web SDK hits
@@ -37,16 +81,15 @@ export class VapiProxyController {
     @Body() body: Record<string, unknown>,
     @Headers('authorization') authorization?: string,
   ) {
-    // The Vapi /call/web endpoint requires the *public* key, not the server key.
-    // Priority: 1) VAPI_PUBLIC_KEY env var  2) forwarded Authorization header from SDK
+    // The Vapi Web SDK (and /call/web) expects to be authorized using the PUBLIC key.
+    // Using the private/server key here returns "Invalid Key".
+    // Priority: 1) VAPI_PUBLIC_KEY env var  2) forwarded Authorization header
     const publicKey = process.env.VAPI_PUBLIC_KEY;
-    const authHeader = publicKey
-      ? `Bearer ${publicKey}`
-      : authorization || '';
+    const authHeader = publicKey ? `Bearer ${publicKey}` : authorization || '';
 
     if (!authHeader) {
       throw new HttpException(
-        'Neither VAPI_PUBLIC_KEY nor Authorization header provided.',
+        'No Vapi authorization available (missing VAPI_API_KEY / VAPI_PUBLIC_KEY and Authorization header).',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe, CreditCard, Users } from "lucide-react";
+import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe, CreditCard, Users, Mail } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,12 +9,49 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { tenantsService, type Tenant } from "@/services/tenants";
 
 const PREFS_KEY = "flyn_settings_prefs";
+
+const TIMEZONE_OPTIONS = [
+  "UTC",
+  "America/New_York",
+  "America/Chicago",
+  "America/Denver",
+  "America/Los_Angeles",
+  "Europe/London",
+  "Europe/Paris",
+  "Asia/Dubai",
+  "Asia/Kolkata",
+  "Asia/Singapore",
+  "Asia/Tokyo",
+  "Australia/Sydney",
+];
+
+const INDUSTRY_OPTIONS = [
+  "SaaS",
+  "E-commerce",
+  "Healthcare",
+  "Finance",
+  "Education",
+  "Real Estate",
+  "Travel",
+  "Logistics",
+  "Professional Services",
+  "Retail",
+  "Other",
+];
 
 const loadPrefs = () => {
   try {
@@ -48,6 +85,32 @@ const Settings = () => {
   const [profileName, setProfileName] = useState(user?.name || "");
   const [profileEmail, setProfileEmail] = useState(user?.email || "");
 
+  const [tenantProfile, setTenantProfile] = useState<Tenant | null>(null);
+  const [workspaceName, setWorkspaceName] = useState<string>("");
+  const [timezone, setTimezone] = useState<string>("");
+  const [industry, setIndustry] = useState<string>("");
+  const [integrations, setIntegrations] = useState<string>("");
+  const [aiAgents, setAiAgents] = useState<string>("");
+  const [isSavingTenant, setIsSavingTenant] = useState(false);
+
+  useEffect(() => {
+    const loadTenant = async () => {
+      if (!user) return;
+      try {
+        const t = await tenantsService.getMe();
+        setTenantProfile(t);
+        setWorkspaceName((t.workspaceName ?? "") as string);
+        setTimezone((t.timezone ?? "") as string);
+        setIndustry((t.industry ?? "") as string);
+        setIntegrations(Array.isArray(t.integrations) ? t.integrations.join(",") : "");
+        setAiAgents(Array.isArray(t.aiAgents) ? t.aiAgents.join(",") : "");
+      } catch {
+        // ignore; tenant profile is optional
+      }
+    };
+    loadTenant();
+  }, [user?.id]);
+
   // Security form state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -67,6 +130,35 @@ const Settings = () => {
       toast({ title: "Profile updated", description: "Your profile information has been saved." });
     } else {
       toast({ variant: "destructive", title: "Update failed", description: "Could not update your profile. You may need to re-login for email changes." });
+    }
+  };
+
+  const handleSaveTenantProfile = async () => {
+    setIsSavingTenant(true);
+    try {
+      const t = await tenantsService.patchMe({
+        workspaceName: workspaceName || null,
+        timezone: timezone || null,
+        industry: industry || null,
+        integrations: integrations
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        aiAgents: aiAgents
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      });
+      setTenantProfile(t);
+      toast({ title: "Workspace updated", description: "Your onboarding details have been saved." });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Update failed",
+        description: err instanceof Error ? err.message : "Could not update workspace details.",
+      });
+    } finally {
+      setIsSavingTenant(false);
     }
   };
 
@@ -206,15 +298,78 @@ const Settings = () => {
                     <CardContent className="p-5 space-y-4">
                       {section.key === "profile" && (
                         <>
-                          <div className="space-y-2">
-                            <Label>Name</Label>
-                            <Input value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="Your name" />
+                          <div className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-2">
+                                <Label>Name</Label>
+                                <Input value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="Your name" />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Email</Label>
+                                <Input value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} placeholder="your@email.com" />
+                              </div>
+                            </div>
+                            <Button onClick={handleSaveProfile} className="flyn-button-gradient">Save Profile</Button>
                           </div>
-                          <div className="space-y-2">
-                            <Label>Email</Label>
-                            <Input value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} placeholder="your@email.com" />
+
+                          <div className="pt-6 border-t border-border/60" />
+
+                          <div className="space-y-4">
+                            <h3 className="text-lg font-medium">Workspace & Onboarding Details</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-2">
+                                <Label>Workspace Name</Label>
+                                <Input value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} placeholder="Workspace name" />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Timezone</Label>
+                                <Select value={timezone || ""} onValueChange={(v) => setTimezone(v)}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select timezone" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {TIMEZONE_OPTIONS.map((tz) => (
+                                      <SelectItem key={tz} value={tz}>
+                                        {tz}
+                                      </SelectItem>
+                                    ))}
+                                    {timezone && !TIMEZONE_OPTIONS.includes(timezone) ? (
+                                      <SelectItem value={timezone}>{timezone}</SelectItem>
+                                    ) : null}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Industry</Label>
+                                <Select value={industry || ""} onValueChange={(v) => setIndustry(v)}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select industry" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {INDUSTRY_OPTIONS.map((opt) => (
+                                      <SelectItem key={opt} value={opt}>
+                                        {opt}
+                                      </SelectItem>
+                                    ))}
+                                    {industry && !INDUSTRY_OPTIONS.includes(industry) ? (
+                                      <SelectItem value={industry}>{industry}</SelectItem>
+                                    ) : null}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Integrations (comma-separated)</Label>
+                                <Input value={integrations} onChange={(e) => setIntegrations(e.target.value)} placeholder="hubspot,google,slack" />
+                              </div>
+                              <div className="space-y-2 md:col-span-2">
+                                <Label>AI Agents (comma-separated)</Label>
+                                <Input value={aiAgents} onChange={(e) => setAiAgents(e.target.value)} placeholder="email,phone,chat" />
+                              </div>
+                            </div>
+                            <Button onClick={handleSaveTenantProfile} disabled={isSavingTenant} className="flyn-button-gradient">
+                              {isSavingTenant ? "Saving..." : "Save Workspace Details"}
+                            </Button>
                           </div>
-                          <Button onClick={handleSaveProfile} className="flyn-button-gradient">Save Profile</Button>
                         </>
                       )}
                       {section.key === "notifications" && (
@@ -244,6 +399,37 @@ const Settings = () => {
                       )}
                       {section.key === "security" && (
                         <>
+                          <div className="space-y-4 pt-4 border-t border-border/60">
+                            <h3 className="text-lg font-medium">Verification Status</h3>
+                            <div className="space-y-4">
+                              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50">
+                                <div className="flex items-center gap-3">
+                                  <Mail className="w-5 h-5 text-primary" />
+                                  <div>
+                                    <p className="font-medium">Email Verification</p>
+                                    <p className="text-xs text-muted-foreground">{user?.emailVerified ? "Verified" : "Not verified"}</p>
+                                  </div>
+                                </div>
+                                {!user?.emailVerified && (
+                                  <Button size="sm" variant="outline" className="h-8">Verify Email</Button>
+                                )}
+                              </div>
+
+                              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50">
+                                <div className="flex items-center gap-3">
+                                  <Globe className="w-5 h-5 text-primary" />
+                                  <div>
+                                    <p className="font-medium">Phone Verification</p>
+                                    <p className="text-xs text-muted-foreground">{user?.phoneNumber ? user.phoneNumber : "No phone number linked"}</p>
+                                  </div>
+                                </div>
+                                <Button size="sm" variant="outline" className="h-8">
+                                  {user?.phoneNumber ? "Change" : "Add Phone"}
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+
                           <div className="space-y-2">
                             <Label>Current Password</Label>
                             <Input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder="••••••••" />

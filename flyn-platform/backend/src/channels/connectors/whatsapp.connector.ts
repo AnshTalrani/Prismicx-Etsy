@@ -84,10 +84,12 @@ export class WhatsAppConnector implements BaseConnector {
           {
             webhook_url: webhookUrl,
             verify_token: generatedVerifyToken,
-            fields: ['messages', 'message_deliveries', 'message_reads'],
           },
           {
-            params: { access_token: accessToken },
+            params: {
+              access_token: accessToken,
+              subscribed_fields: 'messages,message_deliveries,message_reads',
+            },
           },
         ),
       );

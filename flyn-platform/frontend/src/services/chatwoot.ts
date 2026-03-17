@@ -8,6 +8,7 @@ import type {
   ConversationStatus,
 } from '@/types/inbox';
 import { API_BASE_URL } from '@/lib/api';
+import { authedFetch } from '@/services/authApi';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -66,7 +67,7 @@ class ApiClient {
       }
 
       // If no valid ID in localStorage, fetch from backend
-      const resp = await fetch(`${API_BASE_URL}/tenants`);
+      const resp = await authedFetch(`${API_BASE_URL}/tenants`);
       if (resp.ok) {
         const list = await resp.json();
         if (Array.isArray(list) && list.length > 0) {
@@ -98,7 +99,7 @@ class ApiClient {
 
   async get<T>(path: string): Promise<T> {
     const tenantId = await this.resolveTenantId();
-    const response = await fetch(`${this.baseUrl}/${path}`, {
+    const response = await authedFetch(`${this.baseUrl}/${path}`, {
       headers: {
         ...(tenantId ? { 'x-tenant-id': tenantId } : {}),
       },
@@ -129,7 +130,7 @@ class ApiClient {
 
   async post<T>(path: string, data: unknown): Promise<T> {
     const tenantId = await this.resolveTenantId();
-    const response = await fetch(`${this.baseUrl}/${path}`, {
+    const response = await authedFetch(`${this.baseUrl}/${path}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -159,6 +160,33 @@ class ApiClient {
       throw new Error(`API call failed: ${details}`);
     }
     return response.json();
+  }
+
+  async delete<T>(path: string): Promise<T> {
+    const tenantId = await this.resolveTenantId();
+    const response = await authedFetch(`${this.baseUrl}/${path}`, {
+      method: 'DELETE',
+      headers: {
+        ...(tenantId ? { 'x-tenant-id': tenantId } : {}),
+      },
+    });
+
+    if (!response.ok) {
+      let details = response.statusText;
+      try {
+        const text = await response.text();
+        if (text) details = text;
+      } catch (err) {
+        void err;
+      }
+      throw new Error(`API call failed: ${details}`);
+    }
+
+    try {
+      return (await response.json()) as T;
+    } catch {
+      return undefined as unknown as T;
+    }
   }
 }
 
@@ -333,6 +361,10 @@ class ChatwootService {
         })(),
         status: 'active',
       }));
+  }
+
+  async deleteInbox(inboxId: string): Promise<void> {
+    await this.apiClient.delete<unknown>(`inboxes/${encodeURIComponent(inboxId)}`);
   }
 
   async getConversations(): Promise<Conversation[]> {

@@ -58,15 +58,15 @@ export class KeyValidationService {
 
   // ─────────────────────────────────────────────────────────────────────────
   // Stripe — GET /v1/balance
-  // Requires: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
+  // Requires: STRIPE_SECRET_KEY
   // ─────────────────────────────────────────────────────────────────────────
 
   async validateStripe(): Promise<GatewayKeyStatus> {
     const secretKey = process.env.STRIPE_SECRET_KEY;
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-    if (!secretKey || !webhookSecret) {
-      return { gateway: 'stripe', configured: false, valid: false, error: 'STRIPE_SECRET_KEY and/or STRIPE_WEBHOOK_SECRET are not set' };
+    if (!secretKey) {
+      return { gateway: 'stripe', configured: false, valid: false, error: 'STRIPE_SECRET_KEY is not set' };
     }
 
     try {
@@ -75,8 +75,8 @@ export class KeyValidationService {
       // GET /v1/balance — cheapest authenticated Stripe call; no side effects.
       const balance = await client.balance.retrieve();
 
-      // Validate STRIPE_WEBHOOK_SECRET format (must start with whsec_)
-      const webhookSecretValid = webhookSecret.startsWith('whsec_');
+      // STRIPE_WEBHOOK_SECRET is only required for webhook verification.
+      const webhookSecretValid = webhookSecret ? webhookSecret.startsWith('whsec_') : false;
 
       return {
         gateway: 'stripe',
@@ -85,7 +85,9 @@ export class KeyValidationService {
         details: [
           `Account currency: ${balance.available[0]?.currency?.toUpperCase() ?? 'unknown'}`,
           `Livemode: ${balance.livemode}`,
-          `Webhook secret format: ${webhookSecretValid ? '✓ valid (whsec_...)' : '✗ invalid — must start with whsec_'}`,
+          webhookSecret
+            ? `Webhook secret format: ${webhookSecretValid ? '✓ valid (whsec_...)' : '✗ invalid — must start with whsec_'}`
+            : 'Webhook secret: not set (webhooks disabled)',
         ].join(' | '),
       };
     } catch (err) {

@@ -34,9 +34,9 @@ export class StripeService implements IPaymentGateway {
     const secretKey = process.env.STRIPE_SECRET_KEY;
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-    if (!secretKey || !webhookSecret) {
+    if (!secretKey) {
       this.logger.warn(
-        'Stripe is not configured. Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET to enable Stripe payments.',
+        'Stripe is not configured. Set STRIPE_SECRET_KEY to enable Stripe payments.',
       );
       // Assign stubs — actual calls will throw via the guards below.
       this.webhookSecret = '';
@@ -44,7 +44,7 @@ export class StripeService implements IPaymentGateway {
       return;
     }
 
-    this.webhookSecret = webhookSecret;
+    this.webhookSecret = webhookSecret ?? '';
     this.client = new Stripe(secretKey, {
       // Pin to the latest API version shipped with this SDK build.
       apiVersion: '2026-02-25.clover',
@@ -54,7 +54,14 @@ export class StripeService implements IPaymentGateway {
 
   private assertConfigured(): void {
     if (!this.client) {
-      throw new Error('Stripe is not configured. Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET.');
+      throw new Error('Stripe is not configured. Set STRIPE_SECRET_KEY.');
+    }
+  }
+
+  private assertWebhookConfigured(): void {
+    this.assertConfigured();
+    if (!this.webhookSecret) {
+      throw new Error('Stripe webhooks are not configured. Set STRIPE_WEBHOOK_SECRET.');
     }
   }
 
@@ -147,6 +154,7 @@ export class StripeService implements IPaymentGateway {
   // ────────────────────────────────────────────────────
 
   async handleWebhook(rawBody: Buffer, signature: string): Promise<WebhookEvent> {
+    this.assertWebhookConfigured();
     // constructEvent throws a StripeSignatureVerificationError on failure.
     // We intentionally do NOT catch here — let it propagate so the controller
     // can return 401 / 400 without processing the event.

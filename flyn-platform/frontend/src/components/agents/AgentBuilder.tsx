@@ -241,7 +241,7 @@ const AgentBuilder: React.FC<AgentBuilderProps> = ({
 
   // ── Render ─────────────────────────────────────────────────
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
+    <form onSubmit={handleSubmit} className="space-y-5">
       {/* ──────────── Identity ──────────── */}
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-3">

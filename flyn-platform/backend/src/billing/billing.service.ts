@@ -69,39 +69,45 @@ export class BillingService {
     dto: CreatePaymentDto,
     tenantId: string,  // from verified Firebase token — NOT from dto.tenantId
   ): Promise<CheckoutResult> {
-    const region = this.regionDetector.resolveRegion(dto.countryCode);
-    const gateway = this.gatewayFactory.resolve(region);
+    try {
+      this.logger.log(`Creating checkout session for tenant ${tenantId}, amount: ${dto.amount}`);
+      const region = this.regionDetector.resolveRegion(dto.countryCode);
+      const gateway = this.gatewayFactory.resolve(region);
 
-    const result = await gateway.createCheckoutSession({
-      tenantId,
-      amount: dto.amount,
-      currency: dto.currency,
-      description: dto.description,
-      customerEmail: dto.customerEmail,
-      successUrl: dto.successUrl,
-      cancelUrl: dto.cancelUrl,
-      metadata: dto.metadata,
-    });
+      const result = await gateway.createCheckoutSession({
+        tenantId,
+        amount: dto.amount,
+        currency: dto.currency,
+        description: dto.description,
+        customerEmail: dto.customerEmail,
+        successUrl: dto.successUrl,
+        cancelUrl: dto.cancelUrl,
+        metadata: dto.metadata,
+      });
 
-    // Persist a pending payment record immediately.
-    const paymentId = randomUUID();
-    const record: PaymentRecord = {
-      id: paymentId,
-      tenantId,
-      gateway: result.gateway,
-      gatewayPaymentId: result.gatewayPaymentId,
-      amount: dto.amount,
-      currency: dto.currency,
-      status: 'pending',
-      metadata: dto.metadata ?? {},
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
+      // Persist a pending payment record immediately.
+      const paymentId = randomUUID();
+      const record: PaymentRecord = {
+        id: paymentId,
+        tenantId,
+        gateway: result.gateway,
+        gatewayPaymentId: result.gatewayPaymentId,
+        amount: dto.amount,
+        currency: dto.currency,
+        status: 'pending',
+        metadata: dto.metadata ?? {},
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
 
-    await this.db().collection(this.COL_PAYMENTS).doc(paymentId).set(record);
-    this.logger.log(`Checkout session created: ${paymentId} via ${gateway.gatewayName}`);
+      await this.db().collection(this.COL_PAYMENTS).doc(paymentId).set(record);
+      this.logger.log(`Checkout session created: ${paymentId} via ${gateway.gatewayName}`);
 
-    return result;
+      return result;
+    } catch (error: any) {
+      this.logger.error(`Failed to create checkout session for tenant ${tenantId}: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   // ────────────────────────────────────────────────────
@@ -205,13 +211,21 @@ export class BillingService {
   }
 
   async listPayments(tenantId: string): Promise<PaymentRecord[]> {
-    const snap = await this.db()
-      .collection(this.COL_PAYMENTS)
-      .where('tenantId', '==', tenantId)
-      .orderBy('createdAt', 'desc')
-      .limit(50)
-      .get();
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as PaymentRecord));
+    try {
+      const db = this.db();
+      const snap = await db
+        .collection(this.COL_PAYMENTS)
+        .where('tenantId', '==', tenantId)
+        .get();
+
+      const payments = snap.docs.map((d) => ({ id: d.id, ...d.data() } as PaymentRecord));
+      
+      // Sort manually to avoid index requirement for now
+      return payments.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 50);
+    } catch (error) {
+      this.logger.error(`Failed to list payments for tenant ${tenantId}: ${error.message}`);
+      return []; // Return empty instead of 500
+    }
   }
 
   // ────────────────────────────────────────────────────

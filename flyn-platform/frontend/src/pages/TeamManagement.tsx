@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   UserPlus,
@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { teamService, type TeamMemberRecord, type TeamRole } from "@/services/team";
 import {
   Dialog,
   DialogContent,
@@ -33,126 +34,127 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-interface TeamMember {
-  id: string;
-  name: string;
-  email: string;
-  avatar?: string;
-  role: "Admin" | "Manager" | "Member";
-  team: string;
-  permissions: {
-    accessCRM: boolean;
-    manageUsers: boolean;
-    editSettings: boolean;
-  };
-}
-
-const MOCK_TEAM_MEMBERS: TeamMember[] = [
-  {
-    id: "1",
-    name: "Emily Mitchell",
-    email: "emily@company.com",
-    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop",
-    role: "Admin",
-    team: "Marketing",
-    permissions: { accessCRM: true, manageUsers: true, editSettings: true },
-  },
-  {
-    id: "2",
-    name: "David Chen",
-    email: "david@company.com",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop",
-    role: "Manager",
-    team: "Product",
-    permissions: { accessCRM: true, manageUsers: true, editSettings: false },
-  },
-  {
-    id: "3",
-    name: "Sarah Brown",
-    email: "sarah@company.com",
-    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop",
-    role: "Member",
-    team: "Marketing",
-    permissions: { accessCRM: true, manageUsers: true, editSettings: false },
-  },
-  {
-    id: "4",
-    name: "James Wilson",
-    email: "james@company.com",
-    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop",
-    role: "Member",
-    team: "Support",
-    permissions: { accessCRM: true, manageUsers: true, editSettings: false },
-  },
-  {
-    id: "5",
-    name: "Olivia Taylor",
-    email: "olivia@company.com",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop",
-    role: "Member",
-    team: "Product",
-    permissions: { accessCRM: true, manageUsers: true, editSettings: false },
-  },
-  {
-    id: "6",
-    name: "Michael Johnson",
-    email: "michael@company.com",
-    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop",
-    role: "Member",
-    team: "Sales",
-    permissions: { accessCRM: true, manageUsers: false, editSettings: false },
-  },
-];
-
 const getRoleBadgeVariant = (role: string) => {
   switch (role) {
-    case "Admin":
+    case "admin":
       return "default";
-    case "Manager":
+    case "manager":
       return "secondary";
     default:
       return "outline";
   }
 };
 
+const roleLabel = (role: TeamRole): string => {
+  if (role === "admin") return "Admin";
+  if (role === "manager") return "Manager";
+  return "Agent";
+};
+
+const labelToRole = (value: string): TeamRole => {
+  if (value === "Admin") return "admin";
+  if (value === "Manager") return "manager";
+  return "agent";
+};
+
 const TeamManagement = () => {
-  const [members, setMembers] = useState<TeamMember[]>(MOCK_TEAM_MEMBERS);
+  const [members, setMembers] = useState<TeamMemberRecord[]>([]);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<"Admin" | "Manager" | "Member">("Member");
+  const [inviteRole, setInviteRole] = useState<"Admin" | "Manager" | "Agent">("Agent");
   const [inviteTeam, setInviteTeam] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isInviting, setIsInviting] = useState(false);
   const { t } = useTranslation();
   const { toast } = useToast();
 
-  const handleInvite = () => {
-    toast({
-      title: "Invitation sent",
-      description: `An invitation has been sent to ${inviteEmail} as ${inviteRole} in ${inviteTeam}.`,
-    });
-    setInviteDialogOpen(false);
-    setInviteEmail("");
-    setInviteRole("Member");
-    setInviteTeam("");
+  const displayMembers = useMemo(() => members, [members]);
+
+  const loadMembers = async () => {
+    setIsLoading(true);
+    try {
+      const list = await teamService.listMembers();
+      setMembers(list || []);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to load team";
+      toast({ title: "Unable to load team", description: msg, variant: "destructive" });
+      setMembers([]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const togglePermission = (memberId: string, permission: keyof TeamMember["permissions"]) => {
-    setMembers(prev => prev.map(member => {
-      if (member.id === memberId) {
-        const newValue = !member.permissions[permission];
-        toast({
-          title: "Permission updated",
-          description: `${permission.replace(/([A-Z])/g, ' $1').trim()} ${newValue ? 'granted to' : 'revoked from'} ${member.name}.`,
-        });
-        return {
-          ...member,
-          permissions: {
-            ...member.permissions,
-            [permission]: newValue,
-          },
-        };
+  useEffect(() => {
+    loadMembers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleInvite = async () => {
+    if (!inviteEmail || !inviteTeam) return;
+    setIsInviting(true);
+    try {
+      const res = await teamService.inviteMember({
+        email: inviteEmail,
+        role: labelToRole(inviteRole),
+        team: inviteTeam,
+      });
+
+      try {
+        await navigator.clipboard.writeText(res.inviteLink);
+      } catch {
+        void 0;
       }
-      return member;
-    }));
+
+      toast({
+        title: "Invitation ready",
+        description: `Invite link copied to clipboard for ${res.member.email}.`,
+      });
+
+      setInviteDialogOpen(false);
+      setInviteEmail("");
+      setInviteRole("Agent");
+      setInviteTeam("");
+      await loadMembers();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to invite";
+      toast({ title: "Invite failed", description: msg, variant: "destructive" });
+    } finally {
+      setIsInviting(false);
+    }
+  };
+
+  const togglePermission = async (
+    memberUid: string,
+    permission: keyof TeamMemberRecord["permissions"],
+  ) => {
+    const member = members.find((m) => m.uid === memberUid);
+    if (!member) return;
+    const nextValue = !member.permissions[permission];
+    try {
+      const updated = await teamService.updateMember(memberUid, {
+        permissions: { [permission]: nextValue },
+      });
+      setMembers((prev) => prev.map((m) => (m.uid === memberUid ? updated : m)));
+      toast({
+        title: "Permission updated",
+        description: `${permission.replace(/([A-Z])/g, " $1").trim()} ${nextValue ? "granted" : "revoked"}.`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to update permission";
+      toast({ title: "Update failed", description: msg, variant: "destructive" });
+    }
+  };
+
+  const memberDisplayName = (member: TeamMemberRecord) => {
+    const base = member.name?.trim() || member.email?.split("@")[0] || "User";
+    return base;
+  };
+
+  const memberInitials = (member: TeamMemberRecord) => {
+    const name = memberDisplayName(member);
+    const parts = name.split(" ").filter(Boolean);
+    const initials = parts.slice(0, 2).map((p) => p[0]).join("");
+    return (initials || name[0] || "U").toUpperCase();
   };
 
   return (
@@ -209,7 +211,7 @@ const TeamManagement = () => {
                     <SelectContent>
                       <SelectItem value="Admin">{t("team.admin")}</SelectItem>
                       <SelectItem value="Manager">{t("team.manager")}</SelectItem>
-                      <SelectItem value="Member">{t("team.member")}</SelectItem>
+                      <SelectItem value="Agent">Agent</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -232,7 +234,7 @@ const TeamManagement = () => {
                 <Button
                   onClick={handleInvite}
                   className="w-full flyn-button-gradient"
-                  disabled={!inviteEmail || !inviteTeam}
+                  disabled={!inviteEmail || !inviteTeam || isInviting}
                 >
                   {t("team.sendInvitation")}
                 </Button>
@@ -259,27 +261,38 @@ const TeamManagement = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {members.map((member) => (
-                      <tr key={member.id} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
+                    {isLoading ? (
+                      <tr className="border-b last:border-0">
+                        <td className="p-4 text-sm text-muted-foreground" colSpan={3}>Loading...</td>
+                      </tr>
+                    ) : displayMembers.length === 0 ? (
+                      <tr className="border-b last:border-0">
+                        <td className="p-4 text-sm text-muted-foreground" colSpan={3}>No team members yet.</td>
+                      </tr>
+                    ) : displayMembers.map((member) => (
+                      <tr key={member.uid} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
                         <td className="p-4">
                           <div className="flex items-center gap-3">
                             <Avatar className="h-10 w-10">
-                              <AvatarImage src={member.avatar} alt={member.name} />
-                              <AvatarFallback>{member.name.split(" ").map(n => n[0]).join("")}</AvatarFallback>
+                              <AvatarImage src={undefined} alt={memberDisplayName(member)} />
+                              <AvatarFallback>{memberInitials(member)}</AvatarFallback>
                             </Avatar>
-                            <span className="font-medium">{member.name}</span>
+                            <div className="min-w-0">
+                              <div className="font-medium truncate">{memberDisplayName(member)}</div>
+                              <div className="text-xs text-muted-foreground truncate">{member.email}</div>
+                            </div>
                           </div>
                         </td>
                         <td className="p-4">
                           <Badge
                             variant={getRoleBadgeVariant(member.role)}
-                            className={member.role === "Admin" ? "bg-primary" : member.role === "Manager" ? "bg-primary/80" : ""}
+                            className={member.role === "admin" ? "bg-primary" : member.role === "manager" ? "bg-primary/80" : ""}
                           >
-                            {member.role}
+                            {roleLabel(member.role)}
                           </Badge>
                         </td>
                         <td className="p-4">
-                          <Badge variant="outline">{member.team}</Badge>
+                          <Badge variant="outline">{member.team || "—"}</Badge>
                         </td>
                       </tr>
                     ))}
@@ -310,16 +323,16 @@ const TeamManagement = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {members.slice(0, 5).map((member) => (
-                      <tr key={member.id} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
+                    {(displayMembers.length ? displayMembers : members).slice(0, 5).map((member) => (
+                      <tr key={member.uid} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
                         <td className="p-4">
-                          <span className="font-medium">{member.name}</span>
+                          <span className="font-medium">{memberDisplayName(member)}</span>
                         </td>
                         <td className="p-4 text-center">
                           <div className="flex justify-center">
                             <Checkbox
                               checked={member.permissions.accessCRM}
-                              onCheckedChange={() => togglePermission(member.id, "accessCRM")}
+                              onCheckedChange={() => togglePermission(member.uid, "accessCRM")}
                               className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                             />
                           </div>
@@ -328,7 +341,7 @@ const TeamManagement = () => {
                           <div className="flex justify-center">
                             <Checkbox
                               checked={member.permissions.manageUsers}
-                              onCheckedChange={() => togglePermission(member.id, "manageUsers")}
+                              onCheckedChange={() => togglePermission(member.uid, "manageUsers")}
                               className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                             />
                           </div>
@@ -337,7 +350,7 @@ const TeamManagement = () => {
                           <div className="flex justify-center">
                             <Checkbox
                               checked={member.permissions.editSettings}
-                              onCheckedChange={() => togglePermission(member.id, "editSettings")}
+                              onCheckedChange={() => togglePermission(member.uid, "editSettings")}
                               className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                             />
                           </div>

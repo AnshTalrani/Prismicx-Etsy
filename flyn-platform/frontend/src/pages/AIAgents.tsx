@@ -107,7 +107,6 @@ const SEED_AGENTS: Agent[] = [
     skills: ["Lead Qualification", "Sales Outreach"],
     channels: ["Voice"],
     status: "active",
-    vapiAssistantId: "6320989a-e507-46ce-8dd4-7a7ff22ba9c3",
     firstMessage: "Hi there! I'm Morgan, your lead qualification specialist.",
     modelProvider: "openai",
     modelName: "gpt-4o",
@@ -126,7 +125,6 @@ const SEED_AGENTS: Agent[] = [
     skills: ["NPS Scoring", "Testimonial Collection"],
     channels: ["Voice", "Web Chat"],
     status: "active",
-    vapiAssistantId: "828e507f-7675-4753-94c8-d3dcefdb6ddf",
     firstMessage: "Hello! I'd love to hear your feedback.",
     modelProvider: "openai",
     modelName: "gpt-4o",
@@ -145,7 +143,6 @@ const SEED_AGENTS: Agent[] = [
     skills: ["PTO", "Payroll", "Onboarding"],
     channels: ["Voice"],
     status: "active",
-    vapiAssistantId: "24ef44c1-aafb-4355-bbf3-ff2b0768cb64",
     firstMessage: "Hello! I'm your HR assistant. How can I help?",
     modelProvider: "openai",
     modelName: "gpt-4o",
@@ -262,9 +259,23 @@ const AIAgents = () => {
       vapiRef.current.stop();
       return;
     }
-    if (!agent.vapiAssistantId) {
-      toast({ variant: "destructive", title: "No Vapi Assistant", description: "This agent has no Vapi assistant ID. Save it first to create one." });
-      return;
+    let assistantId = agent.vapiAssistantId;
+    if (!assistantId) {
+      try {
+        const apiBase = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "");
+        if (!apiBase) {
+          throw new Error("API base URL not configured");
+        }
+        const res = await fetch(`${apiBase}/vapi-proxy/default-assistant`);
+        if (!res.ok) throw new Error("Could not get default assistant");
+        const data = (await res.json()) as { assistantId?: string };
+        if (!data.assistantId) throw new Error("Default assistantId missing");
+        assistantId = data.assistantId;
+      } catch (err) {
+        const msg = extractErrorMessage(err) || "This agent has no Vapi assistant ID.";
+        toast({ variant: "destructive", title: "No Vapi Assistant", description: msg });
+        return;
+      }
     }
 
     try {
@@ -275,7 +286,7 @@ const AIAgents = () => {
       const timeout = new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error("Voice connection timed out after 30 seconds.")), 30_000),
       );
-      await Promise.race([vapiRef.current.start(agent.vapiAssistantId), timeout]);
+      await Promise.race([vapiRef.current.start(assistantId), timeout]);
     } catch (err) {
       console.error("toggleVoiceCall error:", err);
       setCallStatus("idle");

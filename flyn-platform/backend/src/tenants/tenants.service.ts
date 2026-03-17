@@ -109,9 +109,10 @@ export class TenantsService {
     const now = Date.now();
     const col = this.col();
     const chatwootBaseOrigin = process.env.CHATWOOT_BASE_URL || 'http://chatwoot:3000';
+    
+    let tenant: Tenant;
     if (col) {
       try {
-        // Create empty tenant first
         const ref = await col.add({
           name: input.name,
           domain: input.domain || null,
@@ -119,60 +120,57 @@ export class TenantsService {
           updatedAt: now,
           chatwoot: null,
         });
-
-        // Try to provision Chatwoot account + inbox - NO ERROR CATCHING FOR DEBUG
-        const acct = await this.chatwootService.createAccount(input.name);
-        const inbox = await this.chatwootService.createApiInbox(
-          acct.accountId,
-          acct.apiToken,
-          `${input.name} Inbox`,
-          chatwootBaseOrigin,
-        );
-        const chatwootCfg = {
-          baseUrl: `${chatwootBaseOrigin}/api/v1`,
-          accountId: acct.accountId,
-          apiToken: acct.apiToken,
-          inboxId: inbox.inboxId,
-        } as Tenant['chatwoot'];
-        await ref.set({ chatwoot: chatwootCfg, updatedAt: Date.now() }, { merge: true });
-
         const doc = await ref.get();
-        return { id: doc.id, ...(doc.data() as any) } as Tenant;
+        tenant = { id: doc.id, ...(doc.data() as any) } as Tenant;
       } catch (err: any) {
         this.logger.error(`Firestore createTenant error: ${err?.message || String(err)}`);
-        // Fall back to filesystem
+        tenant = { id: randomUUID(), ...input, createdAt: now, updatedAt: now, chatwoot: null };
       }
+    } else {
+      const items = await this.readAllFromFs();
+      tenant = {
+        id: randomUUID(),
+        name: input.name,
+        domain: input.domain,
+        createdAt: now,
+        updatedAt: now,
+        chatwoot: input.chatwoot || null,
+      };
+      items.unshift(tenant);
+      await this.writeAllToFs(items);
     }
-    // FS fallback - NO ERROR CATCHING FOR DEBUG
-    const items = await this.readAllFromFs();
-    const item: Tenant = {
-      id: randomUUID(),
-      name: input.name,
-      domain: input.domain,
-      createdAt: now,
-      updatedAt: now,
-      chatwoot: input.chatwoot || null,
-    };
-    items.unshift(item);
-    await this.writeAllToFs(items);
 
-    // Auto-create Chatwoot account - NO ERROR CATCHING
-    const chatwootAccount = await this.chatwootService.createAccount(item.name);
-    const inbox = await this.chatwootService.createApiInbox(
-      chatwootAccount.accountId,
-      chatwootAccount.apiToken,
-      `${item.name} Inbox`,
-      chatwootBaseOrigin,
-    );
-    const updated = await this.updateTenant(item.id, {
-      chatwoot: {
-        baseUrl: `${chatwootBaseOrigin}/api/v1`,
-        accountId: chatwootAccount.accountId,
-        apiToken: chatwootAccount.apiToken,
-        inboxId: inbox.inboxId,
-      } as any,
+    // Provision Chatwoot in the background to avoid 502/Gateway Timeouts
+    this.provisionChatwootBackground(tenant.id, input.name, chatwootBaseOrigin).catch(err => {
+      this.logger.error(`Background provisioning failed for tenant ${tenant.id}: ${err.message}`);
     });
-    return updated;
+
+    return tenant;
+  }
+
+  private async provisionChatwootBackground(tenantId: string, name: string, chatwootBaseOrigin: string) {
+    try {
+      this.logger.log(`Starting background provisioning for tenant ${tenantId}`);
+      const acct = await this.chatwootService.createAccount(name);
+      const inbox = await this.chatwootService.createApiInbox(
+        acct.accountId,
+        acct.apiToken,
+        `${name} Inbox`,
+        chatwootBaseOrigin,
+      );
+      
+      const chatwootCfg = {
+        baseUrl: `${chatwootBaseOrigin}/api/v1`,
+        accountId: acct.accountId,
+        apiToken: acct.apiToken,
+        inboxId: inbox.inboxId,
+      };
+
+      await this.updateTenant(tenantId, { chatwoot: chatwootCfg as any });
+      this.logger.log(`Successfully provisioned Chatwoot for tenant ${tenantId}`);
+    } catch (err: any) {
+      this.logger.error(`Chatwoot provisioning failed for tenant ${tenantId}: ${err.message}`);
+    }
   }
 
   async getTenant(id: string): Promise<Tenant> {

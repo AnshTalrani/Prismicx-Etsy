@@ -10,6 +10,7 @@ export class ChatwootService {
   private readonly chatwootAccountId: string;
   private readonly chatwootApiToken: string;
   private readonly masterApiToken: string;
+  private readonly requestTimeoutMs: number;
 
   constructor(private readonly httpService: HttpService) {
     this.chatwootBaseUrl = process.env.CHATWOOT_BASE_URL || 'http://chatwoot:3000';
@@ -17,10 +18,20 @@ export class ChatwootService {
     this.chatwootAccountId = process.env.CHATWOOT_ACCOUNT_ID || '1'; // Default account ID
     this.chatwootApiToken = process.env.CHATWOOT_API_TOKEN || '';
     this.masterApiToken = process.env.CHATWOOT_MASTER_API_TOKEN || '';
+    this.requestTimeoutMs = Number(process.env.CHATWOOT_REQUEST_TIMEOUT_MS || 10000);
+  }
+
+  private normalizeApiBaseUrl(baseUrl: string): string {
+    const trimmed = baseUrl.replace(/\/+$/, '');
+    if (trimmed.endsWith('/api/v1')) return trimmed;
+    // If a tenant stored the origin only (e.g. http://host), ensure we target the API base.
+    return `${trimmed}/api/v1`;
   }
 
   private buildUrl(path: string, cfg?: { baseUrl?: string; accountId?: string }) {
-    const baseUrl = cfg?.baseUrl || this.chatwootApiUrl;
+    const baseUrl = cfg?.baseUrl
+      ? this.normalizeApiBaseUrl(cfg.baseUrl)
+      : this.chatwootApiUrl;
     const accountId = cfg?.accountId || this.chatwootAccountId;
     return `${baseUrl}/accounts/${accountId}/${path}`;
   }
@@ -61,7 +72,9 @@ export class ChatwootService {
     try {
       const url = this.buildUrl(path, cfg);
       const headers = this.buildHeaders(cfg);
-      const response = await firstValueFrom(this.httpService.get(url, { headers }));
+      const response = await firstValueFrom(
+        this.httpService.get(url, { headers, timeout: this.requestTimeoutMs }),
+      );
       return response.data;
     } catch (err) {
       throw this.toHttpException(err);
@@ -72,7 +85,9 @@ export class ChatwootService {
     try {
       const url = this.buildUrl(path, cfg);
       const headers = this.buildHeaders(cfg);
-      const response = await firstValueFrom(this.httpService.post(url, data, { headers }));
+      const response = await firstValueFrom(
+        this.httpService.post(url, data, { headers, timeout: this.requestTimeoutMs }),
+      );
       return response.data;
     } catch (err) {
       throw this.toHttpException(err);
@@ -83,7 +98,22 @@ export class ChatwootService {
     try {
       const url = this.buildUrl(path, cfg);
       const headers = this.buildHeaders(cfg);
-      const response = await firstValueFrom(this.httpService.patch(url, data, { headers }));
+      const response = await firstValueFrom(
+        this.httpService.patch(url, data, { headers, timeout: this.requestTimeoutMs }),
+      );
+      return response.data;
+    } catch (err) {
+      throw this.toHttpException(err);
+    }
+  }
+
+  async proxyDelete(path: string, cfg?: { baseUrl?: string; accountId?: string; apiToken?: string }) {
+    try {
+      const url = this.buildUrl(path, cfg);
+      const headers = this.buildHeaders(cfg);
+      const response = await firstValueFrom(
+        this.httpService.delete(url, { headers, timeout: this.requestTimeoutMs }),
+      );
       return response.data;
     } catch (err) {
       throw this.toHttpException(err);

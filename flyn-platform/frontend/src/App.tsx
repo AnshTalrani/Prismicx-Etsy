@@ -46,8 +46,11 @@ const queryClient = new QueryClient();
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAuthInitializing } = useAuth();
   const location = useLocation();
+  if (isAuthInitializing) {
+    return null;
+  }
   if (!isAuthenticated) {
     const next = encodeURIComponent(`${location.pathname}${location.search}`);
     return <Navigate to={`/login?next=${next}`} replace state={{ from: location }} />;
@@ -57,8 +60,12 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 const OwnerRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isAuthInitializing } = useAuth();
   const location = useLocation();
+
+  if (isAuthInitializing) {
+    return null;
+  }
 
   if (!isAuthenticated) {
     const next = encodeURIComponent(`${location.pathname}${location.search}`);

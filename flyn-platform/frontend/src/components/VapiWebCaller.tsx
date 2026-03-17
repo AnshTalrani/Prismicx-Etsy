@@ -29,13 +29,11 @@ function getString(value: unknown): string | undefined {
     return typeof value === 'string' ? value : undefined;
 }
 
-// Fallback assistant ID if we want to call but don't have a specific one
-// We can use the generic HR agent as fallback for example.
-const DEFAULT_ASSISTANT_ID = import.meta.env.VITE_VAPI_ASSISTANT_ID || "24ef44c1-aafb-4355-bbf3-ff2b0768cb64"; // Default HR Agent
-
 export const VapiWebCaller: React.FC<VapiWebCallerProps> = ({ nodeOutputs }) => {
     const { toast } = useToast();
     const [candidates, setCandidates] = useState<Candidate[]>([]);
+
+    const [defaultAssistantId, setDefaultAssistantId] = useState<string | null>(null);
 
     // Vapi State
     const [callStatus, setCallStatus] = useState<"idle" | "loading" | "active">("idle");
@@ -171,6 +169,39 @@ export const VapiWebCaller: React.FC<VapiWebCallerProps> = ({ nodeOutputs }) => 
         };
     }, [toast]);
 
+    useEffect(() => {
+        const loadDefaultAssistant = async () => {
+            try {
+                const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+                if (!apiBase) return;
+                const res = await fetch(`${apiBase}/orchestrator/test/vapi`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'create_assistant',
+                        config: {
+                            name: 'Flyn Default Web Assistant',
+                            first_message: 'Hello! How can I help today?',
+                            system_prompt: 'You are a helpful AI assistant for Flyn. Be concise and professional.',
+                            model_provider: 'openai',
+                            model_name: 'gpt-4o',
+                            voice_provider: '11labs',
+                            voice_id: '21m00Tcm4TlvDq8ikWAM',
+                        },
+                    }),
+                });
+                if (!res.ok) return;
+                const data = (await res.json()) as { success?: boolean; result?: { assistantId?: string } };
+                const assistantId = data?.result?.assistantId;
+                if (assistantId) setDefaultAssistantId(assistantId);
+            } catch {
+                // ignore
+            }
+        };
+
+        loadDefaultAssistant();
+    }, []);
+
     // 3. Handle Calling
     const toggleCall = async (candidate: Candidate) => {
         if (!vapiRef.current) {
@@ -178,6 +209,15 @@ export const VapiWebCaller: React.FC<VapiWebCallerProps> = ({ nodeOutputs }) => 
                 variant: 'destructive',
                 title: 'Configuration Missing',
                 description: 'VAPI_PUBLIC_KEY is not configured.',
+            });
+            return;
+        }
+
+        if (!defaultAssistantId) {
+            toast({
+                variant: 'destructive',
+                title: 'Configuration Missing',
+                description: 'Vapi assistant is not ready yet. Please try again in a moment.',
             });
             return;
         }
@@ -203,7 +243,7 @@ export const VapiWebCaller: React.FC<VapiWebCallerProps> = ({ nodeOutputs }) => 
                 }
             };
 
-            await vapiRef.current.start(DEFAULT_ASSISTANT_ID, assistantOverrides);
+            await vapiRef.current.start(defaultAssistantId, assistantOverrides);
         } catch (err) {
             console.error(err);
             setCallStatus('idle');

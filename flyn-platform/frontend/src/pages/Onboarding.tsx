@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import FlynLogo from "@/components/FlynLogo";
+import { tenantsService } from "@/services/tenants";
 
 interface OnboardingData {
   workspaceName: string;
@@ -108,6 +109,17 @@ const Onboarding = () => {
 
   const handleComplete = async () => {
     localStorage.setItem("flyn_onboarding_data", JSON.stringify(data));
+    try {
+      await tenantsService.patchMe({
+        workspaceName: data.workspaceName,
+        timezone: data.timezone,
+        industry: data.industry,
+        integrations: data.integrations,
+        aiAgents: data.aiAgents,
+      });
+    } catch {
+      // Intentionally ignore — onboarding should still complete even if backend persistence fails.
+    }
     navigate("/dashboard");
   };
 

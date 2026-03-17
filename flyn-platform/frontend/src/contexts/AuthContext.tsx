@@ -32,6 +32,7 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  isAuthInitializing: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   updateUserProfile: (data: { name?: string; email?: string }) => Promise<boolean>;
@@ -42,16 +43,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [isAuthInitializing, setIsAuthInitializing] = useState(true);
 
   // Subscribe to Firebase auth state
   useEffect(() => {
     if (!auth) {
       setUser(null);
+      setIsAuthInitializing(false);
       return;
     }
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
         setUser(null);
+        setIsAuthInitializing(false);
         return;
       }
       const token = await withTimeout(
@@ -72,6 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         organizationId,
       };
       setUser(mapped);
+      setIsAuthInitializing(false);
     });
     return () => unsub();
   }, []);
@@ -154,6 +159,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       value={{
         user,
         isAuthenticated: !!user,
+        isAuthInitializing,
         login,
         logout,
         updateUserProfile,

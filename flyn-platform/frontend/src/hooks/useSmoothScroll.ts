@@ -18,6 +18,10 @@ export function useSmoothScroll() {
       smoothWheel: true,     // smooth mouse-wheel scrolling
       touchMultiplier: 1.5,  // keep touch fast enough
       infinite: false,
+      prevent: (node) => {
+        if (!(node instanceof HTMLElement)) return false;
+        return !!node.closest('[data-lenis-prevent]');
+      },
     });
 
     // Drive Lenis on every animation frame

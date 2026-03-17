@@ -139,14 +139,21 @@ export class ChannelsService {
       return [];
     }
 
-    const snap = await db
-      .collection('tenants')
-      .doc(tenantId)
-      .collection(this.collectionName)
-      .orderBy('createdAt', 'desc')
-      .get();
+    try {
+      const snap = await db
+        .collection('tenants')
+        .doc(tenantId)
+        .collection(this.collectionName)
+        .orderBy('createdAt', 'desc')
+        .get();
 
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+      return snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+    } catch (err: any) {
+      this.logger.warn(
+        `Firestore error while listing channels for tenant ${tenantId}: ${err?.message || err}. Returning empty list.`,
+      );
+      return [];
+    }
   }
 
   async handleIncomingWebhook(
