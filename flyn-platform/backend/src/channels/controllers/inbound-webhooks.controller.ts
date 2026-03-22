@@ -1,12 +1,25 @@
 import { Controller, Post, Body, Query, Logger, BadRequestException } from '@nestjs/common';
 import { ChatwootIntegrationService } from '../services/chatwoot-integration.service';
+import { ChannelsService } from '../channels.service';
 import { ChannelType } from '../types/channel.types';
 
 @Controller('webhooks')
 export class InboundWebhooksController {
   private readonly logger = new Logger(InboundWebhooksController.name);
 
-  constructor(private readonly chatwootIntegration: ChatwootIntegrationService) {}
+  constructor(
+    private readonly chatwootIntegration: ChatwootIntegrationService,
+    private readonly channelsService: ChannelsService,
+  ) {}
+
+  private async getChatwootCfg(tenantId: string, channelType: ChannelType) {
+    const channels = await this.channelsService.getTenantChannels(tenantId);
+    const ch = channels.find((c) => c.type === channelType && c.status === 'active');
+    return {
+      chatwootAccountId: ch?.chatwootAccountId as string | undefined,
+      chatwootInboxId: ch?.chatwootInboxId as string | undefined,
+    };
+  }
 
   /**
    * Twilio SMS Webhook
@@ -24,6 +37,7 @@ export class InboundWebhooksController {
     }
 
     const { From, Body: content, MessageSid } = body;
+    const chatwootCfg = await this.getChatwootCfg(tenantId, ChannelType.SMS);
 
     await this.chatwootIntegration.handleInboundMessage({
       tenantId,
@@ -37,6 +51,7 @@ export class InboundWebhooksController {
       metadata: {
         provider: 'twilio',
         messageSid: MessageSid,
+        ...chatwootCfg,
       },
     });
 
@@ -79,6 +94,8 @@ export class InboundWebhooksController {
       content = `[Received ${message.type}]`;
     }
 
+    const chatwootCfg = await this.getChatwootCfg(tenantId, ChannelType.WHATSAPP);
+
     await this.chatwootIntegration.handleInboundMessage({
       tenantId,
       channelType: ChannelType.WHATSAPP,
@@ -92,6 +109,7 @@ export class InboundWebhooksController {
         provider: 'meta',
         messageId: message.id,
         wabaId: value?.metadata?.display_phone_number,
+        ...chatwootCfg,
       },
     });
 

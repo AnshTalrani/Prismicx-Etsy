@@ -1,11 +1,15 @@
 import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 import { ChannelCredentialsService } from './services/channel-credentials.service';
 import { ChatwootIntegrationService } from './services/chatwoot-integration.service';
+import { ChatwootService } from '../chatwoot/chatwoot.service';
+import { TenantsService } from '../tenants/tenants.service';
+import { CrmService } from '../crm/crm.service';
 import { WhatsAppConnector } from './connectors/whatsapp.connector';
 import { TelegramConnector } from './connectors/telegram.connector';
 import { SlackConnector } from './connectors/slack.connector';
+import { EmailConnector } from './connectors/email.connector';
 import { GenericConnector } from './connectors/generic.connector';
-import { ChannelType, ChannelConfig, ChannelStatus } from './types/channel.types';
+import { ChannelType, ChannelConfig, ChannelStatus, OutgoingMessage } from './types/channel.types';
 import { FirebaseService } from '../firebase/firebase.service';
 
 @Injectable()
@@ -16,12 +20,18 @@ export class ChannelsService {
   constructor(
     private readonly firebase: FirebaseService,
     private readonly credentialsService: ChannelCredentialsService,
-    private readonly chatwootService: ChatwootIntegrationService,
+    private readonly chatwootIntegrationService: ChatwootIntegrationService,
+    private readonly chatwootService: ChatwootService,
+    private readonly tenantsService: TenantsService,
+    private readonly crmService: CrmService,
     private readonly whatsappConnector: WhatsAppConnector,
     private readonly telegramConnector: TelegramConnector,
     private readonly slackConnector: SlackConnector,
+    private readonly emailConnector: EmailConnector,
     private readonly genericConnector: GenericConnector,
   ) {}
+
+  // ─── Connect / Disconnect ──────────────────────────────────────────────────
 
   async connectChannel(
     tenantId: string,
@@ -31,39 +41,53 @@ export class ChannelsService {
     try {
       this.logger.log(`Connecting ${channelType} channel for tenant ${tenantId}`);
 
-      // Validate configuration
       this.validateConfig(channelType, config);
 
-      // Store credentials securely
       await this.credentialsService.storeCredentials(tenantId, channelType, config.credentials);
 
-      // Get appropriate connector
       const connector = this.getConnector(channelType);
 
-      // Test connection before setting up
       const testResult = await connector.testConnection(config);
       if (!testResult.success) {
         throw new BadRequestException(`Connection test failed: ${testResult.error}`);
       }
 
-      // Set up webhook URL (your backend endpoint)
-      const webhookUrl = this.buildWebhookUrl(channelType);
+      const webhookUrl = this.buildWebhookUrl(channelType, tenantId);
       config.webhookUrl = webhookUrl;
 
-      // Configure the channel with the external service
       const setupResult = await connector.setupChannel(config, webhookUrl);
       if (!setupResult.success) {
         throw new BadRequestException(`Channel setup failed: ${setupResult.error}`);
       }
 
-      // Create or update Chatwoot inbox for this channel
-      const chatwootConfig = await this.chatwootService.getOrCreateInbox(
-        tenantId,
-        channelType,
-        config.name || `${channelType} Inbox`,
-      );
+      // Load tenant Chatwoot config
+      const tenantDoc = await this.firebase.firestore().collection('tenants').doc(tenantId).get();
+      const tenantData = tenantDoc.data() as any;
 
-      // Store channel configuration in Firestore
+      let chatwootConfig: { accountId: string; inboxId: string };
+
+      if (tenantData?.chatwoot?.accountId && tenantData?.chatwoot?.apiToken) {
+        const inbox = await this.chatwootService.createApiInbox(
+          tenantData.chatwoot.accountId,
+          tenantData.chatwoot.apiToken,
+          config.name || `${channelType} Inbox`,
+          process.env.CHATWOOT_BASE_URL,
+        );
+        chatwootConfig = { accountId: tenantData.chatwoot.accountId, inboxId: inbox.inboxId };
+
+        // Register Chatwoot outgoing webhook (idempotent)
+        const outgoingWebhookUrl = `${process.env.PUBLIC_BACKEND_URL || ''}/api/channels/webhook/chatwoot`;
+        await this.chatwootIntegrationService.configureWebhook(
+          tenantData.chatwoot.accountId,
+          outgoingWebhookUrl,
+          tenantData.chatwoot.apiToken,
+          tenantData.chatwoot.baseUrl,
+        );
+      } else {
+        const mock = await this.chatwootIntegrationService.getOrCreateInbox(tenantId, channelType, config.name || `${channelType} Inbox`);
+        chatwootConfig = { accountId: mock.accountId, inboxId: mock.inboxId };
+      }
+
       const channelId = await this.storeChannelConfig(tenantId, {
         id: setupResult.channelId || this.generateChannelId(),
         type: channelType,
@@ -77,20 +101,11 @@ export class ChannelsService {
         updatedAt: Date.now(),
       });
 
-      this.logger.log(`Successfully connected ${channelType} channel ${channelId} for tenant ${tenantId}`);
-
-      return {
-        success: true,
-        channelId,
-        inboxId: chatwootConfig.inboxId,
-      };
+      this.logger.log(`Connected ${channelType} channel ${channelId} for tenant ${tenantId}`);
+      return { success: true, channelId, inboxId: chatwootConfig.inboxId };
     } catch (error: any) {
-      this.logger.error(`Failed to connect ${channelType} channel for tenant ${tenantId}: ${error.message}`);
-      return {
-        success: false,
-        channelId: '',
-        error: error.message,
-      };
+      this.logger.error(`Failed to connect ${channelType} for tenant ${tenantId}: ${error.message}`);
+      return { success: false, channelId: '', error: error.message };
     }
   }
 
@@ -99,46 +114,26 @@ export class ChannelsService {
     channelId: string,
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      this.logger.log(`Disconnecting channel ${channelId} for tenant ${tenantId}`);
-
-      // Get channel configuration
       const channel = await this.getChannelConfig(tenantId, channelId);
-      if (!channel) {
-        throw new NotFoundException(`Channel ${channelId} not found`);
-      }
+      if (!channel) throw new NotFoundException(`Channel ${channelId} not found`);
 
-      // Get credentials
       const credentials = await this.credentialsService.getCredentials(tenantId, channel.type);
-
-      // Get connector and cleanup
       const connector = this.getConnector(channel.type);
       await connector.cleanupChannel(channel, credentials);
-
-      // Remove credentials
       await this.credentialsService.deleteCredentials(tenantId, channel.type);
-
-      // Update channel status in Firestore
       await this.updateChannelStatus(tenantId, channelId, ChannelStatus.DISCONNECTED);
 
-      this.logger.log(`Successfully disconnected channel ${channelId}`);
-
+      this.logger.log(`Disconnected channel ${channelId}`);
       return { success: true };
     } catch (error: any) {
       this.logger.error(`Failed to disconnect channel ${channelId}: ${error.message}`);
-      return {
-        success: false,
-        error: error.message,
-      };
+      return { success: false, error: error.message };
     }
   }
 
   async getTenantChannels(tenantId: string): Promise<any[]> {
     const db = this.firebase.firestore();
-    if (!db) {
-      this.logger.warn('Firestore unavailable: returning empty channels list');
-      return [];
-    }
-
+    if (!db) return [];
     try {
       const snap = await db
         .collection('tenants')
@@ -146,16 +141,19 @@ export class ChannelsService {
         .collection(this.collectionName)
         .orderBy('createdAt', 'desc')
         .get();
-
       return snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
     } catch (err: any) {
-      this.logger.warn(
-        `Firestore error while listing channels for tenant ${tenantId}: ${err?.message || err}. Returning empty list.`,
-      );
+      this.logger.warn(`Error listing channels for tenant ${tenantId}: ${err.message}`);
       return [];
     }
   }
 
+  // ─── Inbound: external channel → Chatwoot ─────────────────────────────────
+
+  /**
+   * Handle an inbound webhook from an external channel (WhatsApp, Telegram, Slack, etc.).
+   * Finds the tenant + Chatwoot config, then routes to Chatwoot via ChatwootIntegrationService.
+   */
   async handleIncomingWebhook(
     channelType: ChannelType,
     payload: any,
@@ -164,75 +162,176 @@ export class ChannelsService {
     try {
       const connector = this.getConnector(channelType);
 
-      // Verify webhook signature if provided
       if (signature && !await connector.verifyWebhook(payload, signature)) {
         throw new BadRequestException('Invalid webhook signature');
       }
 
-      // Parse the incoming message
       const message = await connector.parseIncomingMessage(payload);
 
-      // Route to appropriate tenant based on channel info
       const channel = await this.findChannelByExternalId(channelType, message.channelExternalId);
       if (!channel) {
-        throw new NotFoundException(`Channel not found for external ID: ${message.channelExternalId}`);
+        this.logger.warn(`No channel found for ${channelType} external id ${message.channelExternalId}`);
+        return { success: true }; // ack without error — may be a different tenant's event
       }
 
-      // Post message to Chatwoot
-      await this.chatwootService.createMessage(
-        channel.chatwootAccountId,
-        channel.chatwootInboxId,
-        message,
-      );
+      // Load tenant Chatwoot config
+      const tenantData = await this.getTenantData(channel.tenantId);
+      const chatwootApiToken = tenantData?.chatwoot?.apiToken || '';
+      const chatwootBaseUrl = tenantData?.chatwoot?.baseUrl;
+
+      await this.chatwootIntegrationService.handleInboundMessage({
+        tenantId: channel.tenantId,
+        channelType,
+        sender: message.sender,
+        content: message.content.text || '',
+        metadata: {
+          ...message.metadata,
+          chatwootAccountId: channel.chatwootAccountId,
+          chatwootInboxId: channel.chatwootInboxId,
+          chatwootApiToken,
+          chatwootBaseUrl,
+        },
+      });
+
+      // Fire-and-forget CRM contact upsert
+      this.upsertCrmContact(channel.tenantId, message.sender).catch(() => {});
 
       return { success: true };
     } catch (error: any) {
-      this.logger.error(`Webhook handling failed: ${error.message}`);
+      this.logger.error(`Incoming webhook failed (${channelType}): ${error.message}`);
       return { success: false, error: error.message };
     }
   }
 
-  async handleOutgoingMessage(
+  // ─── Outbound: Chatwoot → external channel ────────────────────────────────
+
+  /**
+   * Handle Chatwoot outgoing webhook.
+   * When an agent sends a reply in Chatwoot, route it back to the original channel.
+   */
+  async handleChatwootWebhook(payload: any): Promise<{ success: boolean; error?: string }> {
+    try {
+      // Only handle outgoing agent messages
+      if (payload.event !== 'message_created' || payload.message_type !== 'outgoing') {
+        return { success: true };
+      }
+
+      const inboxId = String(
+        payload.inbox?.id || payload.conversation?.inbox_id || '',
+      );
+      if (!inboxId) return { success: true };
+
+      const channel = await this.findChannelByInboxId(inboxId);
+      if (!channel) {
+        this.logger.debug(`No channel for Chatwoot inbox ${inboxId} — ignoring`);
+        return { success: true };
+      }
+
+      const credentials = await this.credentialsService.getCredentials(channel.tenantId, channel.type);
+
+      // Build recipient identifier based on channel type
+      const contact = payload.conversation?.contact_inbox?.contact || {};
+      const sourceId = payload.conversation?.contact_inbox?.source_id || '';
+
+      let recipientId: string;
+      switch (channel.type) {
+        case ChannelType.EMAIL:
+          recipientId = contact.email || sourceId;
+          break;
+        case ChannelType.WHATSAPP:
+        case ChannelType.SMS:
+          recipientId = contact.phone_number || sourceId;
+          break;
+        case ChannelType.TELEGRAM:
+        case ChannelType.SLACK:
+        default:
+          recipientId = sourceId || String(contact.id || '');
+      }
+
+      if (!recipientId) {
+        this.logger.warn(`No recipient for outbound ${channel.type} (inbox ${inboxId})`);
+        return { success: true };
+      }
+
+      // Build outgoing message
+      const originalSubject =
+        payload.conversation?.additional_attributes?.mail_subject || '';
+      const subject = originalSubject ? `Re: ${originalSubject}` : 'Reply';
+
+      const outgoing: OutgoingMessage & { subject?: string } = {
+        id: String(payload.id),
+        recipientId,
+        content: { type: 'text', text: payload.content || '' },
+        subject,
+      };
+
+      const connector = this.getConnector(channel.type);
+      await connector.sendMessage(channel, credentials, outgoing);
+
+      this.logger.log(
+        `[Outbound] ${channel.type} → ${recipientId} for tenant ${channel.tenantId}`,
+      );
+      return { success: true };
+    } catch (error: any) {
+      this.logger.error(`handleChatwootWebhook failed: ${error.message}`);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Send a message to a specific channel — for use by Agents / Visual Builder.
+   */
+  async sendChannelMessage(
     tenantId: string,
     channelId: string,
-    message: any,
+    recipientId: string,
+    content: string,
+    options?: { subject?: string },
   ): Promise<{ success: boolean; error?: string }> {
     try {
       const channel = await this.getChannelConfig(tenantId, channelId);
-      if (!channel) {
-        throw new NotFoundException(`Channel ${channelId} not found`);
-      }
+      if (!channel) throw new NotFoundException(`Channel ${channelId} not found`);
 
       const credentials = await this.credentialsService.getCredentials(tenantId, channel.type);
       const connector = this.getConnector(channel.type);
 
-      await connector.sendMessage(channel, credentials, message);
+      const outgoing: OutgoingMessage & { subject?: string } = {
+        id: `agent_${Date.now()}`,
+        recipientId,
+        content: { type: 'text', text: content },
+        subject: options?.subject,
+      };
 
+      await connector.sendMessage(channel, credentials, outgoing);
+      this.logger.log(`[Agent] Sent ${channel.type} to ${recipientId} for tenant ${tenantId}`);
       return { success: true };
     } catch (error: any) {
-      this.logger.error(`Failed to send outgoing message: ${error.message}`);
+      this.logger.error(`sendChannelMessage failed: ${error.message}`);
       return { success: false, error: error.message };
     }
   }
 
-  private getConnector(channelType: ChannelType) {
+  // ─── Helpers ──────────────────────────────────────────────────────────────
+
+  getConnector(channelType: ChannelType) {
     switch (channelType) {
+      case ChannelType.EMAIL:
+        return this.emailConnector;
       case ChannelType.WHATSAPP:
         return this.whatsappConnector;
       case ChannelType.TELEGRAM:
         return this.telegramConnector;
       case ChannelType.SLACK:
+      case ChannelType.SLACK_CONNECT:
         return this.slackConnector;
       default:
-        // All other channel types currently use the generic connector so "Connect" works end-to-end.
         return this.genericConnector;
     }
   }
 
   private validateConfig(channelType: ChannelType, config: ChannelConfig): void {
     const required = this.getRequiredFields(channelType);
-    const missing = required.filter(field => !config.credentials[field]);
-    
+    const missing = required.filter((f) => !config.credentials[f]);
     if (missing.length > 0) {
       throw new BadRequestException(`Missing required fields: ${missing.join(', ')}`);
     }
@@ -246,27 +345,26 @@ export class ChannelsService {
         return ['telegramBotToken'];
       case ChannelType.SLACK:
         return ['slackBotToken', 'signingSecret'];
+      case ChannelType.EMAIL:
+        return ['smtpHost', 'smtpUsername', 'smtpPassword'];
       default:
         return [];
     }
   }
 
-  private buildWebhookUrl(channelType: ChannelType): string {
-    const baseUrl = process.env.PUBLIC_BACKEND_URL || 'https://your-backend.com';
-    return `${baseUrl}/api/channels/webhook/${channelType}`;
+  private buildWebhookUrl(channelType: ChannelType, tenantId?: string): string {
+    const base = process.env.PUBLIC_BACKEND_URL || 'https://your-backend.com';
+    const tenantParam = tenantId ? `?tenantId=${tenantId}` : '';
+    return `${base}/api/channels/webhook/${channelType}${tenantParam}`;
   }
 
   private generateChannelId(): string {
-    return `ch_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return `generic_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
   }
 
   private async storeChannelConfig(tenantId: string, config: any): Promise<string> {
     const db = this.firebase.firestore();
-    if (!db) {
-      this.logger.warn('Firestore unavailable: channel config not persisted');
-      return config.id;
-    }
-
+    if (!db) return config.id;
     const id = String(config.id);
     await db
       .collection('tenants')
@@ -280,7 +378,6 @@ export class ChannelsService {
   private async getChannelConfig(tenantId: string, channelId: string): Promise<any | null> {
     const db = this.firebase.firestore();
     if (!db) return null;
-
     const doc = await db
       .collection('tenants')
       .doc(tenantId)
@@ -291,53 +388,28 @@ export class ChannelsService {
     return { id: doc.id, ...(doc.data() as any) };
   }
 
-  async handleChatwootWebhook(payload: any): Promise<{ success: boolean; error?: string }> {
-    try {
-      const outgoingMessage = this.chatwootService.parseOutgoingWebhook(payload);
-      if (!outgoingMessage) {
-        return { success: true }; // Not an outgoing message we care about
-      }
-
-      // Extract metadata to find the original channel
-      // Chatwoot usually sends inbox_id in the payload
-      const inboxId = String(payload.inbox?.id || payload.message?.inbox_id);
-      if (!inboxId) {
-        throw new BadRequestException('Inbox ID missing from Chatwoot webhook');
-      }
-
-      // Find the channel configuration for this inbox
-      const channel = await this.findChannelByInboxId(inboxId);
-      if (!channel) {
-        throw new NotFoundException(`Channel not found for Chatwoot inbox: ${inboxId}`);
-      }
-
-      // Get credentials for this channel
-      const credentials = await this.credentialsService.getCredentials(channel.tenantId, channel.type);
-      
-      // Send the message using the appropriate connector
-      const connector = this.getConnector(channel.type);
-      await connector.sendMessage(channel, credentials, outgoingMessage);
-
-      return { success: true };
-    } catch (error: any) {
-      this.logger.error(`Failed to handle Chatwoot webhook: ${error.message}`);
-      return { success: false, error: error.message };
-    }
-  }
-
-  private async findChannelByInboxId(inboxId: string): Promise<any | null> {
+  async findChannelByInboxId(inboxId: string): Promise<any | null> {
     const db = this.firebase.firestore();
     if (!db) return null;
-
     const tenantsSnap = await db.collection('tenants').get();
     for (const tenantDoc of tenantsSnap.docs) {
-      const channelsSnap = await tenantDoc.ref
+      const snap = await tenantDoc.ref
         .collection(this.collectionName)
         .where('chatwootInboxId', '==', inboxId)
         .limit(1)
         .get();
-      if (!channelsSnap.empty) {
-        const ch = channelsSnap.docs[0];
+      if (!snap.empty) {
+        const ch = snap.docs[0];
+        return { id: ch.id, ...(ch.data() as any) };
+      }
+      // Also try numeric comparison
+      const snapNum = await tenantDoc.ref
+        .collection(this.collectionName)
+        .where('chatwootInboxId', '==', Number(inboxId))
+        .limit(1)
+        .get();
+      if (!snapNum.empty) {
+        const ch = snapNum.docs[0];
         return { id: ch.id, ...(ch.data() as any) };
       }
     }
@@ -347,19 +419,16 @@ export class ChannelsService {
   private async findChannelByExternalId(channelType: ChannelType, externalId: string): Promise<any | null> {
     const db = this.firebase.firestore();
     if (!db) return null;
-
-    // Scan across tenants is not ideal, but keeps webhook routing working without a global index.
-    // Recommended: add a dedicated index collection later if needed.
     const tenantsSnap = await db.collection('tenants').get();
     for (const tenantDoc of tenantsSnap.docs) {
-      const channelsSnap = await tenantDoc.ref
+      const snap = await tenantDoc.ref
         .collection(this.collectionName)
         .where('type', '==', channelType)
         .where('id', '==', externalId)
         .limit(1)
         .get();
-      if (!channelsSnap.empty) {
-        const ch = channelsSnap.docs[0];
+      if (!snap.empty) {
+        const ch = snap.docs[0];
         return { id: ch.id, ...(ch.data() as any) };
       }
     }
@@ -375,5 +444,31 @@ export class ChannelsService {
       .collection(this.collectionName)
       .doc(channelId)
       .set({ status, updatedAt: Date.now() }, { merge: true });
+  }
+
+  private async getTenantData(tenantId: string): Promise<any> {
+    try {
+      return await this.tenantsService.getTenant(tenantId);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Fire-and-forget: upsert sender as a CRM contact */
+  private async upsertCrmContact(
+    _tenantId: string,
+    sender: { id: string; name?: string; email?: string; phone?: string },
+  ): Promise<void> {
+    try {
+      if (!sender.email && !sender.phone) return;
+      await this.crmService.createContact({
+        name: sender.name || sender.email || sender.phone || sender.id,
+        email: sender.email || '',
+        phone: sender.phone,
+        source: 'channel_message',
+      });
+    } catch {
+      // CRM sync is best-effort — never block the message pipeline
+    }
   }
 }

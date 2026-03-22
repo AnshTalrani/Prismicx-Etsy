@@ -109,4 +109,142 @@ export class FreelancerController {
     async deleteProject(@Param('id') id: string) {
         return { success: await this.freelancerService.deleteProject(id) };
     }
+
+    // ── Analytics ─────────────────────────────────────────────────────────────
+
+    @Get('analytics')
+    async getAnalytics(@Query('range') _range: string = '30d') {
+        const { data: projects } = await this.freelancerService.getProjects({ limit: 10000 });
+        const timeEntries = await this.freelancerService.getTimeEntries();
+        const invoices = await this.freelancerService.getInvoices();
+
+        // Chart 1: Project status breakdown (donut)
+        const statusCounts: Record<string, number> = {};
+        for (const p of projects) {
+            const s = p.status || 'unknown';
+            statusCounts[s] = (statusCounts[s] || 0) + 1;
+        }
+        const projectChart = {
+            id: 'projects',
+            title: 'Project Status Breakdown',
+            type: 'donut' as const,
+            data: Object.entries(statusCounts).length > 0
+                ? Object.entries(statusCounts).map(([label, value]) => ({
+                    label: label.charAt(0).toUpperCase() + label.slice(1).replace('_', ' '),
+                    value,
+                }))
+                : [{ label: 'No projects', value: 0 }],
+        };
+
+        // Chart 2: Invoice status (progress)
+        const invoiceStatusRevenue: Record<string, number> = {};
+        for (const inv of invoices) {
+            const s = inv.status || 'pending';
+            invoiceStatusRevenue[s] = (invoiceStatusRevenue[s] || 0) + inv.amount;
+        }
+        const invoiceChart = {
+            id: 'income',
+            title: 'Revenue by Invoice Status ($)',
+            type: 'progress' as const,
+            data: Object.entries(invoiceStatusRevenue).length > 0
+                ? Object.entries(invoiceStatusRevenue).map(([label, value]) => ({
+                    label: label.charAt(0).toUpperCase() + label.slice(1),
+                    value: Math.round(value),
+                }))
+                : [{ label: 'No invoices', value: 0 }],
+        };
+
+        // Chart 3: Billable vs non-billable hours (bar)
+        const billableHours = timeEntries.filter((t) => t.billable).reduce((s, t) => s + t.hours, 0);
+        const nonBillableHours = timeEntries.filter((t) => !t.billable).reduce((s, t) => s + t.hours, 0);
+        const hoursChart = {
+            id: 'hours',
+            title: 'Hours Logged',
+            type: 'bar' as const,
+            data: timeEntries.length > 0
+                ? [
+                    { label: 'Billable', value: Math.round(billableHours * 10) / 10 },
+                    { label: 'Non-Billable', value: Math.round(nonBillableHours * 10) / 10 },
+                ]
+                : [{ label: 'No time entries', value: 0 }],
+        };
+
+        return { charts: [projectChart, invoiceChart, hoursChart] };
+    }
+
+    // ── Insights ──────────────────────────────────────────────────────────────
+
+    @Get('insights')
+    async getInsights() {
+        const { data: projects } = await this.freelancerService.getProjects({ limit: 10000 });
+        const invoices = await this.freelancerService.getInvoices();
+        const timeEntries = await this.freelancerService.getTimeEntries();
+
+        const insights: Array<{
+            id: string; title: string; description: string;
+            type: string; priority?: string; actionLabel?: string;
+        }> = [];
+
+        // Overdue/unpaid invoices
+        const overdueInvoices = invoices.filter((i) => i.status === 'overdue');
+        if (overdueInvoices.length > 0) {
+            const totalOverdue = overdueInvoices.reduce((s, i) => s + i.amount, 0);
+            insights.push({
+                id: 'overdue-invoices',
+                title: `${overdueInvoices.length} Overdue Invoice${overdueInvoices.length > 1 ? 's' : ''}`,
+                description: `$${totalOverdue.toLocaleString()} overdue. Send payment reminders immediately.`,
+                type: 'warning',
+                priority: 'high',
+                actionLabel: 'Send Reminder',
+            });
+        }
+
+        // Sent (unpaid) invoices
+        const sentInvoices = invoices.filter((i) => i.status === 'sent' || i.status === 'draft');
+        if (sentInvoices.length > 0) {
+            const totalPending = sentInvoices.reduce((s, i) => s + i.amount, 0);
+            insights.push({
+                id: 'pending-invoices',
+                title: `$${totalPending.toLocaleString()} Awaiting Payment`,
+                description: `${sentInvoices.length} invoice${sentInvoices.length > 1 ? 's are' : ' is'} sent and waiting to be paid.`,
+                type: 'trend',
+            });
+        }
+
+        // Active projects near deadline (no date parsing since stored as string)
+        const activeProjects = projects.filter((p) => p.status === 'active').length;
+        if (activeProjects > 0) {
+            insights.push({
+                id: 'active-projects',
+                title: `${activeProjects} Active Project${activeProjects > 1 ? 's' : ''} In Progress`,
+                description: `Review deadlines and ensure milestones are on track.`,
+                type: 'suggestion',
+                priority: 'medium',
+            });
+        }
+
+        // Billable hours ratio
+        const totalHours = timeEntries.reduce((s, t) => s + t.hours, 0);
+        const billableHours = timeEntries.filter((t) => t.billable).reduce((s, t) => s + t.hours, 0);
+        if (totalHours > 0) {
+            const ratio = Math.round((billableHours / totalHours) * 100);
+            insights.push({
+                id: 'billable-ratio',
+                title: `${ratio}% Billable Hour Rate`,
+                description: `${Math.round(billableHours * 10) / 10}h of ${Math.round(totalHours * 10) / 10}h total are billable${ratio >= 80 ? ' — excellent efficiency!' : '.'}`,
+                type: ratio >= 80 ? 'success' : 'suggestion',
+            });
+        }
+
+        if (insights.length === 0) {
+            insights.push({
+                id: 'default',
+                title: 'Track Your First Project',
+                description: 'Create projects, log time, and send invoices to unlock business insights.',
+                type: 'suggestion',
+            });
+        }
+
+        return { insights };
+    }
 }

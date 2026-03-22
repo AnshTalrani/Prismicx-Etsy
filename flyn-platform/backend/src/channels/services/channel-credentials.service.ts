@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ChannelType, ChannelCredentials } from '../types/channel.types';
+import { FirebaseService } from '../../firebase/firebase.service';
 
 // AWS SDK is optional - only loaded if USE_AWS_SECRETS_MANAGER is true
 let AWS: any;
@@ -15,9 +16,9 @@ export class ChannelCredentialsService {
   private readonly secretsManager: any;
   private readonly useSecretsManager: boolean;
 
-  constructor() {
+  constructor(private readonly firebase: FirebaseService) {
     this.useSecretsManager = process.env.USE_AWS_SECRETS_MANAGER === 'true';
-    
+
     if (this.useSecretsManager && AWS) {
       this.secretsManager = new AWS.SecretsManager({
         region: process.env.AWS_REGION || 'us-east-1',
@@ -156,24 +157,44 @@ export class ChannelCredentialsService {
     channelType: ChannelType,
     credentials: ChannelCredentials,
   ): Promise<void> {
-    // TODO: Implement Firestore storage with field-level encryption
-    // This should encrypt sensitive fields before storing
-    this.logger.warn('Using Firestore credentials storage - ensure encryption is enabled');
+    const db = this.firebase.firestore();
+    if (!db) throw new Error('Firestore unavailable');
+    await db
+      .collection('tenants')
+      .doc(tenantId)
+      .collection('channelCredentials')
+      .doc(channelType)
+      .set({ ...credentials, updatedAt: Date.now() }, { merge: true });
   }
 
   private async getFromFirestore(
     tenantId: string,
     channelType: ChannelType,
   ): Promise<ChannelCredentials> {
-    // TODO: Implement Firestore retrieval with decryption
-    throw new Error('Firestore credentials storage not yet implemented');
+    const db = this.firebase.firestore();
+    if (!db) throw new Error('Firestore unavailable');
+    const doc = await db
+      .collection('tenants')
+      .doc(tenantId)
+      .collection('channelCredentials')
+      .doc(channelType)
+      .get();
+    if (!doc.exists) throw new Error(`No credentials found for tenant ${tenantId} channel ${channelType}`);
+    const { updatedAt, ...creds } = doc.data() as any;
+    return creds as ChannelCredentials;
   }
 
   private async deleteFromFirestore(
     tenantId: string,
     channelType: ChannelType,
   ): Promise<void> {
-    // TODO: Implement Firestore deletion
-    throw new Error('Firestore credentials storage not yet implemented');
+    const db = this.firebase.firestore();
+    if (!db) throw new Error('Firestore unavailable');
+    await db
+      .collection('tenants')
+      .doc(tenantId)
+      .collection('channelCredentials')
+      .doc(channelType)
+      .delete();
   }
 }

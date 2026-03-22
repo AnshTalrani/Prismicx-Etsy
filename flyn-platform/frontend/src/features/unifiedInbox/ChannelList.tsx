@@ -36,6 +36,11 @@ export function ChannelList({ channels, selectedChannel, onSelectChannel }: Chan
       <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 mb-2">
         Channels
       </h3>
+      {channels.length === 0 && (
+        <p className="text-xs text-muted-foreground px-3 py-2">
+          No channels connected. Go to Integrations to connect WhatsApp, Email, or other channels.
+        </p>
+      )}
       {channels.map((channel) => (
         <button
           key={channel.id}

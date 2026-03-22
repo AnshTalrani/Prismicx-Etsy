@@ -33,8 +33,19 @@ export class ChannelsController {
       config: ChannelConfig;
     },
   ) {
+    const tenantId = (body?.tenantId || '').trim();
+    if (!tenantId) {
+      throw new BadRequestException('tenantId is required');
+    }
+    if (!body?.channelType) {
+      throw new BadRequestException('channelType is required');
+    }
+    if (!body?.config) {
+      throw new BadRequestException('config is required');
+    }
+
     const result = await this.channelsService.connectChannel(
-      body.tenantId,
+      tenantId,
       body.channelType,
       body.config,
     );

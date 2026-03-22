@@ -19,7 +19,10 @@ export class ChatwootController {
     const tenant = await this.tenantsService.getTenant(tenantId).catch(() => undefined);
     if (!tenant?.chatwoot) return undefined;
     const { baseUrl, accountId, apiToken } = tenant.chatwoot;
-    return { baseUrl, accountId, apiToken };
+
+    // Prefer environment base URL (e.g. private VPC IP) to avoid stale tenant-stored base URLs.
+    const envBaseUrl = process.env.CHATWOOT_BASE_URL;
+    return { baseUrl: envBaseUrl || baseUrl, accountId, apiToken };
   }
 
   @Get('inboxes')

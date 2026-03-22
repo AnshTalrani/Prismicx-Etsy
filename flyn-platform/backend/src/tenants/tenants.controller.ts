@@ -19,8 +19,11 @@ export class TenantsController {
   }
 
   @Get()
-  list(): Promise<Tenant[]> {
-    return this.tenants.listTenants();
+  @UseGuards(FirebaseAuthGuard)
+  list(@Req() req: AuthRequest): Promise<Tenant[]> {
+    // Return only the requesting user's own tenant — prevents cross-tenant data leakage
+    const tenantId = this.tenantIdFromReq(req);
+    return tenantId ? this.tenants.getTenant(tenantId).then((t) => [t]).catch(() => []) : Promise.resolve([]);
   }
 
   @Get('me')

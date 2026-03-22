@@ -81,4 +81,24 @@ export const hrService = {
       return false;
     }
   },
+
+  getAnalytics: async (range = '30d') => {
+    try {
+      const res = await fetch(`${BASE}/analytics?range=${range}`);
+      if (!res.ok) return null;
+      return res.json();
+    } catch {
+      return null;
+    }
+  },
+
+  getInsights: async () => {
+    try {
+      const res = await fetch(`${BASE}/insights`);
+      if (!res.ok) return null;
+      return res.json();
+    } catch {
+      return null;
+    }
+  },
 };

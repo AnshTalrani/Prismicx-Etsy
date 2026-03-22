@@ -49,7 +49,14 @@ export function UnifiedInbox() {
   const filteredConversations = selectedChannel
     ? conversations.filter((c) => {
         const channel = channels.find((ch) => ch.id === selectedChannel);
-        return channel && c.channel === channel.type;
+        if (!channel) return false;
+        // For Chatwoot-sourced channels (id = 'cw-{inboxId}'), match by inbox ID
+        if (channel.id.startsWith('cw-')) {
+          const inboxId = channel.id.replace('cw-', '');
+          return c.inboxId === inboxId;
+        }
+        // For Firestore-stored channels, match by channel type
+        return c.channel === channel.type;
       })
     : conversations;
 

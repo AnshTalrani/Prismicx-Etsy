@@ -41,6 +41,7 @@ import { LandingContentProvider } from "./contexts/LandingContentContext";
 import PluginRegistry from "./pages/PluginRegistry";
 import EsimLanding from "./pages/EsimLanding";
 import DataSources from "./pages/DataSources";
+import { API_BASE_URL } from "@/lib/api";
 
 const queryClient = new QueryClient();
 
@@ -125,8 +126,38 @@ const AppRoutes = () => {
       return;
     }
 
-    const tid = window.localStorage.getItem('tenantId');
-    setChannelsTenantId(tid || '');
+    let cancelled = false;
+
+    const resolve = async () => {
+      const tid = window.localStorage.getItem('tenantId');
+      if (tid) {
+        if (!cancelled) setChannelsTenantId(tid);
+        return;
+      }
+
+      try {
+        const resp = await fetch(`${API_BASE_URL}/tenants`);
+        if (!resp.ok) {
+          if (!cancelled) setChannelsTenantId('');
+          return;
+        }
+        const list = await resp.json();
+        const firstId = Array.isArray(list) && list.length > 0 ? String(list[0]?.id || '') : '';
+        if (firstId) {
+          window.localStorage.setItem('tenantId', firstId);
+          if (!cancelled) setChannelsTenantId(firstId);
+        } else {
+          if (!cancelled) setChannelsTenantId('');
+        }
+      } catch {
+        if (!cancelled) setChannelsTenantId('');
+      }
+    };
+
+    void resolve();
+    return () => {
+      cancelled = true;
+    };
   }, [isAuthenticated, user?.id]);
 
   return (

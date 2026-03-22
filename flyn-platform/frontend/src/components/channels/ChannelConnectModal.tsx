@@ -268,6 +268,7 @@ export function ChannelConnectModal({
                         onSubmit={handleConnect}
                         onTest={handleTest}
                         isLoading={isLoading}
+                        tenantId={tenantId}
                       />
                     )}
                     {selectedChannel === ChannelType.FACEBOOK && (

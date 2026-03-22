@@ -58,36 +58,19 @@ class ApiClient {
     if (this.cachedTenantId !== undefined) return this.cachedTenantId;
     try {
       const lsId = localStorage.getItem('tenantId');
-      if (lsId) {
-        // If it looks like a Firestore ID (length ~20), use it
-        if (lsId.length >= 15 && !lsId.includes(' ')) {
-          this.cachedTenantId = lsId;
-          return lsId;
-        }
+      if (lsId && lsId.length >= 15 && !lsId.includes(' ')) {
+        this.cachedTenantId = lsId;
+        return lsId;
       }
 
-      // If no valid ID in localStorage, fetch from backend
-      const resp = await authedFetch(`${API_BASE_URL}/tenants`);
+      // Fetch the current user's own tenant (auth-scoped — never leaks other tenants)
+      const resp = await authedFetch(`${API_BASE_URL}/tenants/me`);
       if (resp.ok) {
-        const list = await resp.json();
-        if (Array.isArray(list) && list.length > 0) {
-          // Find 'testing whatsapp inbox' specifically if it exists, otherwise pick first
-          const target =
-            list.find((t: unknown) => {
-              if (!isRecord(t)) return false;
-              const name = getString(t.name);
-              const id = getString(t.id);
-              return (
-                (name ? name.toLowerCase().includes('testing whatsapp inbox') : false) ||
-                id === '0qf9jPKHsbovXIMDL0Q3'
-              );
-            }) || list[0];
-
-          if (isRecord(target) && typeof target.id === 'string') {
-            localStorage.setItem('tenantId', target.id);
-            this.cachedTenantId = target.id;
-            return target.id;
-          }
+        const target = await resp.json();
+        if (isRecord(target) && typeof target.id === 'string') {
+          localStorage.setItem('tenantId', target.id);
+          this.cachedTenantId = target.id;
+          return target.id;
         }
       }
     } catch (err) {
@@ -95,6 +78,10 @@ class ApiClient {
     }
     this.cachedTenantId = null;
     return null;
+  }
+
+  async getTenantId(): Promise<string | null> {
+    return this.resolveTenantId();
   }
 
   async get<T>(path: string): Promise<T> {
@@ -345,22 +332,82 @@ class ChatwootService {
   }
 
   async getChannels(): Promise<Channel[]> {
-    const raw = await this.apiClient.get<unknown>('inboxes');
-    const inboxes = this.unwrapArray(raw);
-    return inboxes
-      .map((inbox) => (isRecord(inbox) ? inbox : null))
-      .filter((inbox): inbox is Record<string, unknown> => Boolean(inbox))
-      .map((inbox) => ({
-        id: String(inbox.id || ''),
-        name: getString(inbox.name) || '',
-        type: (() => {
-          const normalized = String(inbox.channel_type || '')
+    const tenantId = await this.apiClient.getTenantId();
+
+    // Fetch both Chatwoot inboxes and Firestore-stored channels in parallel
+    const [chatwootResult, firestoreResult] = await Promise.allSettled([
+      this.apiClient.get<unknown>('inboxes'),
+      tenantId
+        ? authedFetch(`${API_BASE_URL}/channels/list?tenantId=${tenantId}`).then((r) => r.json())
+        : Promise.resolve(null),
+    ]);
+
+    // --- Chatwoot inboxes ---
+    const chatwootChannels: Channel[] = [];
+    if (chatwootResult.status === 'fulfilled') {
+      const inboxes = this.unwrapArray(chatwootResult.value);
+      const chatwootTypeMap: Record<string, ChannelType> = {
+        'api': 'webchat',
+        'email': 'email',
+        'whatsapp': 'whatsapp',
+        'facebook': 'facebook',
+        'instagram': 'instagram',
+        'telegram': 'telegram',
+        'sms': 'sms',
+        'voice': 'voice',
+        'twitter': 'twitter',
+        'webchat': 'webchat',
+        'web_widget': 'webchat',
+      };
+      inboxes
+        .map((inbox) => (isRecord(inbox) ? inbox : null))
+        .filter((inbox): inbox is Record<string, unknown> => Boolean(inbox))
+        .forEach((inbox) => {
+          const rawType = String(inbox.channel_type || '')
             .toLowerCase()
             .replace('channel::', '');
-          return isChannelType(normalized) ? normalized : 'webchat';
-        })(),
-        status: 'active',
-      }));
+          const channelType: ChannelType = chatwootTypeMap[rawType] ?? (isChannelType(rawType) ? rawType : 'webchat');
+          chatwootChannels.push({
+            id: `cw-${String(inbox.id || '')}`,
+            name: getString(inbox.name) || 'Inbox',
+            type: channelType,
+            status: 'active',
+          });
+        });
+    }
+
+    // --- Firestore channels (connected via Integrations section) ---
+    const firestoreChannels: Channel[] = [];
+    if (firestoreResult.status === 'fulfilled' && firestoreResult.value) {
+      const fsData = firestoreResult.value;
+      const channels: unknown[] = Array.isArray(fsData)
+        ? fsData
+        : Array.isArray(fsData?.channels)
+          ? fsData.channels
+          : [];
+      channels
+        .map((ch) => (isRecord(ch) ? ch : null))
+        .filter((ch): ch is Record<string, unknown> => Boolean(ch) && ch?.status !== 'disconnected')
+        .forEach((ch) => {
+          const chType = getString(ch.type) || '';
+          const channelType: ChannelType = isChannelType(chType) ? chType : 'webchat';
+          // Avoid duplicate if a Chatwoot inbox already covers this (same type + similar name)
+          const duplicate = chatwootChannels.some(
+            (cw) => cw.type === channelType && cw.type !== 'webchat',
+          );
+          if (!duplicate) {
+            firestoreChannels.push({
+              id: String(ch.id || ''),
+              name: getString(ch.name) || `${chType} Channel`,
+              type: channelType,
+              status: (ch.status === 'active' ? 'active' : 'pending') as Channel['status'],
+            });
+          }
+        });
+    }
+
+    const merged = [...chatwootChannels, ...firestoreChannels];
+    return merged;
   }
 
   async deleteInbox(inboxId: string): Promise<void> {

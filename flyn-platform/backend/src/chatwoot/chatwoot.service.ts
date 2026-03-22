@@ -1,10 +1,11 @@
-import { Injectable, BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, BadRequestException, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import type { AxiosError } from 'axios';
 
 @Injectable()
 export class ChatwootService {
+  private readonly logger = new Logger(ChatwootService.name);
   private readonly chatwootBaseUrl: string;
   private readonly chatwootApiUrl: string;
   private readonly chatwootAccountId: string;
@@ -17,8 +18,9 @@ export class ChatwootService {
     this.chatwootApiUrl = `${this.chatwootBaseUrl}/api/v1`;
     this.chatwootAccountId = process.env.CHATWOOT_ACCOUNT_ID || '1'; // Default account ID
     this.chatwootApiToken = process.env.CHATWOOT_API_TOKEN || '';
-    this.masterApiToken = process.env.CHATWOOT_MASTER_API_TOKEN || '';
+    this.masterApiToken = process.env.CHATWOOT_MASTER_API_TOKEN_SM || process.env.CHATWOOT_MASTER_API_TOKEN || '';
     this.requestTimeoutMs = Number(process.env.CHATWOOT_REQUEST_TIMEOUT_MS || 10000);
+    this.logger.debug(`ChatwootService initialized with baseUrl: ${this.chatwootBaseUrl}, accountId: ${this.chatwootAccountId}, hasMasterToken: ${!!this.masterApiToken}`);
   }
 
   private normalizeApiBaseUrl(baseUrl: string): string {
@@ -69,89 +71,149 @@ export class ChatwootService {
   }
 
   async proxyGet(path: string, cfg?: { baseUrl?: string; accountId?: string; apiToken?: string }) {
+    const url = this.buildUrl(path, cfg);
     try {
-      const url = this.buildUrl(path, cfg);
       const headers = this.buildHeaders(cfg);
       const response = await firstValueFrom(
         this.httpService.get(url, { headers, timeout: this.requestTimeoutMs }),
       );
       return response.data;
     } catch (err) {
+      const ax = err as AxiosError;
+      this.logger.warn(
+        `Chatwoot GET failed (${url}): code=${(ax as any)?.code || 'unknown'} status=${ax?.response?.status || 'n/a'} message=${ax?.message || err}`,
+      );
       throw this.toHttpException(err);
     }
   }
 
   async proxyPost(path: string, data: any, cfg?: { baseUrl?: string; accountId?: string; apiToken?: string }) {
+    const url = this.buildUrl(path, cfg);
     try {
-      const url = this.buildUrl(path, cfg);
       const headers = this.buildHeaders(cfg);
       const response = await firstValueFrom(
         this.httpService.post(url, data, { headers, timeout: this.requestTimeoutMs }),
       );
       return response.data;
     } catch (err) {
+      const ax = err as AxiosError;
+      this.logger.warn(
+        `Chatwoot POST failed (${url}): code=${(ax as any)?.code || 'unknown'} status=${ax?.response?.status || 'n/a'} message=${ax?.message || err}`,
+      );
       throw this.toHttpException(err);
     }
   }
 
   async proxyPatch(path: string, data: any, cfg?: { baseUrl?: string; accountId?: string; apiToken?: string }) {
+    const url = this.buildUrl(path, cfg);
     try {
-      const url = this.buildUrl(path, cfg);
       const headers = this.buildHeaders(cfg);
       const response = await firstValueFrom(
         this.httpService.patch(url, data, { headers, timeout: this.requestTimeoutMs }),
       );
       return response.data;
     } catch (err) {
+      const ax = err as AxiosError;
+      this.logger.warn(
+        `Chatwoot PATCH failed (${url}): code=${(ax as any)?.code || 'unknown'} status=${ax?.response?.status || 'n/a'} message=${ax?.message || err}`,
+      );
       throw this.toHttpException(err);
     }
   }
 
   async proxyDelete(path: string, cfg?: { baseUrl?: string; accountId?: string; apiToken?: string }) {
+    const url = this.buildUrl(path, cfg);
     try {
-      const url = this.buildUrl(path, cfg);
       const headers = this.buildHeaders(cfg);
       const response = await firstValueFrom(
         this.httpService.delete(url, { headers, timeout: this.requestTimeoutMs }),
       );
       return response.data;
     } catch (err) {
+      const ax = err as AxiosError;
+      this.logger.warn(
+        `Chatwoot DELETE failed (${url}): code=${(ax as any)?.code || 'unknown'} status=${ax?.response?.status || 'n/a'} message=${ax?.message || err}`,
+      );
       throw this.toHttpException(err);
     }
   }
 
   async createAccount(name: string): Promise<{ accountId: string; apiToken: string }> {
+    this.logger.log(`Creating Chatwoot account for: ${name}`);
     if (!this.masterApiToken) {
+      this.logger.error('CHATWOOT_MASTER_API_TOKEN is missing');
       throw new BadRequestException('Chatwoot master API token not configured');
     }
 
     // 1. Create the account
     const accountUrl = this.buildPlatformUrl('platform/api/v1/accounts');
-    const account = await firstValueFrom(this.httpService.post(accountUrl, { name }, { headers: this.buildHeaders({ apiToken: this.masterApiToken }) })).then(r => r.data);
-    const accountId = account.id;
-
-    // 2. Create an admin user via Platform API
-    // Note: The /platform/api/v1/users endpoint is used to create a user and get their access_token
-    const usersUrl = this.buildPlatformUrl('platform/api/v1/users');
-    const userPayload = {
-      name: 'Account Admin',
-      email: `admin-${accountId}@${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}.local`,
-      password: `Pass${Math.random().toString(36).slice(-8)}!`,
-      custom_attributes: { created_by: 'flow-hub-backend' }
-    };
-    const adminUser = await firstValueFrom(this.httpService.post(usersUrl, userPayload, { headers: this.buildHeaders({ apiToken: this.masterApiToken }) })).then(r => r.data);
+    this.logger.debug(`POST ${accountUrl} with Master Token`);
     
-    // 3. Attach user to account as administrator
-    const accountUsersUrl = this.buildPlatformUrl(`platform/api/v1/accounts/${accountId}/account_users`);
-    await firstValueFrom(this.httpService.post(accountUsersUrl, {
-      user_id: adminUser.id,
-      role: 'administrator'
-    }, { headers: this.buildHeaders({ apiToken: this.masterApiToken }) }));
+    try {
+      const accountResponse = await firstValueFrom(
+        this.httpService.post(
+          accountUrl, 
+          { name }, 
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              // Chatwoot Platform API expects the token under `api_access_token`.
+              api_access_token: this.masterApiToken,
+            },
+          }
+        )
+      );
+      const account = accountResponse.data;
+      const accountId = account.id;
+      this.logger.log(`Account created: ${accountId}`);
 
-    return {
-      accountId: accountId.toString(),
-      apiToken: adminUser.access_token,
-    };
+      // 2. Create an admin user via Platform API
+      const usersUrl = this.buildPlatformUrl('platform/api/v1/users');
+      const userPayload = {
+        name: 'Account Admin',
+        email: `admin-${accountId}@${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}.local`,
+        password: `Pass${Math.random().toString(36).slice(-8)}!`,
+        custom_attributes: { created_by: 'flow-hub-backend' }
+      };
+      this.logger.debug(`POST ${usersUrl} for admin user`);
+      const userResponse = await firstValueFrom(
+        this.httpService.post(
+          usersUrl, 
+          userPayload, 
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              api_access_token: this.masterApiToken,
+            },
+          }
+        )
+      );
+      const adminUser = userResponse.data;
+      
+      // 3. Attach user to account as administrator
+      const accountUsersUrl = this.buildPlatformUrl(`platform/api/v1/accounts/${accountId}/account_users`);
+      this.logger.debug(`POST ${accountUsersUrl} to link user ${adminUser.id}`);
+      await firstValueFrom(
+        this.httpService.post(
+          accountUsersUrl, 
+          { user_id: adminUser.id, role: 'administrator' }, 
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              api_access_token: this.masterApiToken,
+            },
+          }
+        )
+      );
+
+      return {
+        accountId: accountId.toString(),
+        apiToken: adminUser.access_token,
+      };
+    } catch (err: any) {
+      this.logger.error(`createAccount failed: ${err.message}`, err.response?.data);
+      throw err;
+    }
   }
 
   async createApiInbox(

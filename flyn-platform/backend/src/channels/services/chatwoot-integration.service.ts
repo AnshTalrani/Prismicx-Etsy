@@ -1,17 +1,23 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { HttpService } from '@nestjs/axios';
-import { firstValueFrom } from 'rxjs';
+import { ChatwootService } from '../../chatwoot/chatwoot.service';
 import { ChannelType, IncomingMessage, OutgoingMessage } from '../types/channel.types';
+
+interface ChatwootCfg {
+  accountId: string;
+  apiToken: string;
+  baseUrl?: string;
+}
 
 @Injectable()
 export class ChatwootIntegrationService {
   private readonly logger = new Logger(ChatwootIntegrationService.name);
-  private readonly chatwootBaseUrl: string;
 
-  constructor(private readonly httpService: HttpService) {
-    this.chatwootBaseUrl = process.env.CHATWOOT_BASE_URL || 'http://chatwoot:3000';
-  }
+  constructor(private readonly chatwootService: ChatwootService) {}
 
+  /**
+   * Route an inbound message from any channel into Chatwoot.
+   * metadata must include chatwootAccountId, chatwootInboxId, chatwootApiToken.
+   */
   async handleInboundMessage(input: {
     tenantId: string;
     channelType: ChannelType;
@@ -26,254 +32,210 @@ export class ChatwootIntegrationService {
     content: string;
     metadata?: any;
   }): Promise<void> {
-    const accountId =
-      (input.metadata?.chatwootAccountId as string | undefined) ||
-      process.env.CHATWOOT_ACCOUNT_ID ||
-      '';
+    const accountId = String(input.metadata?.chatwootAccountId || '');
+    const inboxId = String(input.metadata?.chatwootInboxId || '');
+    const apiToken = String(input.metadata?.chatwootApiToken || '');
+    const baseUrl = input.metadata?.chatwootBaseUrl as string | undefined;
 
-    const inboxId =
-      (input.metadata?.chatwootInboxId as string | undefined) ||
-      process.env.CHATWOOT_INBOX_ID ||
-      '';
-
-    if (!accountId || !inboxId) {
+    if (!accountId || !inboxId || !apiToken) {
       this.logger.warn(
-        `Chatwoot account/inbox not configured (tenantId=${input.tenantId}, channelType=${input.channelType}). Skipping inbound message publish.`,
+        `Chatwoot config incomplete for tenant=${input.tenantId} channel=${input.channelType}` +
+          ` (accountId=${accountId || 'MISSING'}, inboxId=${inboxId || 'MISSING'}, token=${apiToken ? 'ok' : 'MISSING'})`,
       );
       return;
     }
 
+    const cfg: ChatwootCfg = { accountId, apiToken, baseUrl };
+
     const message: IncomingMessage = {
-      id: String(input.metadata?.messageId || input.metadata?.messageSid || input.metadata?.id || Date.now()),
-      channelExternalId: `${input.channelType}`,
+      id: String(input.metadata?.messageId || input.metadata?.messageSid || Date.now()),
+      channelExternalId: input.channelType,
       sender: input.sender,
-      content: {
-        type: 'text',
-        text: input.content,
-      },
+      content: { type: 'text', text: input.content },
       timestamp: Date.now(),
       metadata: input.metadata,
     };
 
-    await this.createMessage(accountId, inboxId, message);
+    await this.createMessage(inboxId, message, cfg);
   }
 
   /**
-   * Get existing Chatwoot inbox or create a new one for a channel
-   */
-  async getOrCreateInbox(
-    tenantId: string,
-    channelType: ChannelType,
-    name: string,
-  ): Promise<{ accountId: string; inboxId: string; apiToken: string }> {
-    // This would typically call your existing ChatwootService
-    // For now, return mock values - integrate with your existing service
-    return {
-      accountId: '',
-      inboxId: '',
-      apiToken: '',
-    };
-  }
-
-  /**
-   * Create a conversation in Chatwoot
-   */
-  async createConversation(
-    accountId: string,
-    inboxId: string,
-    contact: {
-      id: string;
-      name?: string;
-      phone?: string;
-      email?: string;
-    },
-  ): Promise<{ conversationId: string }> {
-    try {
-      // First, create or get contact
-      const contactPayload = {
-        inbox_id: inboxId,
-        name: contact.name || 'Unknown',
-        phone_number: contact.phone,
-        email: contact.email,
-        identifier: contact.id,
-      };
-
-      const contactResponse = await firstValueFrom(
-        this.httpService.post(
-          `${this.chatwootBaseUrl}/api/v1/accounts/${accountId}/contacts`,
-          { contact: contactPayload },
-          { headers: this.buildHeaders(process.env.CHATWOOT_MASTER_API_TOKEN || '') },
-        ),
-      );
-
-      const contactId = contactResponse.data.payload.contact.id;
-
-      // Create conversation
-      const convResponse = await firstValueFrom(
-        this.httpService.post(
-          `${this.chatwootBaseUrl}/api/v1/accounts/${accountId}/conversations`,
-          {
-            inbox_id: inboxId,
-            contact_id: contactId,
-            status: 'open',
-          },
-          { headers: this.buildHeaders(process.env.CHATWOOT_MASTER_API_TOKEN || '') },
-        ),
-      );
-
-      return { conversationId: convResponse.data.id };
-    } catch (error: any) {
-      this.logger.error(`Failed to create conversation: ${error.message}`);
-      throw error;
-    }
-  }
-
-  /**
-   * Get existing conversation or create a new one
-   */
-  private async getOrCreateConversation(
-    accountId: string,
-    inboxId: string,
-    contact: {
-      id: string;
-      name?: string;
-      phone?: string;
-      email?: string;
-    },
-  ): Promise<{ conversationId: string }> {
-    try {
-      // Try to find existing conversation with this contact
-      const searchResponse = await firstValueFrom(
-        this.httpService.get(
-          `${this.chatwootBaseUrl}/api/v1/accounts/${accountId}/conversations`,
-          {
-            params: { inbox_id: inboxId, status: 'open' },
-            headers: this.buildHeaders(process.env.CHATWOOT_MASTER_API_TOKEN || ''),
-          },
-        ),
-      );
-
-      // Check if conversation exists with this contact
-      const existingConv = searchResponse.data.data?.find(
-        (conv: any) => conv.contact_id === contact.id,
-      );
-
-      if (existingConv) {
-        return { conversationId: existingConv.id };
-      }
-
-      // No existing conversation, create new one
-      return await this.createConversation(accountId, inboxId, contact);
-    } catch (error: any) {
-      this.logger.error(`Failed to get or create conversation: ${error.message}`);
-      throw error;
-    }
-  }
-
-  /**
-   * Post an incoming message to Chatwoot
+   * Post an incoming message to a Chatwoot conversation, creating contact + conversation if needed.
    */
   async createMessage(
-    accountId: string,
     inboxId: string,
     message: IncomingMessage,
+    cfg: ChatwootCfg,
   ): Promise<{ messageId: string }> {
-    try {
-      // Get or create conversation for this contact
-      const conversation = await this.getOrCreateConversation(
-        accountId,
-        inboxId,
-        message.sender,
-      );
+    const conversationId = await this.getOrCreateConversation(inboxId, message.sender, cfg);
+    const content = this.buildMessageContent(message);
 
-      // Build message content based on type
-      const content = this.buildMessageContent(message);
+    const response = await this.chatwootService.proxyPost(
+      `conversations/${conversationId}/messages`,
+      {
+        content: content.text,
+        message_type: 'incoming',
+        private: false,
+        content_attributes: content.attributes,
+        attachments: content.attachments,
+      },
+      cfg,
+    ) as any;
 
-      const response = await firstValueFrom(
-        this.httpService.post(
-          `${this.chatwootBaseUrl}/api/v1/accounts/${accountId}/conversations/${conversation.conversationId}/messages`,
-          {
-            content: content.text,
-            message_type: 'incoming',
-            private: false,
-            content_attributes: content.attributes,
-            attachments: content.attachments,
-          },
-          { headers: this.buildHeaders(process.env.CHATWOOT_MASTER_API_TOKEN || '') },
-        ),
-      );
-
-      this.logger.log(`Created message ${response.data.id} in conversation ${conversation.conversationId}`);
-
-      return { messageId: response.data.id };
-    } catch (error: any) {
-      this.logger.error(`Failed to create message: ${error.message}`);
-      throw error;
-    }
+    this.logger.log(`[Chatwoot] Message ${response?.id} created in conversation ${conversationId}`);
+    return { messageId: String(response?.id) };
   }
 
   /**
-   * Handle outgoing message from Chatwoot webhook
-   * This is called when an agent sends a reply
+   * Find or create a Chatwoot conversation for a contact in the given inbox.
+   */
+  private async getOrCreateConversation(
+    inboxId: string,
+    sender: IncomingMessage['sender'],
+    cfg: ChatwootCfg,
+  ): Promise<number> {
+    // 1. Search for existing contact
+    const searchKey = sender.email || sender.phone || sender.id;
+    let contactId: number | null = null;
+
+    try {
+      const searchResult = await this.chatwootService.proxyGet(
+        `contacts/search?q=${encodeURIComponent(searchKey)}&include_contacts=true`,
+        cfg,
+      ) as any;
+      const contacts = searchResult?.payload || searchResult?.contacts || [];
+      const match = contacts.find(
+        (c: any) => c.email === sender.email || c.phone_number === sender.phone || c.identifier === sender.id,
+      );
+      if (match) {
+        contactId = match.id;
+      }
+    } catch (err: any) {
+      this.logger.warn(`Contact search failed for ${searchKey}: ${err.message}`);
+    }
+
+    // 2. Create contact if not found
+    if (!contactId) {
+      try {
+        const newContact = await this.chatwootService.proxyPost(
+          'contacts',
+          {
+            name: sender.name || sender.username || sender.email || sender.phone || sender.id,
+            email: sender.email,
+            phone_number: sender.phone,
+            identifier: sender.id,
+          },
+          cfg,
+        ) as any;
+        contactId = newContact?.id ?? newContact?.payload?.id ?? newContact?.data?.id ?? null;
+      } catch (err: any) {
+        this.logger.error(`Failed to create contact for ${searchKey}: ${err.message}`);
+        throw err;
+      }
+    }
+
+    if (!contactId) {
+      throw new Error(`Could not resolve contact for ${searchKey}`);
+    }
+
+    // 3. Find open conversation in this inbox
+    try {
+      const convsResult = await this.chatwootService.proxyGet(
+        `contacts/${contactId}/conversations`,
+        cfg,
+      ) as any;
+      const convs = convsResult?.payload || [];
+      const open = convs.find(
+        (c: any) => String(c.inbox_id) === String(inboxId) && c.status === 'open',
+      );
+      if (open) return open.id;
+    } catch (err: any) {
+      this.logger.warn(`Conversation lookup failed for contact ${contactId}: ${err.message}`);
+    }
+
+    // 4. Create new conversation
+    const newConv = await this.chatwootService.proxyPost(
+      'conversations',
+      { inbox_id: Number(inboxId), contact_id: contactId, status: 'open' },
+      cfg,
+    ) as any;
+    const convId = newConv?.id ?? newConv?.data?.id;
+    if (!convId) throw new Error('Failed to create conversation');
+    return convId;
+  }
+
+  /**
+   * Returns mock inbox — real inbox creation goes through ChatwootService.createApiInbox().
+   * Kept for backward compat; channels.service.ts uses the real path.
+   */
+  async getOrCreateInbox(
+    _tenantId: string,
+    _channelType: ChannelType,
+    _name: string,
+  ): Promise<{ accountId: string; inboxId: string; apiToken: string }> {
+    return { accountId: '', inboxId: '', apiToken: '' };
+  }
+
+  /**
+   * Parse Chatwoot outgoing webhook payload into a normalised structure.
    */
   parseOutgoingWebhook(payload: any): OutgoingMessage | null {
     try {
-      // Parse Chatwoot webhook payload
-      // Format varies based on event type (message_created, etc.)
-      if (payload.event === 'message_created' && payload.message_type === 'outgoing') {
-        return {
-          id: String(payload.id),
-          recipientId: payload.conversation?.contact_inbox?.source_id || payload.conversation?.contact_inbox?.contact?.id,
-          content: {
-            type: 'text',
-            text: payload.content,
-          },
-        };
+      if (payload.event !== 'message_created' || payload.message_type !== 'outgoing') {
+        return null;
       }
-      return null;
-    } catch (error: any) {
-      this.logger.error(`Failed to parse webhook: ${error.message}`);
+      return {
+        id: String(payload.id),
+        recipientId:
+          payload.conversation?.contact_inbox?.contact?.email ||
+          payload.conversation?.contact_inbox?.contact?.phone_number ||
+          payload.conversation?.contact_inbox?.source_id ||
+          '',
+        content: { type: 'text', text: payload.content || '' },
+      };
+    } catch (err: any) {
+      this.logger.error(`Failed to parse Chatwoot webhook: ${err.message}`);
       return null;
     }
   }
 
   /**
-   * Set up webhook in Chatwoot to receive outgoing messages
+   * Register an outgoing webhook on a Chatwoot account.
    */
   async configureWebhook(
     accountId: string,
     webhookUrl: string,
     apiToken: string,
+    baseUrl?: string,
   ): Promise<void> {
     try {
-      // Create or update webhook subscription
-      await firstValueFrom(
-        this.httpService.post(
-          `${this.chatwootBaseUrl}/api/v1/accounts/${accountId}/webhooks`,
-          {
-            webhook: {
-              url: webhookUrl,
-              subscriptions: ['message_created', 'message_updated', 'conversation_created'],
-            },
+      // List existing webhooks to avoid duplicates
+      const existing = await this.chatwootService.proxyGet(
+        'webhooks',
+        { accountId, apiToken, baseUrl },
+      ) as any;
+      const raw = existing?.payload ?? existing?.data ?? existing;
+      const webhooks: any[] = Array.isArray(raw) ? raw : [];
+      const alreadyRegistered = webhooks.some((w: any) => w.url === webhookUrl);
+      if (alreadyRegistered) {
+        this.logger.log(`[Chatwoot] Webhook already registered: ${webhookUrl}`);
+        return;
+      }
+
+      await this.chatwootService.proxyPost(
+        'webhooks',
+        {
+          webhook: {
+            url: webhookUrl,
+            subscriptions: ['message_created', 'conversation_created', 'message_updated'],
           },
-          {
-            headers: this.buildHeaders(apiToken),
-          },
-        ),
+        },
+        { accountId, apiToken, baseUrl },
       );
-
-      this.logger.log(`Configured webhook for account ${accountId}`);
-    } catch (error: any) {
-      this.logger.error(`Failed to configure webhook: ${error.message}`);
-      throw error;
+      this.logger.log(`[Chatwoot] Webhook configured for account ${accountId}: ${webhookUrl}`);
+    } catch (err: any) {
+      this.logger.warn(`[Chatwoot] Could not configure webhook: ${err.message}`);
     }
-  }
-
-  private buildHeaders(apiToken: string): Record<string, string> {
-    return {
-      'Content-Type': 'application/json',
-      'api_access_token': apiToken,
-    };
   }
 
   private buildMessageContent(message: IncomingMessage): {
@@ -282,42 +244,29 @@ export class ChatwootIntegrationService {
     attachments?: any[];
   } {
     const { content } = message;
-
     switch (content.type) {
       case 'text':
         return { text: content.text || '' };
-
       case 'image':
       case 'video':
       case 'audio':
       case 'file':
         return {
           text: content.caption || '',
-          attachments: content.mediaUrl ? [
-            {
-              file_type: content.type,
-              file_url: content.mediaUrl,
-              file_name: content.filename,
-            },
-          ] : undefined,
+          attachments: content.mediaUrl
+            ? [{ file_type: content.type, file_url: content.mediaUrl, file_name: content.filename }]
+            : undefined,
         };
-
       case 'location':
         return {
           text: `Location: ${content.location?.address || `${content.location?.latitude}, ${content.location?.longitude}`}`,
-          attributes: {
-            location: content.location,
-          },
+          attributes: { location: content.location },
         };
-
       case 'template':
         return {
           text: `[Template: ${content.template?.name}]`,
-          attributes: {
-            template: content.template,
-          },
+          attributes: { template: content.template },
         };
-
       default:
         return { text: '' };
     }

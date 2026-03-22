@@ -109,4 +109,142 @@ export class CoachesController {
     async deleteClient(@Param('id') id: string) {
         return { success: await this.coachesService.deleteClient(id) };
     }
+
+    // ── Analytics ─────────────────────────────────────────────────────────────
+
+    @Get('analytics')
+    async getAnalytics(@Query('range') _range: string = '30d') {
+        const { data: clients } = await this.coachesService.getClients({ limit: 10000 });
+        const sessions = await this.coachesService.getSessions();
+        const progress = await this.coachesService.getProgressLogs();
+
+        // Chart 1: Clients by program (bar)
+        const programCounts: Record<string, number> = {};
+        for (const c of clients) {
+            const p = c.program || 'General';
+            programCounts[p] = (programCounts[p] || 0) + 1;
+        }
+        const programChart = {
+            id: 'capacity',
+            title: 'Clients by Program',
+            type: 'bar' as const,
+            data: Object.entries(programCounts).length > 0
+                ? Object.entries(programCounts).map(([label, value]) => ({ label, value }))
+                : [{ label: 'No clients', value: 0 }],
+        };
+
+        // Chart 2: Session status breakdown (progress bars)
+        const sessionStatusCounts: Record<string, number> = {};
+        for (const s of sessions) {
+            const st = s.status || 'scheduled';
+            sessionStatusCounts[st] = (sessionStatusCounts[st] || 0) + 1;
+        }
+        const sessionChart = {
+            id: 'completion',
+            title: 'Session Status',
+            type: 'progress' as const,
+            data: Object.entries(sessionStatusCounts).length > 0
+                ? Object.entries(sessionStatusCounts).map(([label, value]) => ({
+                    label: label.charAt(0).toUpperCase() + label.slice(1),
+                    value,
+                }))
+                : [{ label: 'No sessions yet', value: 0 }],
+        };
+
+        // Chart 3: Progress ratings distribution (bar)
+        const ratingBuckets: Record<string, number> = { 'Low (1-4)': 0, 'Mid (5-7)': 0, 'High (8-10)': 0 };
+        for (const p of progress) {
+            if (p.rating <= 4) ratingBuckets['Low (1-4)']++;
+            else if (p.rating <= 7) ratingBuckets['Mid (5-7)']++;
+            else ratingBuckets['High (8-10)']++;
+        }
+        const ratingChart = {
+            id: 'revenue',
+            title: 'Progress Rating Distribution',
+            type: 'bar' as const,
+            data: Object.entries(ratingBuckets)
+                .filter(([, v]) => v > 0)
+                .map(([label, value]) => ({ label, value })),
+        };
+        if (ratingChart.data.length === 0) ratingChart.data = [{ label: 'No logs yet', value: 0 }];
+
+        return { charts: [programChart, sessionChart, ratingChart] };
+    }
+
+    // ── Insights ──────────────────────────────────────────────────────────────
+
+    @Get('insights')
+    async getInsights() {
+        const { data: clients } = await this.coachesService.getClients({ limit: 10000 });
+        const sessions = await this.coachesService.getSessions();
+        const progress = await this.coachesService.getProgressLogs();
+
+        const insights: Array<{
+            id: string; title: string; description: string;
+            type: string; priority?: string; actionLabel?: string;
+        }> = [];
+
+        // Clients with no sessions
+        const clientsWithSessions = new Set(sessions.map((s) => s.clientId));
+        const noSessionCount = clients.filter((c) => !clientsWithSessions.has(c._id)).length;
+        if (noSessionCount > 0) {
+            insights.push({
+                id: 'no-sessions',
+                title: `${noSessionCount} Client${noSessionCount > 1 ? 's' : ''} Have No Sessions`,
+                description: `${noSessionCount} active client${noSessionCount > 1 ? 's have' : ' has'} no sessions scheduled. Book a session to get started.`,
+                type: 'warning',
+                priority: noSessionCount > 3 ? 'high' : 'medium',
+                actionLabel: 'Book Session',
+            });
+        }
+
+        // Low progress ratings
+        const lowProgress = progress.filter((p) => p.rating < 5);
+        if (lowProgress.length > 0) {
+            const affectedClients = new Set(lowProgress.map((p) => p.clientId)).size;
+            insights.push({
+                id: 'low-ratings',
+                title: `${affectedClients} Client${affectedClients > 1 ? 's' : ''} Showing Low Progress`,
+                description: `${lowProgress.length} log${lowProgress.length > 1 ? 's' : ''} with rating below 5. Schedule check-ins to understand blockers.`,
+                type: 'warning',
+                priority: 'high',
+                actionLabel: 'Schedule Follow-up',
+            });
+        }
+
+        // Completed sessions ratio
+        const completedSessions = sessions.filter((s) => s.status === 'completed').length;
+        if (sessions.length > 0) {
+            const ratio = Math.round((completedSessions / sessions.length) * 100);
+            insights.push({
+                id: 'completion-rate',
+                title: `${ratio}% Session Completion Rate`,
+                description: `${completedSessions} of ${sessions.length} sessions completed${ratio >= 80 ? ' — excellent retention!' : '.'}`,
+                type: ratio >= 80 ? 'success' : 'trend',
+            });
+        }
+
+        // High-performing clients
+        const highProgress = progress.filter((p) => p.rating >= 8);
+        if (highProgress.length > 0) {
+            const topClients = new Set(highProgress.map((p) => p.clientId)).size;
+            insights.push({
+                id: 'high-performers',
+                title: `${topClients} High-Performing Client${topClients > 1 ? 's' : ''}`,
+                description: `${topClients} client${topClients > 1 ? 's are' : ' is'} consistently rating 8+ on progress. Consider testimonials or referrals.`,
+                type: 'success',
+            });
+        }
+
+        if (insights.length === 0) {
+            insights.push({
+                id: 'default',
+                title: 'Add Clients to Get Started',
+                description: 'Add coaching clients and log sessions to unlock performance insights.',
+                type: 'suggestion',
+            });
+        }
+
+        return { insights };
+    }
 }

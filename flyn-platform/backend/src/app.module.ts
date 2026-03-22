@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ChatwootModule } from './chatwoot/chatwoot.module';
@@ -23,6 +24,7 @@ import { ChannelsModule } from './channels/channels.module';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     NocoBaseModule,
     FirebaseModule,
     TenantsModule,
