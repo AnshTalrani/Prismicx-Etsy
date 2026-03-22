@@ -41,6 +41,12 @@ const VARIABLE_ENABLED_FIELDS = [
   'body',
   'template',
   'script',
+  // Channel node template fields
+  'wa_message',
+  'email_body',
+  'email_subject',
+  'sms_message',
+  'tg_message',
 ];
 
 // ============================================================================
@@ -285,7 +291,7 @@ const PropertyPanel: React.FC = () => {
                       <TextareaInput
                         name={sub.name}
                         label={sub.label}
-                        value={(subVal as string) || ''}
+                        value={(subVal as string) ?? (sub.default as string) ?? ''}
                         onChange={(name, val) => handleNestedFieldChange(field.name, name, val)}
                         placeholder={sub.placeholder}
                         required={sub.required}

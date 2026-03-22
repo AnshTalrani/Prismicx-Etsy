@@ -91,10 +91,14 @@ const PALETTE_COLORS: Record<string, { accent: string; icon: string }> = {
   inbox_trigger: { accent: 'border-l-sky-500',     icon: 'text-sky-400' },
 
   // ── Actions
-  action:      { accent: 'border-l-violet-500',  icon: 'text-violet-400' },
-  send_reply:  { accent: 'border-l-teal-500',    icon: 'text-teal-400' },
-  vapi:        { accent: 'border-l-purple-700',  icon: 'text-purple-400' },
-  webrtc:      { accent: 'border-l-sky-600',     icon: 'text-sky-400' },
+  action:         { accent: 'border-l-violet-500',  icon: 'text-violet-400' },
+  send_reply:     { accent: 'border-l-teal-500',    icon: 'text-teal-400' },
+  send_whatsapp:  { accent: 'border-l-green-500',   icon: 'text-green-400' },
+  send_email:     { accent: 'border-l-blue-500',    icon: 'text-blue-400' },
+  send_sms:       { accent: 'border-l-amber-500',   icon: 'text-amber-400' },
+  send_telegram:  { accent: 'border-l-sky-400',     icon: 'text-sky-400' },
+  vapi:           { accent: 'border-l-purple-700',  icon: 'text-purple-400' },
+  webrtc:         { accent: 'border-l-sky-600',     icon: 'text-sky-400' },
 
   // ── Logic & Flow
   wait:        { accent: 'border-l-blue-500',    icon: 'text-blue-400' },

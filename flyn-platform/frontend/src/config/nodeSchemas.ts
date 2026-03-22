@@ -13,7 +13,7 @@
  * - fields: Configuration fields for the PropertyPanel
  */
 
-import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users, Table2, CircleDot, Phone, Radio, Briefcase, Heart, Wrench, GraduationCap, Inbox, Reply } from 'lucide-react';
+import { LucideIcon, Zap, Send, Clock, GitBranch, Bot, CheckCircle, Mail, MessageSquare, Webhook, Calendar, UserCheck, Database, Repeat, Sparkles, GitMerge, StopCircle, SplitSquareHorizontal, Users, Table2, CircleDot, Phone, Radio, Briefcase, Heart, Wrench, GraduationCap, Inbox, Reply, MessageCircle, SmartphoneNfc } from 'lucide-react';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -2389,6 +2389,461 @@ last_order_date = right.last_order_date`,
           { value: 'instagram', label: 'Instagram' },
         ],
         default: 'all',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // CHANNEL NODES — Outbound messages with channel-specific templates
+  // ---------------------------------------------------------------------------
+
+  send_whatsapp: {
+    type: 'send_whatsapp',
+    label: 'Send WhatsApp',
+    icon: 'MessageCircle',
+    iconComponent: MessageCircle,
+    color: 'from-green-500 to-emerald-600',
+    category: 'actions',
+    description: 'Send a WhatsApp message to a contact. Pick a pre-built template or write a custom message.',
+    fields: [
+      {
+        name: 'to',
+        label: 'Recipient Phone',
+        type: 'text',
+        required: true,
+        placeholder: '{{contact.phone}} or +1234567890',
+      },
+      {
+        name: 'template_type',
+        label: 'Message Template',
+        type: 'select',
+        required: true,
+        default: 'custom',
+        options: [
+          { value: 'custom', label: 'Custom Message' },
+          { value: 'welcome', label: 'Welcome' },
+          { value: 'appointment_reminder', label: 'Appointment Reminder' },
+          { value: 'order_confirmation', label: 'Order Confirmation' },
+          { value: 'follow_up', label: 'Follow-up' },
+          { value: 'payment_reminder', label: 'Payment Reminder' },
+          { value: 'promotional', label: 'Promotional' },
+        ],
+      },
+      {
+        name: 'wa_template',
+        label: 'Message',
+        type: 'dynamic_group',
+        watchField: 'template_type',
+        conditionalFields: {
+          custom: [
+            {
+              name: 'wa_message',
+              label: 'Message Body',
+              type: 'textarea',
+              required: true,
+              placeholder: 'Type your WhatsApp message here… use {{contact.name}} for variables',
+            },
+          ],
+          welcome: [
+            {
+              name: 'wa_message',
+              label: 'Message Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}}! 👋 Welcome to {{company_name}}. We're thrilled to have you on board. How can we help you today?",
+            },
+          ],
+          appointment_reminder: [
+            {
+              name: 'wa_message',
+              label: 'Message Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}}, this is a reminder of your appointment on {{appointment_date}} at {{appointment_time}}.\n\nReply YES to confirm or NO to reschedule.",
+            },
+          ],
+          order_confirmation: [
+            {
+              name: 'wa_message',
+              label: 'Message Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}}, your order #{{order_id}} has been confirmed! 🎉\n\nEstimated delivery: {{delivery_date}}\nTrack your order: {{tracking_link}}",
+            },
+          ],
+          follow_up: [
+            {
+              name: 'wa_message',
+              label: 'Message Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}}, just following up on our recent conversation. Do you have any questions or need further assistance? We're happy to help! 😊",
+            },
+          ],
+          payment_reminder: [
+            {
+              name: 'wa_message',
+              label: 'Message Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}}, this is a friendly reminder that your payment of {{amount}} is due on {{due_date}}.\n\nPay now: {{payment_link}}",
+            },
+          ],
+          promotional: [
+            {
+              name: 'wa_message',
+              label: 'Message Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}}! 🎉 Exclusive offer just for you: {{offer_description}}.\n\nUse code {{promo_code}} for {{discount}}% off. Valid until {{expiry_date}}.\nShop now: {{link}}",
+            },
+          ],
+        },
+      },
+      {
+        name: 'channel_id',
+        label: 'Channel ID (optional)',
+        type: 'text',
+        placeholder: 'Leave blank to use the default WhatsApp channel',
+      },
+    ],
+  },
+
+  send_email: {
+    type: 'send_email',
+    label: 'Send Email',
+    icon: 'Mail',
+    iconComponent: Mail,
+    color: 'from-blue-500 to-indigo-600',
+    category: 'actions',
+    description: 'Send an email to a contact or address. Pick a template or write your own subject and body.',
+    fields: [
+      {
+        name: 'to',
+        label: 'To',
+        type: 'text',
+        required: true,
+        placeholder: '{{contact.email}} or recipient@example.com',
+      },
+      {
+        name: 'from_name',
+        label: 'From Name (optional)',
+        type: 'text',
+        placeholder: '{{company_name}} or leave blank for default',
+      },
+      {
+        name: 'template_type',
+        label: 'Email Template',
+        type: 'select',
+        required: true,
+        default: 'custom',
+        options: [
+          { value: 'custom', label: 'Custom Email' },
+          { value: 'welcome', label: 'Welcome Email' },
+          { value: 'follow_up', label: 'Follow-up Email' },
+          { value: 'invoice', label: 'Invoice / Payment' },
+          { value: 'newsletter', label: 'Newsletter' },
+          { value: 'support_response', label: 'Support Response' },
+        ],
+      },
+      {
+        name: 'email_template',
+        label: 'Subject & Body',
+        type: 'dynamic_group',
+        watchField: 'template_type',
+        conditionalFields: {
+          custom: [
+            {
+              name: 'email_subject',
+              label: 'Subject',
+              type: 'text',
+              required: true,
+              placeholder: 'Your email subject line',
+            },
+            {
+              name: 'email_body',
+              label: 'Body',
+              type: 'textarea',
+              required: true,
+              placeholder: 'Write your email body here…',
+            },
+          ],
+          welcome: [
+            {
+              name: 'email_subject',
+              label: 'Subject',
+              type: 'text',
+              required: true,
+              default: 'Welcome to {{company_name}}, {{contact.name}}!',
+            },
+            {
+              name: 'email_body',
+              label: 'Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}},\n\nWelcome aboard! We're excited to have you with us.\n\nYour account is now ready and you can start exploring all our features.\n\nIf you have any questions, our team is here to help.\n\nBest regards,\n{{sender_name}}\n{{company_name}}",
+            },
+          ],
+          follow_up: [
+            {
+              name: 'email_subject',
+              label: 'Subject',
+              type: 'text',
+              required: true,
+              default: 'Following up — {{subject_topic}}',
+            },
+            {
+              name: 'email_body',
+              label: 'Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}},\n\nI wanted to follow up on {{subject_topic}}. Have you had a chance to review it?\n\nPlease let me know if you have any questions or need additional information.\n\nBest regards,\n{{sender_name}}",
+            },
+          ],
+          invoice: [
+            {
+              name: 'email_subject',
+              label: 'Subject',
+              type: 'text',
+              required: true,
+              default: 'Invoice #{{invoice_number}} — {{company_name}}',
+            },
+            {
+              name: 'email_body',
+              label: 'Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}},\n\nPlease find attached invoice #{{invoice_number}} for {{amount}} due on {{due_date}}.\n\nYou can pay online here: {{payment_link}}\n\nThank you for your business.\n\n{{sender_name}}\n{{company_name}}",
+            },
+          ],
+          newsletter: [
+            {
+              name: 'email_subject',
+              label: 'Subject',
+              type: 'text',
+              required: true,
+              default: '{{newsletter_title}} — {{month}} Update',
+            },
+            {
+              name: 'email_body',
+              label: 'Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}},\n\nHere's what's new this month:\n\n{{content_section_1}}\n\n{{content_section_2}}\n\nRead more: {{link}}\n\nBest,\n{{company_name}} Team",
+            },
+          ],
+          support_response: [
+            {
+              name: 'email_subject',
+              label: 'Subject',
+              type: 'text',
+              required: true,
+              default: 'Re: Your Support Request #{{ticket_id}}',
+            },
+            {
+              name: 'email_body',
+              label: 'Body',
+              type: 'textarea',
+              required: true,
+              default: "Hi {{contact.name}},\n\nThank you for contacting our support team regarding {{issue_description}}.\n\nHere's what we've done to resolve your issue:\n{{resolution}}\n\nIf you need further assistance, please don't hesitate to reach out.\n\nBest regards,\n{{agent_name}}\nSupport Team",
+            },
+          ],
+        },
+      },
+    ],
+  },
+
+  send_sms: {
+    type: 'send_sms',
+    label: 'Send SMS',
+    icon: 'SmartphoneNfc',
+    iconComponent: SmartphoneNfc,
+    color: 'from-amber-500 to-orange-600',
+    category: 'actions',
+    description: 'Send an SMS text message. Keep it concise — 160 characters per segment.',
+    fields: [
+      {
+        name: 'to',
+        label: 'Recipient Phone',
+        type: 'text',
+        required: true,
+        placeholder: '{{contact.phone}} or +1234567890',
+      },
+      {
+        name: 'template_type',
+        label: 'SMS Template',
+        type: 'select',
+        required: true,
+        default: 'custom',
+        options: [
+          { value: 'custom', label: 'Custom SMS' },
+          { value: 'appointment_reminder', label: 'Appointment Reminder' },
+          { value: 'verification_code', label: 'Verification / OTP' },
+          { value: 'shipping_update', label: 'Shipping Update' },
+          { value: 'promotional', label: 'Promotional' },
+        ],
+      },
+      {
+        name: 'sms_template',
+        label: 'Message',
+        type: 'dynamic_group',
+        watchField: 'template_type',
+        conditionalFields: {
+          custom: [
+            {
+              name: 'sms_message',
+              label: 'Message (160 chars = 1 SMS)',
+              type: 'textarea',
+              required: true,
+              placeholder: 'Type your SMS message…',
+            },
+          ],
+          appointment_reminder: [
+            {
+              name: 'sms_message',
+              label: 'Message (160 chars = 1 SMS)',
+              type: 'textarea',
+              required: true,
+              default: 'Hi {{contact.name}}, reminder: appt on {{date}} at {{time}} with {{provider}}. Reply YES to confirm or NO to cancel.',
+            },
+          ],
+          verification_code: [
+            {
+              name: 'sms_message',
+              label: 'Message (160 chars = 1 SMS)',
+              type: 'textarea',
+              required: true,
+              default: 'Your {{company_name}} verification code is {{otp}}. Valid for 10 minutes. Do not share this code.',
+            },
+          ],
+          shipping_update: [
+            {
+              name: 'sms_message',
+              label: 'Message (160 chars = 1 SMS)',
+              type: 'textarea',
+              required: true,
+              default: 'Your order #{{order_id}} has been {{status}}. Track your shipment: {{tracking_link}}',
+            },
+          ],
+          promotional: [
+            {
+              name: 'sms_message',
+              label: 'Message (160 chars = 1 SMS)',
+              type: 'textarea',
+              required: true,
+              default: '{{company_name}}: {{offer}}. Use {{promo_code}} at checkout. Expires {{expiry}}. Opt-out reply STOP.',
+            },
+          ],
+        },
+      },
+      {
+        name: 'channel_id',
+        label: 'Channel ID (optional)',
+        type: 'text',
+        placeholder: 'Leave blank to use the default SMS channel',
+      },
+    ],
+  },
+
+  send_telegram: {
+    type: 'send_telegram',
+    label: 'Send Telegram',
+    icon: 'Send',
+    iconComponent: Send,
+    color: 'from-sky-500 to-blue-600',
+    category: 'actions',
+    description: 'Send a Telegram message with Markdown formatting support.',
+    fields: [
+      {
+        name: 'chat_id',
+        label: 'Chat ID',
+        type: 'text',
+        required: true,
+        placeholder: '{{contact.telegram_id}} or numeric chat ID',
+      },
+      {
+        name: 'parse_mode',
+        label: 'Format',
+        type: 'select',
+        default: 'Markdown',
+        options: [
+          { value: 'Markdown', label: 'Markdown' },
+          { value: 'HTML', label: 'HTML' },
+          { value: 'plain', label: 'Plain Text' },
+        ],
+      },
+      {
+        name: 'template_type',
+        label: 'Message Template',
+        type: 'select',
+        required: true,
+        default: 'custom',
+        options: [
+          { value: 'custom', label: 'Custom Message' },
+          { value: 'welcome', label: 'Welcome' },
+          { value: 'notification', label: 'Notification' },
+          { value: 'appointment_reminder', label: 'Appointment Reminder' },
+          { value: 'promotional', label: 'Promotional' },
+        ],
+      },
+      {
+        name: 'tg_template',
+        label: 'Message',
+        type: 'dynamic_group',
+        watchField: 'template_type',
+        conditionalFields: {
+          custom: [
+            {
+              name: 'tg_message',
+              label: 'Message Body (Markdown supported)',
+              type: 'textarea',
+              required: true,
+              placeholder: 'Type your message… *bold*, _italic_, `code`, [link](url)',
+            },
+          ],
+          welcome: [
+            {
+              name: 'tg_message',
+              label: 'Message Body (Markdown supported)',
+              type: 'textarea',
+              required: true,
+              default: "👋 *Welcome, {{contact.name}}!*\n\nThanks for joining *{{company_name}}*. We're here to help!\n\nType /help to see available commands.",
+            },
+          ],
+          notification: [
+            {
+              name: 'tg_message',
+              label: 'Message Body (Markdown supported)',
+              type: 'textarea',
+              required: true,
+              default: "📢 *Update from {{company_name}}*\n\n*{{notification_title}}*\n\n{{notification_body}}\n\n[Learn more]({{link}})",
+            },
+          ],
+          appointment_reminder: [
+            {
+              name: 'tg_message',
+              label: 'Message Body (Markdown supported)',
+              type: 'textarea',
+              required: true,
+              default: "🗓 *Appointment Reminder*\n\nHi {{contact.name}}, your appointment is scheduled for:\n📅 *{{date}}* at *{{time}}*\n📍 {{location}}\n\nReply to confirm or reschedule.",
+            },
+          ],
+          promotional: [
+            {
+              name: 'tg_message',
+              label: 'Message Body (Markdown supported)',
+              type: 'textarea',
+              required: true,
+              default: "🎁 *Special Offer for You, {{contact.name}}!*\n\n{{offer_description}}\n\n✅ Use code: `{{promo_code}}`\n⏰ Valid until: {{expiry_date}}\n\n[Claim your offer]({{link}})",
+            },
+          ],
+        },
+      },
+      {
+        name: 'channel_id',
+        label: 'Channel ID (optional)',
+        type: 'text',
+        placeholder: 'Leave blank to use the default Telegram channel',
       },
     ],
   },

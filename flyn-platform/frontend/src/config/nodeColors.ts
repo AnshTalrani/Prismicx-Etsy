@@ -14,6 +14,10 @@ export const NODE_TYPE_COLORS: Record<string, string> = {
   // ── Actions ───────────────────────────────────────────────────────────────
   action: '#8b5cf6',           // Violet
   send_reply: '#14b8a6',       // Teal
+  send_whatsapp: '#25d366',    // WhatsApp Green
+  send_email: '#3b82f6',       // Blue
+  send_sms: '#f59e0b',         // Amber
+  send_telegram: '#0ea5e9',    // Sky
   vapi: '#5b21b6',             // Deep Purple
   webrtc: '#0284c7',           // Sky-700 (WebRTC)
 
