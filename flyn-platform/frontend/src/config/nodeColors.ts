@@ -18,6 +18,7 @@ export const NODE_TYPE_COLORS: Record<string, string> = {
   send_email: '#3b82f6',       // Blue
   send_sms: '#f59e0b',         // Amber
   send_telegram: '#0ea5e9',    // Sky
+  send_instagram: '#e1306c',   // Instagram Pink
   vapi: '#5b21b6',             // Deep Purple
   webrtc: '#0284c7',           // Sky-700 (WebRTC)
 

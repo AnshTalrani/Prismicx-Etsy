@@ -41,12 +41,24 @@ const VARIABLE_ENABLED_FIELDS = [
   'body',
   'template',
   'script',
-  // Channel node template fields
+  // Channel node fields
   'wa_message',
   'email_body',
   'email_subject',
   'sms_message',
   'tg_message',
+  'ig_message',
+  'body_text',
+  'header_text',
+  'footer_text',
+  'card_title',
+  'card_subtitle',
+  'list_sections',
+  'body_variables',
+  'crm_filter',
+  'manual_phones',
+  'manual_emails',
+  'manual_chat_ids',
 ];
 
 // ============================================================================

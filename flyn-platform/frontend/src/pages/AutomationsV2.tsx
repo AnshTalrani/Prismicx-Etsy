@@ -97,6 +97,7 @@ const PALETTE_COLORS: Record<string, { accent: string; icon: string }> = {
   send_email:     { accent: 'border-l-blue-500',    icon: 'text-blue-400' },
   send_sms:       { accent: 'border-l-amber-500',   icon: 'text-amber-400' },
   send_telegram:  { accent: 'border-l-sky-400',     icon: 'text-sky-400' },
+  send_instagram: { accent: 'border-l-pink-500',    icon: 'text-pink-400' },
   vapi:           { accent: 'border-l-purple-700',  icon: 'text-purple-400' },
   webrtc:         { accent: 'border-l-sky-600',     icon: 'text-sky-400' },
 

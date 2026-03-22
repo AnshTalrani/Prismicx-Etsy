@@ -2394,7 +2394,13 @@ last_order_date = right.last_order_date`,
   },
 
   // ---------------------------------------------------------------------------
-  // CHANNEL NODES — Outbound messages with channel-specific templates
+  // CHANNEL NODES — Full channel-native outbound messaging
+  // Each node exposes the complete feature set of its channel:
+  //   WhatsApp  → WA Business API templates, interactive buttons/lists, broadcast
+  //   Email     → Single / bulk / BCC, HTML body, CRM list targeting
+  //   SMS       → Single / broadcast, sender ID, opt-out handling
+  //   Telegram  → Inline keyboards, broadcast, Markdown/HTML
+  //   Instagram → DM, quick replies, generic card templates
   // ---------------------------------------------------------------------------
 
   send_whatsapp: {
@@ -2404,111 +2410,190 @@ last_order_date = right.last_order_date`,
     iconComponent: MessageCircle,
     color: 'from-green-500 to-emerald-600',
     category: 'actions',
-    description: 'Send a WhatsApp message to a contact. Pick a pre-built template or write a custom message.',
+    description: 'Full WhatsApp Business API node — send approved template messages, interactive buttons/lists, or broadcast to a CRM segment.',
     fields: [
+      // ── Message type ──────────────────────────────────────────────────────
       {
-        name: 'to',
-        label: 'Recipient Phone',
-        type: 'text',
-        required: true,
-        placeholder: '{{contact.phone}} or +1234567890',
-      },
-      {
-        name: 'template_type',
-        label: 'Message Template',
+        name: 'message_type',
+        label: 'Message Type',
         type: 'select',
         required: true,
-        default: 'custom',
+        default: 'wa_template',
         options: [
-          { value: 'custom', label: 'Custom Message' },
-          { value: 'welcome', label: 'Welcome' },
-          { value: 'appointment_reminder', label: 'Appointment Reminder' },
-          { value: 'order_confirmation', label: 'Order Confirmation' },
-          { value: 'follow_up', label: 'Follow-up' },
-          { value: 'payment_reminder', label: 'Payment Reminder' },
-          { value: 'promotional', label: 'Promotional' },
+          { value: 'wa_template', label: 'WA Business Template (pre-approved)' },
+          { value: 'interactive_buttons', label: 'Interactive — Reply Buttons' },
+          { value: 'interactive_list', label: 'Interactive — List Menu' },
+          { value: 'broadcast', label: 'Broadcast to CRM Segment' },
+          { value: 'plain_text', label: 'Plain Text (within 24h window)' },
         ],
       },
+
+      // ── Audience (single vs broadcast) ────────────────────────────────────
       {
-        name: 'wa_template',
-        label: 'Message',
+        name: 'audience',
+        label: 'Audience',
         type: 'dynamic_group',
-        watchField: 'template_type',
+        watchField: 'message_type',
         conditionalFields: {
-          custom: [
-            {
-              name: 'wa_message',
-              label: 'Message Body',
-              type: 'textarea',
-              required: true,
-              placeholder: 'Type your WhatsApp message here… use {{contact.name}} for variables',
-            },
+          wa_template: [
+            { name: 'to', label: 'Recipient Phone', type: 'text', required: true, placeholder: '{{contact.phone}} or +1234567890' },
           ],
-          welcome: [
-            {
-              name: 'wa_message',
-              label: 'Message Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}}! 👋 Welcome to {{company_name}}. We're thrilled to have you on board. How can we help you today?",
-            },
+          interactive_buttons: [
+            { name: 'to', label: 'Recipient Phone', type: 'text', required: true, placeholder: '{{contact.phone}}' },
           ],
-          appointment_reminder: [
-            {
-              name: 'wa_message',
-              label: 'Message Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}}, this is a reminder of your appointment on {{appointment_date}} at {{appointment_time}}.\n\nReply YES to confirm or NO to reschedule.",
-            },
+          interactive_list: [
+            { name: 'to', label: 'Recipient Phone', type: 'text', required: true, placeholder: '{{contact.phone}}' },
           ],
-          order_confirmation: [
-            {
-              name: 'wa_message',
-              label: 'Message Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}}, your order #{{order_id}} has been confirmed! 🎉\n\nEstimated delivery: {{delivery_date}}\nTrack your order: {{tracking_link}}",
-            },
+          plain_text: [
+            { name: 'to', label: 'Recipient Phone', type: 'text', required: true, placeholder: '{{contact.phone}}' },
           ],
-          follow_up: [
+          broadcast: [
             {
-              name: 'wa_message',
-              label: 'Message Body',
-              type: 'textarea',
+              name: 'audience_source',
+              label: 'Audience Source',
+              type: 'select',
               required: true,
-              default: "Hi {{contact.name}}, just following up on our recent conversation. Do you have any questions or need further assistance? We're happy to help! 😊",
+              default: 'crm_segment',
+              options: [
+                { value: 'crm_segment', label: 'CRM Segment / Filter' },
+                { value: 'crm_all', label: 'All CRM Contacts' },
+                { value: 'manual_list', label: 'Manual Phone List' },
+              ],
             },
+            { name: 'crm_filter', label: 'CRM Filter (JSON)', type: 'textarea', placeholder: '{"tag": "lead", "status": "active"} — leave blank for all' },
+            { name: 'manual_phones', label: 'Manual Phones (comma-separated)', type: 'textarea', placeholder: '+1234567890, +0987654321' },
+            { name: 'send_delay_ms', label: 'Delay Between Sends (ms)', type: 'number', default: 1000, min: 200, max: 10000 },
+            { name: 'skip_opted_out', label: 'Skip Opted-Out Contacts', type: 'toggle', default: true },
           ],
-          payment_reminder: [
-            {
-              name: 'wa_message',
-              label: 'Message Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}}, this is a friendly reminder that your payment of {{amount}} is due on {{due_date}}.\n\nPay now: {{payment_link}}",
+        },
+      },
+
+      // ── WA Business API Template ───────────────────────────────────────────
+      {
+        name: 'wa_biz_config',
+        label: 'Template Configuration',
+        type: 'dynamic_group',
+        watchField: 'message_type',
+        conditionalFields: {
+          wa_template: [
+            { name: 'template_name', label: 'Template Name', type: 'text', required: true, placeholder: 'e.g. order_confirmation (from WA Business Manager)' },
+            { name: 'template_language', label: 'Language', type: 'select', required: true, default: 'en',
+              options: [
+                { value: 'en', label: 'English' },
+                { value: 'en_US', label: 'English (US)' },
+                { value: 'ar', label: 'Arabic' },
+                { value: 'es', label: 'Spanish' },
+                { value: 'pt_BR', label: 'Portuguese (Brazil)' },
+                { value: 'fr', label: 'French' },
+                { value: 'de', label: 'German' },
+                { value: 'hi', label: 'Hindi' },
+                { value: 'id', label: 'Indonesian' },
+                { value: 'tr', label: 'Turkish' },
+              ],
             },
+            { name: 'header_type', label: 'Header Type', type: 'select', default: 'none',
+              options: [
+                { value: 'none', label: 'None' },
+                { value: 'text', label: 'Text' },
+                { value: 'image', label: 'Image URL' },
+                { value: 'video', label: 'Video URL' },
+                { value: 'document', label: 'Document URL' },
+              ],
+            },
+            { name: 'header_value', label: 'Header Content', type: 'text', placeholder: 'Text or media URL for the header component' },
+            { name: 'body_variables', label: 'Body Variables (JSON)', type: 'textarea', placeholder: '{"1": "{{contact.name}}", "2": "{{order_id}}", "3": "{{amount}}"}' },
+            { name: 'footer_text', label: 'Footer Text', type: 'text', placeholder: 'Optional footer line' },
           ],
-          promotional: [
-            {
-              name: 'wa_message',
-              label: 'Message Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}}! 🎉 Exclusive offer just for you: {{offer_description}}.\n\nUse code {{promo_code}} for {{discount}}% off. Valid until {{expiry_date}}.\nShop now: {{link}}",
-            },
+        },
+      },
+
+      // ── Interactive Buttons ────────────────────────────────────────────────
+      {
+        name: 'interactive_btn_config',
+        label: 'Interactive Message',
+        type: 'dynamic_group',
+        watchField: 'message_type',
+        conditionalFields: {
+          interactive_buttons: [
+            { name: 'header_text', label: 'Header Text (optional)', type: 'text', placeholder: 'Bold header above the message' },
+            { name: 'body_text', label: 'Body Message', type: 'textarea', required: true, placeholder: 'Main message body — max 1024 chars' },
+            { name: 'footer_text', label: 'Footer Text (optional)', type: 'text', placeholder: 'Italic footer below the message' },
           ],
         },
       },
       {
-        name: 'channel_id',
-        label: 'Channel ID (optional)',
-        type: 'text',
-        placeholder: 'Leave blank to use the default WhatsApp channel',
+        name: 'buttons_config',
+        label: 'Buttons (max 3)',
+        type: 'section',
+        fields: [
+          { name: 'btn_1_label', label: 'Button 1 Label', type: 'text', placeholder: 'e.g. Yes, Confirm, Learn More' },
+          { name: 'btn_1_type', label: 'Button 1 Type', type: 'select', default: 'quick_reply',
+            options: [{ value: 'quick_reply', label: 'Quick Reply' }, { value: 'url', label: 'Open URL' }, { value: 'phone', label: 'Call Phone' }] },
+          { name: 'btn_1_value', label: 'Button 1 Value (URL / phone)', type: 'text', placeholder: 'https://… or +1234567890 (for URL/phone types)' },
+          { name: 'btn_2_label', label: 'Button 2 Label', type: 'text', placeholder: 'e.g. No, Reschedule' },
+          { name: 'btn_2_type', label: 'Button 2 Type', type: 'select', default: 'quick_reply',
+            options: [{ value: 'quick_reply', label: 'Quick Reply' }, { value: 'url', label: 'Open URL' }, { value: 'phone', label: 'Call Phone' }] },
+          { name: 'btn_2_value', label: 'Button 2 Value', type: 'text', placeholder: 'URL or phone (leave blank for quick reply)' },
+          { name: 'btn_3_label', label: 'Button 3 Label', type: 'text', placeholder: 'Optional third button' },
+          { name: 'btn_3_type', label: 'Button 3 Type', type: 'select', default: 'quick_reply',
+            options: [{ value: 'quick_reply', label: 'Quick Reply' }, { value: 'url', label: 'Open URL' }, { value: 'phone', label: 'Call Phone' }] },
+          { name: 'btn_3_value', label: 'Button 3 Value', type: 'text', placeholder: 'URL or phone (leave blank for quick reply)' },
+        ],
+      },
+
+      // ── Interactive List ───────────────────────────────────────────────────
+      {
+        name: 'interactive_list_config',
+        label: 'List Menu',
+        type: 'dynamic_group',
+        watchField: 'message_type',
+        conditionalFields: {
+          interactive_list: [
+            { name: 'header_text', label: 'Header Text (optional)', type: 'text', placeholder: 'Bold header' },
+            { name: 'body_text', label: 'Body Message', type: 'textarea', required: true, placeholder: 'Describe the list options to the user' },
+            { name: 'footer_text', label: 'Footer Text (optional)', type: 'text', placeholder: 'Italic footer' },
+            { name: 'list_button_label', label: 'Menu Button Label', type: 'text', required: true, placeholder: 'e.g. Choose an option' },
+            {
+              name: 'list_sections',
+              label: 'List Sections (JSON)',
+              type: 'textarea',
+              required: true,
+              placeholder: '[{"title":"Plans","rows":[{"id":"basic","title":"Basic","description":"$10/mo"},{"id":"pro","title":"Pro","description":"$30/mo"}]}]',
+            },
+          ],
+        },
+      },
+
+      // ── Plain text (24h window) ───────────────────────────────────────────
+      {
+        name: 'plain_text_config',
+        label: 'Message',
+        type: 'dynamic_group',
+        watchField: 'message_type',
+        conditionalFields: {
+          plain_text: [
+            { name: 'body_text', label: 'Message Body', type: 'textarea', required: true, placeholder: 'Free-form message (only valid within the 24h customer service window)' },
+          ],
+          broadcast: [
+            { name: 'body_text', label: 'Broadcast Message', type: 'textarea', required: true, placeholder: 'Message sent to every recipient in the audience. Use {{contact.name}} etc.' },
+          ],
+        },
+      },
+
+      // ── Channel / Advanced ────────────────────────────────────────────────
+      {
+        name: 'advanced',
+        label: 'Advanced',
+        type: 'section',
+        fields: [
+          { name: 'channel_id', label: 'WhatsApp Channel ID', type: 'text', placeholder: 'Leave blank for default connected channel' },
+          { name: 'link_to_crm', label: 'Link Conversation to CRM Contact', type: 'toggle', default: true },
+        ],
       },
     ],
   },
 
+  // ─────────────────────────────────────────────────────────────────────────
   send_email: {
     type: 'send_email',
     label: 'Send Email',
@@ -2516,143 +2601,133 @@ last_order_date = right.last_order_date`,
     iconComponent: Mail,
     color: 'from-blue-500 to-indigo-600',
     category: 'actions',
-    description: 'Send an email to a contact or address. Pick a template or write your own subject and body.',
+    description: 'Full email marketing node — single send, bulk BCC blast, or individual broadcast to a CRM list. Supports plain text and raw HTML bodies.',
     fields: [
+      // ── Send mode ──────────────────────────────────────────────────────────
       {
-        name: 'to',
-        label: 'To',
-        type: 'text',
-        required: true,
-        placeholder: '{{contact.email}} or recipient@example.com',
-      },
-      {
-        name: 'from_name',
-        label: 'From Name (optional)',
-        type: 'text',
-        placeholder: '{{company_name}} or leave blank for default',
-      },
-      {
-        name: 'template_type',
-        label: 'Email Template',
+        name: 'send_mode',
+        label: 'Send Mode',
         type: 'select',
         required: true,
-        default: 'custom',
+        default: 'single',
         options: [
-          { value: 'custom', label: 'Custom Email' },
-          { value: 'welcome', label: 'Welcome Email' },
-          { value: 'follow_up', label: 'Follow-up Email' },
-          { value: 'invoice', label: 'Invoice / Payment' },
-          { value: 'newsletter', label: 'Newsletter' },
-          { value: 'support_response', label: 'Support Response' },
+          { value: 'single', label: 'Single Email' },
+          { value: 'broadcast_individual', label: 'Broadcast — Individual (one per contact)' },
+          { value: 'broadcast_bcc', label: 'Broadcast — BCC Blast (one email, all BCC)' },
+        ],
+      },
+
+      // ── Target (changes per send mode) ────────────────────────────────────
+      {
+        name: 'target_config',
+        label: 'Recipients',
+        type: 'dynamic_group',
+        watchField: 'send_mode',
+        conditionalFields: {
+          single: [
+            { name: 'to', label: 'To', type: 'text', required: true, placeholder: '{{contact.email}} or user@example.com' },
+            { name: 'cc', label: 'CC (comma-separated)', type: 'text', placeholder: 'cc@example.com, cc2@example.com' },
+            { name: 'bcc', label: 'BCC (comma-separated)', type: 'text', placeholder: 'bcc@example.com' },
+          ],
+          broadcast_individual: [
+            { name: 'audience_source', label: 'Audience Source', type: 'select', required: true, default: 'crm_segment',
+              options: [
+                { value: 'crm_segment', label: 'CRM Segment / Filter' },
+                { value: 'crm_all', label: 'All CRM Contacts' },
+                { value: 'manual_list', label: 'Manual Email List' },
+              ],
+            },
+            { name: 'crm_filter', label: 'CRM Filter (JSON)', type: 'textarea', placeholder: '{"tag": "newsletter", "status": "active"}' },
+            { name: 'manual_emails', label: 'Manual Email List (comma-separated)', type: 'textarea', placeholder: 'a@ex.com, b@ex.com' },
+            { name: 'send_delay_ms', label: 'Delay Between Sends (ms)', type: 'number', default: 500, min: 100, max: 10000 },
+          ],
+          broadcast_bcc: [
+            { name: 'audience_source', label: 'Audience Source', type: 'select', required: true, default: 'crm_segment',
+              options: [
+                { value: 'crm_segment', label: 'CRM Segment / Filter' },
+                { value: 'crm_all', label: 'All CRM Contacts' },
+                { value: 'manual_list', label: 'Manual Email List' },
+              ],
+            },
+            { name: 'crm_filter', label: 'CRM Filter (JSON)', type: 'textarea', placeholder: '{"tag": "newsletter"}' },
+            { name: 'manual_emails', label: 'Manual BCC List (comma-separated)', type: 'textarea', placeholder: 'a@ex.com, b@ex.com' },
+            { name: 'bcc_batch_size', label: 'BCC Batch Size', type: 'number', default: 50, min: 1, max: 500 },
+          ],
+        },
+      },
+
+      // ── From / Reply-To ────────────────────────────────────────────────────
+      {
+        name: 'from_config',
+        label: 'Sender',
+        type: 'section',
+        fields: [
+          { name: 'from_name', label: 'From Name', type: 'text', placeholder: '{{company_name}} or your name' },
+          { name: 'from_email', label: 'From Email', type: 'text', placeholder: 'noreply@yourdomain.com (uses connected channel default if blank)' },
+          { name: 'reply_to', label: 'Reply-To', type: 'text', placeholder: 'support@yourdomain.com' },
+        ],
+      },
+
+      // ── Subject ────────────────────────────────────────────────────────────
+      {
+        name: 'email_subject',
+        label: 'Subject Line',
+        type: 'text',
+        required: true,
+        placeholder: 'Hey {{contact.name}}, here\'s your update',
+      },
+
+      // ── Body format + content ──────────────────────────────────────────────
+      {
+        name: 'body_format',
+        label: 'Body Format',
+        type: 'select',
+        required: true,
+        default: 'plain_text',
+        options: [
+          { value: 'plain_text', label: 'Plain Text' },
+          { value: 'html', label: 'HTML' },
         ],
       },
       {
-        name: 'email_template',
-        label: 'Subject & Body',
+        name: 'body_content',
+        label: 'Email Body',
         type: 'dynamic_group',
-        watchField: 'template_type',
+        watchField: 'body_format',
         conditionalFields: {
-          custom: [
-            {
-              name: 'email_subject',
-              label: 'Subject',
-              type: 'text',
-              required: true,
-              placeholder: 'Your email subject line',
-            },
-            {
-              name: 'email_body',
-              label: 'Body',
-              type: 'textarea',
-              required: true,
-              placeholder: 'Write your email body here…',
-            },
+          plain_text: [
+            { name: 'email_body', label: 'Body (plain text)', type: 'textarea', required: true, placeholder: 'Hi {{contact.name}},\n\nYour message here…' },
           ],
-          welcome: [
-            {
-              name: 'email_subject',
-              label: 'Subject',
-              type: 'text',
-              required: true,
-              default: 'Welcome to {{company_name}}, {{contact.name}}!',
-            },
-            {
-              name: 'email_body',
-              label: 'Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}},\n\nWelcome aboard! We're excited to have you with us.\n\nYour account is now ready and you can start exploring all our features.\n\nIf you have any questions, our team is here to help.\n\nBest regards,\n{{sender_name}}\n{{company_name}}",
-            },
-          ],
-          follow_up: [
-            {
-              name: 'email_subject',
-              label: 'Subject',
-              type: 'text',
-              required: true,
-              default: 'Following up — {{subject_topic}}',
-            },
-            {
-              name: 'email_body',
-              label: 'Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}},\n\nI wanted to follow up on {{subject_topic}}. Have you had a chance to review it?\n\nPlease let me know if you have any questions or need additional information.\n\nBest regards,\n{{sender_name}}",
-            },
-          ],
-          invoice: [
-            {
-              name: 'email_subject',
-              label: 'Subject',
-              type: 'text',
-              required: true,
-              default: 'Invoice #{{invoice_number}} — {{company_name}}',
-            },
-            {
-              name: 'email_body',
-              label: 'Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}},\n\nPlease find attached invoice #{{invoice_number}} for {{amount}} due on {{due_date}}.\n\nYou can pay online here: {{payment_link}}\n\nThank you for your business.\n\n{{sender_name}}\n{{company_name}}",
-            },
-          ],
-          newsletter: [
-            {
-              name: 'email_subject',
-              label: 'Subject',
-              type: 'text',
-              required: true,
-              default: '{{newsletter_title}} — {{month}} Update',
-            },
-            {
-              name: 'email_body',
-              label: 'Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}},\n\nHere's what's new this month:\n\n{{content_section_1}}\n\n{{content_section_2}}\n\nRead more: {{link}}\n\nBest,\n{{company_name}} Team",
-            },
-          ],
-          support_response: [
-            {
-              name: 'email_subject',
-              label: 'Subject',
-              type: 'text',
-              required: true,
-              default: 'Re: Your Support Request #{{ticket_id}}',
-            },
-            {
-              name: 'email_body',
-              label: 'Body',
-              type: 'textarea',
-              required: true,
-              default: "Hi {{contact.name}},\n\nThank you for contacting our support team regarding {{issue_description}}.\n\nHere's what we've done to resolve your issue:\n{{resolution}}\n\nIf you need further assistance, please don't hesitate to reach out.\n\nBest regards,\n{{agent_name}}\nSupport Team",
-            },
+          html: [
+            { name: 'email_body', label: 'Body (HTML)', type: 'textarea', required: true, placeholder: '<h1>Hello {{contact.name}}</h1>\n<p>Your content here…</p>\n<a href="{{cta_link}}">Click here</a>' },
           ],
         },
+      },
+
+      // ── Tracking & compliance ──────────────────────────────────────────────
+      {
+        name: 'tracking',
+        label: 'Tracking & Compliance',
+        type: 'section',
+        fields: [
+          { name: 'track_opens', label: 'Track Opens', type: 'toggle', default: true },
+          { name: 'track_clicks', label: 'Track Clicks', type: 'toggle', default: true },
+          { name: 'include_unsubscribe', label: 'Include Unsubscribe Link', type: 'toggle', default: true },
+          { name: 'skip_unsubscribed', label: 'Skip Unsubscribed Contacts', type: 'toggle', default: true },
+        ],
+      },
+
+      // ── Channel ────────────────────────────────────────────────────────────
+      {
+        name: 'channel_id',
+        label: 'Email Channel ID (optional)',
+        type: 'text',
+        placeholder: 'Leave blank to use the default connected email channel',
       },
     ],
   },
 
+  // ─────────────────────────────────────────────────────────────────────────
   send_sms: {
     type: 'send_sms',
     label: 'Send SMS',
@@ -2660,91 +2735,70 @@ last_order_date = right.last_order_date`,
     iconComponent: SmartphoneNfc,
     color: 'from-amber-500 to-orange-600',
     category: 'actions',
-    description: 'Send an SMS text message. Keep it concise — 160 characters per segment.',
+    description: 'Send SMS — single message or broadcast to a CRM segment. Supports custom sender IDs and opt-out handling.',
     fields: [
+      // ── Send mode ──────────────────────────────────────────────────────────
       {
-        name: 'to',
-        label: 'Recipient Phone',
-        type: 'text',
-        required: true,
-        placeholder: '{{contact.phone}} or +1234567890',
-      },
-      {
-        name: 'template_type',
-        label: 'SMS Template',
+        name: 'send_mode',
+        label: 'Send Mode',
         type: 'select',
         required: true,
-        default: 'custom',
+        default: 'single',
         options: [
-          { value: 'custom', label: 'Custom SMS' },
-          { value: 'appointment_reminder', label: 'Appointment Reminder' },
-          { value: 'verification_code', label: 'Verification / OTP' },
-          { value: 'shipping_update', label: 'Shipping Update' },
-          { value: 'promotional', label: 'Promotional' },
+          { value: 'single', label: 'Single SMS' },
+          { value: 'broadcast', label: 'Broadcast to CRM Segment' },
         ],
       },
+
+      // ── Target ────────────────────────────────────────────────────────────
       {
-        name: 'sms_template',
-        label: 'Message',
+        name: 'sms_target',
+        label: 'Recipients',
         type: 'dynamic_group',
-        watchField: 'template_type',
+        watchField: 'send_mode',
         conditionalFields: {
-          custom: [
-            {
-              name: 'sms_message',
-              label: 'Message (160 chars = 1 SMS)',
-              type: 'textarea',
-              required: true,
-              placeholder: 'Type your SMS message…',
-            },
+          single: [
+            { name: 'to', label: 'Recipient Phone', type: 'text', required: true, placeholder: '{{contact.phone}} or +1234567890' },
           ],
-          appointment_reminder: [
-            {
-              name: 'sms_message',
-              label: 'Message (160 chars = 1 SMS)',
-              type: 'textarea',
-              required: true,
-              default: 'Hi {{contact.name}}, reminder: appt on {{date}} at {{time}} with {{provider}}. Reply YES to confirm or NO to cancel.',
+          broadcast: [
+            { name: 'audience_source', label: 'Audience Source', type: 'select', required: true, default: 'crm_segment',
+              options: [
+                { value: 'crm_segment', label: 'CRM Segment / Filter' },
+                { value: 'crm_all', label: 'All CRM Contacts with Phone' },
+                { value: 'manual_list', label: 'Manual Phone List' },
+              ],
             },
-          ],
-          verification_code: [
-            {
-              name: 'sms_message',
-              label: 'Message (160 chars = 1 SMS)',
-              type: 'textarea',
-              required: true,
-              default: 'Your {{company_name}} verification code is {{otp}}. Valid for 10 minutes. Do not share this code.',
-            },
-          ],
-          shipping_update: [
-            {
-              name: 'sms_message',
-              label: 'Message (160 chars = 1 SMS)',
-              type: 'textarea',
-              required: true,
-              default: 'Your order #{{order_id}} has been {{status}}. Track your shipment: {{tracking_link}}',
-            },
-          ],
-          promotional: [
-            {
-              name: 'sms_message',
-              label: 'Message (160 chars = 1 SMS)',
-              type: 'textarea',
-              required: true,
-              default: '{{company_name}}: {{offer}}. Use {{promo_code}} at checkout. Expires {{expiry}}. Opt-out reply STOP.',
-            },
+            { name: 'crm_filter', label: 'CRM Filter (JSON)', type: 'textarea', placeholder: '{"tag": "promo_subscriber"}' },
+            { name: 'manual_phones', label: 'Manual Phones (comma-separated)', type: 'textarea', placeholder: '+1234567890, +0987654321' },
+            { name: 'send_delay_ms', label: 'Delay Between Sends (ms)', type: 'number', default: 500, min: 100, max: 5000 },
+            { name: 'skip_opted_out', label: 'Skip Opted-Out Contacts', type: 'toggle', default: true },
           ],
         },
       },
+
+      // ── Message ────────────────────────────────────────────────────────────
       {
-        name: 'channel_id',
-        label: 'Channel ID (optional)',
-        type: 'text',
-        placeholder: 'Leave blank to use the default SMS channel',
+        name: 'sms_message',
+        label: 'Message (160 chars = 1 SMS segment)',
+        type: 'textarea',
+        required: true,
+        placeholder: 'Hi {{contact.name}}, your message here… Keep under 160 chars to avoid multi-part billing.',
+      },
+
+      // ── Sender & advanced ─────────────────────────────────────────────────
+      {
+        name: 'sms_advanced',
+        label: 'Advanced',
+        type: 'section',
+        fields: [
+          { name: 'sender_id', label: 'Sender ID / From', type: 'text', placeholder: 'Custom alphanumeric sender ID or leave blank for default' },
+          { name: 'channel_id', label: 'SMS Channel ID (optional)', type: 'text', placeholder: 'Leave blank for default SMS channel' },
+        ],
       },
     ],
   },
 
+  // ─────────────────────────────────────────────────────────────────────────
   send_telegram: {
     type: 'send_telegram',
     label: 'Send Telegram',
@@ -2752,98 +2806,183 @@ last_order_date = right.last_order_date`,
     iconComponent: Send,
     color: 'from-sky-500 to-blue-600',
     category: 'actions',
-    description: 'Send a Telegram message with Markdown formatting support.',
+    description: 'Send Telegram messages — plain text, Markdown/HTML, inline keyboard buttons, or broadcast to a CRM segment.',
     fields: [
+      // ── Send mode ──────────────────────────────────────────────────────────
       {
-        name: 'chat_id',
-        label: 'Chat ID',
-        type: 'text',
+        name: 'send_mode',
+        label: 'Send Mode',
+        type: 'select',
         required: true,
-        placeholder: '{{contact.telegram_id}} or numeric chat ID',
+        default: 'single',
+        options: [
+          { value: 'single', label: 'Single Message' },
+          { value: 'broadcast', label: 'Broadcast to CRM Segment' },
+        ],
       },
+
+      // ── Target ────────────────────────────────────────────────────────────
+      {
+        name: 'tg_target',
+        label: 'Recipient',
+        type: 'dynamic_group',
+        watchField: 'send_mode',
+        conditionalFields: {
+          single: [
+            { name: 'chat_id', label: 'Chat ID / Username', type: 'text', required: true, placeholder: '{{contact.telegram_id}} or @username' },
+          ],
+          broadcast: [
+            { name: 'audience_source', label: 'Audience Source', type: 'select', required: true, default: 'crm_segment',
+              options: [
+                { value: 'crm_segment', label: 'CRM Segment / Filter' },
+                { value: 'crm_all', label: 'All CRM Contacts with Telegram' },
+                { value: 'manual_list', label: 'Manual Chat ID List' },
+              ],
+            },
+            { name: 'crm_filter', label: 'CRM Filter (JSON)', type: 'textarea', placeholder: '{"tag": "telegram_subscriber"}' },
+            { name: 'manual_chat_ids', label: 'Manual Chat IDs (comma-separated)', type: 'textarea', placeholder: '123456789, 987654321' },
+            { name: 'send_delay_ms', label: 'Delay Between Sends (ms)', type: 'number', default: 500, min: 200, max: 5000 },
+          ],
+        },
+      },
+
+      // ── Format & body ─────────────────────────────────────────────────────
       {
         name: 'parse_mode',
-        label: 'Format',
+        label: 'Text Format',
         type: 'select',
         default: 'Markdown',
         options: [
-          { value: 'Markdown', label: 'Markdown' },
-          { value: 'HTML', label: 'HTML' },
+          { value: 'Markdown', label: 'Markdown (*bold*, _italic_, `code`)' },
+          { value: 'HTML', label: 'HTML (<b>, <i>, <a>)' },
           { value: 'plain', label: 'Plain Text' },
         ],
       },
       {
-        name: 'template_type',
-        label: 'Message Template',
-        type: 'select',
+        name: 'tg_message',
+        label: 'Message Body',
+        type: 'textarea',
         required: true,
-        default: 'custom',
-        options: [
-          { value: 'custom', label: 'Custom Message' },
-          { value: 'welcome', label: 'Welcome' },
-          { value: 'notification', label: 'Notification' },
-          { value: 'appointment_reminder', label: 'Appointment Reminder' },
-          { value: 'promotional', label: 'Promotional' },
+        placeholder: 'Hi {{contact.name}}, your message here…\n\nUse *bold*, _italic_, [link text](https://…) with Markdown.',
+      },
+
+      // ── Inline keyboard buttons ────────────────────────────────────────────
+      {
+        name: 'inline_keyboard',
+        label: 'Inline Keyboard Buttons',
+        type: 'section',
+        fields: [
+          { name: 'btn_1_label', label: 'Button 1 Label', type: 'text', placeholder: 'e.g. View Order' },
+          { name: 'btn_1_url', label: 'Button 1 URL', type: 'text', placeholder: 'https://… (leave blank for callback-only)' },
+          { name: 'btn_1_callback', label: 'Button 1 Callback Data', type: 'text', placeholder: 'btn_view_order' },
+          { name: 'btn_2_label', label: 'Button 2 Label', type: 'text', placeholder: 'e.g. Contact Support' },
+          { name: 'btn_2_url', label: 'Button 2 URL', type: 'text', placeholder: 'https://…' },
+          { name: 'btn_2_callback', label: 'Button 2 Callback Data', type: 'text', placeholder: 'btn_support' },
+          { name: 'disable_web_preview', label: 'Disable Link Preview', type: 'toggle', default: false },
+          { name: 'silent', label: 'Send Silently (no notification sound)', type: 'toggle', default: false },
         ],
       },
+
+      // ── Channel ───────────────────────────────────────────────────────────
       {
-        name: 'tg_template',
+        name: 'channel_id',
+        label: 'Telegram Channel ID (optional)',
+        type: 'text',
+        placeholder: 'Leave blank for default connected bot',
+      },
+    ],
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────
+  send_instagram: {
+    type: 'send_instagram',
+    label: 'Send Instagram DM',
+    icon: 'MessageSquare',
+    iconComponent: MessageSquare,
+    color: 'from-pink-500 to-rose-600',
+    category: 'actions',
+    description: 'Send Instagram Direct Messages — plain text, quick-reply buttons, or generic card templates. Requires Instagram Messaging API access.',
+    fields: [
+      // ── Message type ──────────────────────────────────────────────────────
+      {
+        name: 'message_type',
+        label: 'Message Type',
+        type: 'select',
+        required: true,
+        default: 'text',
+        options: [
+          { value: 'text', label: 'Text Message' },
+          { value: 'quick_replies', label: 'Quick Replies' },
+          { value: 'generic_card', label: 'Generic Card (title + image + CTA)' },
+          { value: 'ice_breakers', label: 'Ice Breakers (FAQ buttons)' },
+        ],
+      },
+
+      // ── Recipient ─────────────────────────────────────────────────────────
+      { name: 'recipient_id', label: 'Recipient IGSID', type: 'text', required: true, placeholder: '{{contact.instagram_id}} — Instagram-scoped user ID' },
+
+      // ── Text message ──────────────────────────────────────────────────────
+      {
+        name: 'ig_text_config',
         label: 'Message',
         type: 'dynamic_group',
-        watchField: 'template_type',
+        watchField: 'message_type',
         conditionalFields: {
-          custom: [
-            {
-              name: 'tg_message',
-              label: 'Message Body (Markdown supported)',
-              type: 'textarea',
-              required: true,
-              placeholder: 'Type your message… *bold*, _italic_, `code`, [link](url)',
-            },
+          text: [
+            { name: 'ig_message', label: 'Message Text', type: 'textarea', required: true, placeholder: 'Hi {{contact.name}}, thanks for your interest! How can we help?' },
           ],
-          welcome: [
-            {
-              name: 'tg_message',
-              label: 'Message Body (Markdown supported)',
-              type: 'textarea',
-              required: true,
-              default: "👋 *Welcome, {{contact.name}}!*\n\nThanks for joining *{{company_name}}*. We're here to help!\n\nType /help to see available commands.",
-            },
+          quick_replies: [
+            { name: 'ig_message', label: 'Message Text', type: 'textarea', required: true, placeholder: 'What can we help you with today?' },
           ],
-          notification: [
-            {
-              name: 'tg_message',
-              label: 'Message Body (Markdown supported)',
-              type: 'textarea',
-              required: true,
-              default: "📢 *Update from {{company_name}}*\n\n*{{notification_title}}*\n\n{{notification_body}}\n\n[Learn more]({{link}})",
-            },
+          generic_card: [
+            { name: 'card_title', label: 'Card Title', type: 'text', required: true, placeholder: '{{product_name}}' },
+            { name: 'card_subtitle', label: 'Card Subtitle', type: 'text', placeholder: '{{product_description}}' },
+            { name: 'card_image_url', label: 'Card Image URL', type: 'text', placeholder: 'https://… (1:1 or 1.91:1 ratio)' },
           ],
-          appointment_reminder: [
-            {
-              name: 'tg_message',
-              label: 'Message Body (Markdown supported)',
-              type: 'textarea',
-              required: true,
-              default: "🗓 *Appointment Reminder*\n\nHi {{contact.name}}, your appointment is scheduled for:\n📅 *{{date}}* at *{{time}}*\n📍 {{location}}\n\nReply to confirm or reschedule.",
-            },
-          ],
-          promotional: [
-            {
-              name: 'tg_message',
-              label: 'Message Body (Markdown supported)',
-              type: 'textarea',
-              required: true,
-              default: "🎁 *Special Offer for You, {{contact.name}}!*\n\n{{offer_description}}\n\n✅ Use code: `{{promo_code}}`\n⏰ Valid until: {{expiry_date}}\n\n[Claim your offer]({{link}})",
-            },
+          ice_breakers: [
+            { name: 'ig_message', label: 'Greeting Message', type: 'textarea', required: true, placeholder: 'Welcome! Here are some common questions:' },
           ],
         },
       },
+
+      // ── Quick reply buttons ────────────────────────────────────────────────
+      {
+        name: 'quick_replies_config',
+        label: 'Quick Reply Buttons (max 13)',
+        type: 'section',
+        fields: [
+          { name: 'qr_1_title', label: 'Button 1', type: 'text', placeholder: 'e.g. Track my order' },
+          { name: 'qr_1_payload', label: 'Button 1 Payload', type: 'text', placeholder: 'TRACK_ORDER (sent back as postback)' },
+          { name: 'qr_2_title', label: 'Button 2', type: 'text', placeholder: 'e.g. Talk to support' },
+          { name: 'qr_2_payload', label: 'Button 2 Payload', type: 'text', placeholder: 'SUPPORT' },
+          { name: 'qr_3_title', label: 'Button 3', type: 'text', placeholder: 'e.g. See our products' },
+          { name: 'qr_3_payload', label: 'Button 3 Payload', type: 'text', placeholder: 'PRODUCTS' },
+        ],
+      },
+
+      // ── Generic card CTA buttons ──────────────────────────────────────────
+      {
+        name: 'card_buttons_config',
+        label: 'Card Buttons (max 3)',
+        type: 'section',
+        fields: [
+          { name: 'card_btn_1_title', label: 'CTA Button 1', type: 'text', placeholder: 'e.g. Shop Now' },
+          { name: 'card_btn_1_type', label: 'Type', type: 'select', default: 'web_url',
+            options: [{ value: 'web_url', label: 'Open URL' }, { value: 'postback', label: 'Postback' }] },
+          { name: 'card_btn_1_value', label: 'URL / Payload', type: 'text', placeholder: 'https://… or POSTBACK_PAYLOAD' },
+          { name: 'card_btn_2_title', label: 'CTA Button 2', type: 'text', placeholder: 'e.g. Learn More' },
+          { name: 'card_btn_2_type', label: 'Type', type: 'select', default: 'web_url',
+            options: [{ value: 'web_url', label: 'Open URL' }, { value: 'postback', label: 'Postback' }] },
+          { name: 'card_btn_2_value', label: 'URL / Payload', type: 'text', placeholder: 'https://…' },
+        ],
+      },
+
+      // ── Channel ───────────────────────────────────────────────────────────
       {
         name: 'channel_id',
-        label: 'Channel ID (optional)',
+        label: 'Instagram Channel ID (optional)',
         type: 'text',
-        placeholder: 'Leave blank to use the default Telegram channel',
+        placeholder: 'Leave blank for default connected Instagram account',
       },
     ],
   },
