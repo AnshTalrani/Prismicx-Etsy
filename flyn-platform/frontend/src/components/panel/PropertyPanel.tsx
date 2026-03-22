@@ -297,6 +297,18 @@ const PropertyPanel: React.FC = () => {
                   );
                 }
 
+                if (sub.type === 'toggle' || sub.type === 'checkbox') {
+                  return (
+                    <ToggleInput
+                      key={sub.name}
+                      name={sub.name}
+                      label={sub.label}
+                      value={(subVal as boolean) ?? (sub.default as boolean) ?? false}
+                      onChange={(name, val) => handleNestedFieldChange(field.name, name, val)}
+                    />
+                  );
+                }
+
                 if (sub.type === 'textarea') {
                   return (
                     <div key={sub.name}>

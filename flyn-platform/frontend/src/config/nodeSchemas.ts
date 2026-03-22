@@ -2507,7 +2507,7 @@ last_order_date = right.last_order_date`,
         },
       },
 
-      // ── Interactive Buttons ────────────────────────────────────────────────
+      // ── Interactive Buttons (body + all 3 button configs in one block) ───────
       {
         name: 'interactive_btn_config',
         label: 'Interactive Message',
@@ -2518,27 +2518,20 @@ last_order_date = right.last_order_date`,
             { name: 'header_text', label: 'Header Text (optional)', type: 'text', placeholder: 'Bold header above the message' },
             { name: 'body_text', label: 'Body Message', type: 'textarea', required: true, placeholder: 'Main message body — max 1024 chars' },
             { name: 'footer_text', label: 'Footer Text (optional)', type: 'text', placeholder: 'Italic footer below the message' },
+            { name: 'btn_1_label', label: 'Button 1 Label', type: 'text', placeholder: 'e.g. Confirm' },
+            { name: 'btn_1_type', label: 'Button 1 Type', type: 'select', default: 'quick_reply',
+              options: [{ value: 'quick_reply', label: 'Quick Reply' }, { value: 'url', label: 'Open URL' }, { value: 'phone', label: 'Call Phone' }] },
+            { name: 'btn_1_value', label: 'Button 1 URL / Phone', type: 'text', placeholder: 'https://… or +1234567890 (for URL/phone types only)' },
+            { name: 'btn_2_label', label: 'Button 2 Label', type: 'text', placeholder: 'e.g. Reschedule' },
+            { name: 'btn_2_type', label: 'Button 2 Type', type: 'select', default: 'quick_reply',
+              options: [{ value: 'quick_reply', label: 'Quick Reply' }, { value: 'url', label: 'Open URL' }, { value: 'phone', label: 'Call Phone' }] },
+            { name: 'btn_2_value', label: 'Button 2 URL / Phone', type: 'text', placeholder: 'URL or phone (leave blank for quick reply)' },
+            { name: 'btn_3_label', label: 'Button 3 Label (optional)', type: 'text', placeholder: 'e.g. Learn More' },
+            { name: 'btn_3_type', label: 'Button 3 Type', type: 'select', default: 'quick_reply',
+              options: [{ value: 'quick_reply', label: 'Quick Reply' }, { value: 'url', label: 'Open URL' }, { value: 'phone', label: 'Call Phone' }] },
+            { name: 'btn_3_value', label: 'Button 3 URL / Phone', type: 'text', placeholder: 'URL or phone (leave blank for quick reply)' },
           ],
         },
-      },
-      {
-        name: 'buttons_config',
-        label: 'Buttons (max 3)',
-        type: 'section',
-        fields: [
-          { name: 'btn_1_label', label: 'Button 1 Label', type: 'text', placeholder: 'e.g. Yes, Confirm, Learn More' },
-          { name: 'btn_1_type', label: 'Button 1 Type', type: 'select', default: 'quick_reply',
-            options: [{ value: 'quick_reply', label: 'Quick Reply' }, { value: 'url', label: 'Open URL' }, { value: 'phone', label: 'Call Phone' }] },
-          { name: 'btn_1_value', label: 'Button 1 Value (URL / phone)', type: 'text', placeholder: 'https://… or +1234567890 (for URL/phone types)' },
-          { name: 'btn_2_label', label: 'Button 2 Label', type: 'text', placeholder: 'e.g. No, Reschedule' },
-          { name: 'btn_2_type', label: 'Button 2 Type', type: 'select', default: 'quick_reply',
-            options: [{ value: 'quick_reply', label: 'Quick Reply' }, { value: 'url', label: 'Open URL' }, { value: 'phone', label: 'Call Phone' }] },
-          { name: 'btn_2_value', label: 'Button 2 Value', type: 'text', placeholder: 'URL or phone (leave blank for quick reply)' },
-          { name: 'btn_3_label', label: 'Button 3 Label', type: 'text', placeholder: 'Optional third button' },
-          { name: 'btn_3_type', label: 'Button 3 Type', type: 'select', default: 'quick_reply',
-            options: [{ value: 'quick_reply', label: 'Quick Reply' }, { value: 'url', label: 'Open URL' }, { value: 'phone', label: 'Call Phone' }] },
-          { name: 'btn_3_value', label: 'Button 3 Value', type: 'text', placeholder: 'URL or phone (leave blank for quick reply)' },
-        ],
       },
 
       // ── Interactive List ───────────────────────────────────────────────────
@@ -2921,7 +2914,7 @@ last_order_date = right.last_order_date`,
       // ── Recipient ─────────────────────────────────────────────────────────
       { name: 'recipient_id', label: 'Recipient IGSID', type: 'text', required: true, placeholder: '{{contact.instagram_id}} — Instagram-scoped user ID' },
 
-      // ── Text message ──────────────────────────────────────────────────────
+      // ── Message body + type-specific buttons (all in one conditional block) ─
       {
         name: 'ig_text_config',
         label: 'Message',
@@ -2933,48 +2926,33 @@ last_order_date = right.last_order_date`,
           ],
           quick_replies: [
             { name: 'ig_message', label: 'Message Text', type: 'textarea', required: true, placeholder: 'What can we help you with today?' },
+            { name: 'qr_1_title', label: 'Button 1 Label', type: 'text', placeholder: 'e.g. Track my order' },
+            { name: 'qr_1_payload', label: 'Button 1 Payload', type: 'text', placeholder: 'TRACK_ORDER' },
+            { name: 'qr_2_title', label: 'Button 2 Label', type: 'text', placeholder: 'e.g. Talk to support' },
+            { name: 'qr_2_payload', label: 'Button 2 Payload', type: 'text', placeholder: 'SUPPORT' },
+            { name: 'qr_3_title', label: 'Button 3 Label (optional)', type: 'text', placeholder: 'e.g. See our products' },
+            { name: 'qr_3_payload', label: 'Button 3 Payload', type: 'text', placeholder: 'PRODUCTS' },
           ],
           generic_card: [
             { name: 'card_title', label: 'Card Title', type: 'text', required: true, placeholder: '{{product_name}}' },
             { name: 'card_subtitle', label: 'Card Subtitle', type: 'text', placeholder: '{{product_description}}' },
             { name: 'card_image_url', label: 'Card Image URL', type: 'text', placeholder: 'https://… (1:1 or 1.91:1 ratio)' },
+            { name: 'card_btn_1_title', label: 'CTA Button 1', type: 'text', placeholder: 'e.g. Shop Now' },
+            { name: 'card_btn_1_type', label: 'Button 1 Type', type: 'select', default: 'web_url',
+              options: [{ value: 'web_url', label: 'Open URL' }, { value: 'postback', label: 'Postback' }] },
+            { name: 'card_btn_1_value', label: 'Button 1 URL / Payload', type: 'text', placeholder: 'https://… or POSTBACK_PAYLOAD' },
+            { name: 'card_btn_2_title', label: 'CTA Button 2 (optional)', type: 'text', placeholder: 'e.g. Learn More' },
+            { name: 'card_btn_2_type', label: 'Button 2 Type', type: 'select', default: 'web_url',
+              options: [{ value: 'web_url', label: 'Open URL' }, { value: 'postback', label: 'Postback' }] },
+            { name: 'card_btn_2_value', label: 'Button 2 URL / Payload', type: 'text', placeholder: 'https://…' },
           ],
           ice_breakers: [
             { name: 'ig_message', label: 'Greeting Message', type: 'textarea', required: true, placeholder: 'Welcome! Here are some common questions:' },
+            { name: 'qr_1_title', label: 'FAQ Button 1', type: 'text', placeholder: 'What are your hours?' },
+            { name: 'qr_2_title', label: 'FAQ Button 2', type: 'text', placeholder: 'How do I track my order?' },
+            { name: 'qr_3_title', label: 'FAQ Button 3 (optional)', type: 'text', placeholder: 'Do you offer returns?' },
           ],
         },
-      },
-
-      // ── Quick reply buttons ────────────────────────────────────────────────
-      {
-        name: 'quick_replies_config',
-        label: 'Quick Reply Buttons (max 13)',
-        type: 'section',
-        fields: [
-          { name: 'qr_1_title', label: 'Button 1', type: 'text', placeholder: 'e.g. Track my order' },
-          { name: 'qr_1_payload', label: 'Button 1 Payload', type: 'text', placeholder: 'TRACK_ORDER (sent back as postback)' },
-          { name: 'qr_2_title', label: 'Button 2', type: 'text', placeholder: 'e.g. Talk to support' },
-          { name: 'qr_2_payload', label: 'Button 2 Payload', type: 'text', placeholder: 'SUPPORT' },
-          { name: 'qr_3_title', label: 'Button 3', type: 'text', placeholder: 'e.g. See our products' },
-          { name: 'qr_3_payload', label: 'Button 3 Payload', type: 'text', placeholder: 'PRODUCTS' },
-        ],
-      },
-
-      // ── Generic card CTA buttons ──────────────────────────────────────────
-      {
-        name: 'card_buttons_config',
-        label: 'Card Buttons (max 3)',
-        type: 'section',
-        fields: [
-          { name: 'card_btn_1_title', label: 'CTA Button 1', type: 'text', placeholder: 'e.g. Shop Now' },
-          { name: 'card_btn_1_type', label: 'Type', type: 'select', default: 'web_url',
-            options: [{ value: 'web_url', label: 'Open URL' }, { value: 'postback', label: 'Postback' }] },
-          { name: 'card_btn_1_value', label: 'URL / Payload', type: 'text', placeholder: 'https://… or POSTBACK_PAYLOAD' },
-          { name: 'card_btn_2_title', label: 'CTA Button 2', type: 'text', placeholder: 'e.g. Learn More' },
-          { name: 'card_btn_2_type', label: 'Type', type: 'select', default: 'web_url',
-            options: [{ value: 'web_url', label: 'Open URL' }, { value: 'postback', label: 'Postback' }] },
-          { name: 'card_btn_2_value', label: 'URL / Payload', type: 'text', placeholder: 'https://…' },
-        ],
       },
 
       // ── Channel ───────────────────────────────────────────────────────────
