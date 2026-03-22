@@ -3,7 +3,6 @@ import { NavLink as RouterNavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Inbox,
-  Phone,
   LayoutDashboard,
   Users,
   Calendar,
@@ -15,7 +14,6 @@ import {
   Settings,
   ChevronLeft,
   LogOut,
-  Sparkles,
   Lock,
   AlertCircle,
   Zap,
@@ -60,7 +58,6 @@ const navGroups: NavGroup[] = [
     labelKey: "sidebar.communication",
     items: [
       { icon: Inbox, labelKey: "sidebar.inbox", path: "/inbox", badge: 12, usageMetric: "messages.sent" },
-      { icon: Phone, labelKey: "sidebar.dialer", path: "/dialer", featureKey: "telephony.calls.live", usageMetric: "calls.minutes" },
     ],
     defaultOpen: true,
   },
@@ -360,19 +357,6 @@ const AppSidebar = ({ isCollapsed, onToggle }: AppSidebarProps) => {
 
         {/* Language Switcher */}
         <LanguageSwitcher collapsed={isCollapsed} variant="sidebar" />
-
-        <RouterNavLink
-          to="/settings/white-label"
-          className={cn(
-            "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors",
-            location.pathname === "/settings/white-label"
-              ? "bg-gradient-to-r from-primary/8 to-primary/4 border-l-[3px] border-primary"
-              : "text-sidebar-foreground hover:bg-sidebar-accent"
-          )}
-        >
-          <Sparkles className="h-5 w-5" />
-          {!isCollapsed && <span className="font-medium">{t("sidebar.whiteLabel")}</span>}
-        </RouterNavLink>
 
         <RouterNavLink
           to="/settings"

@@ -39,6 +39,7 @@ import { ChurchPage, CoachingPage, EventsPage, InboxPage, TelephonyPage } from "
 import PublicContentPageWithProvider, { RoutedPublicContentPage } from "./pages/PublicContentPage";
 import { LandingContentProvider } from "./contexts/LandingContentContext";
 import PluginRegistry from "./pages/PluginRegistry";
+import WhatsAppCRM from "./pages/WhatsAppCRM";
 import EsimLanding from "./pages/EsimLanding";
 import DataSources from "./pages/DataSources";
 import { API_BASE_URL } from "@/lib/api";
@@ -198,6 +199,7 @@ const AppRoutes = () => {
         <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
         <Route path="/ai-agents" element={<ProtectedRoute><AIAgents /></ProtectedRoute>} />
         <Route path="/plugins" element={<ProtectedRoute><PluginRegistry /></ProtectedRoute>} />
+        <Route path="/plugins/whatsapp-crm" element={<ProtectedRoute><WhatsAppCRM /></ProtectedRoute>} />
         <Route path="/data-sources" element={<ProtectedRoute><DataSources /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         <Route path="/settings/team" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />

@@ -161,6 +161,8 @@
         "integrationsDesc": "Conecta servicios externos",
         "billing": "Facturación",
         "billingDesc": "Planes y métodos de pago",
+        "whiteLabel": "Marca Blanca",
+        "whiteLabelDesc": "Marca personalizada, colores y dominio",
         "quickSettings": "Configuración Rápida",
         "emailNotifications": "Notificaciones por Email",
         "emailNotificationsDesc": "Recibe actualizaciones por email",

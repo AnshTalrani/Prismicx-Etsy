@@ -163,6 +163,8 @@
         "integrationsDesc": "Connect external services",
         "billing": "Billing",
         "billingDesc": "Plans and payment methods",
+        "whiteLabel": "White Label",
+        "whiteLabelDesc": "Custom branding, colors, and domain",
         "quickSettings": "Quick Settings",
         "emailNotifications": "Email Notifications",
         "emailNotificationsDesc": "Receive email updates",

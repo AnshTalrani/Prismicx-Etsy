@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe, CreditCard, Users, Mail } from "lucide-react";
+import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe, CreditCard, Users, Mail, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -230,6 +230,13 @@ const Settings = () => {
       description: "Plans and payment methods",
       href: "/settings/billing",
       key: "billing",
+    },
+    {
+      icon: Sparkles,
+      title: t("settings.whiteLabel"),
+      description: "Custom branding, colors, and domain",
+      href: "/settings/white-label",
+      key: "whiteLabel",
     },
   ];
 

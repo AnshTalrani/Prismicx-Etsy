@@ -161,6 +161,8 @@
         "integrationsDesc": "बाहरी सेवाएं कनेक्ट करें",
         "billing": "बिलिंग",
         "billingDesc": "योजनाएं और भुगतान विधियां",
+        "whiteLabel": "व्हाइट लेबल",
+        "whiteLabelDesc": "कस्टम ब्रांडिंग, रंग और डोमेन",
         "quickSettings": "त्वरित सेटिंग्स",
         "emailNotifications": "ईमेल सूचनाएं",
         "emailNotificationsDesc": "ईमेल अपडेट प्राप्त करें",

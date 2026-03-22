@@ -6,6 +6,7 @@ import { InboundWebhooksController } from './controllers/inbound-webhooks.contro
 import { ChannelCredentialsService } from './services/channel-credentials.service';
 import { ChatwootIntegrationService } from './services/chatwoot-integration.service';
 import { EmailPollingService } from './services/email-polling.service';
+import { OutboundPollingService } from './services/outbound-polling.service';
 import { WhatsAppConnector } from './connectors/whatsapp.connector';
 import { TelegramConnector } from './connectors/telegram.connector';
 import { SlackConnector } from './connectors/slack.connector';
@@ -30,6 +31,7 @@ import { CrmModule } from '../crm/crm.module';
     ChannelCredentialsService,
     ChatwootIntegrationService,
     EmailPollingService,
+    OutboundPollingService,
     WhatsAppConnector,
     TelegramConnector,
     SlackConnector,
