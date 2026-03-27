@@ -33,14 +33,9 @@ import { CRMExecutor } from '../crm/crm.executor';
 import { VapiExecutor } from './vapi/vapi.executor';
 import { MorganLeadsExecutor } from './vapi/morgan-leads.executor';
 import { PrismicxFeedbackExecutor } from './vapi/prismicx-feedback.executor';
-import { HRAgentExecutor } from './vapi/hr-agent.executor';
-import { FreelancerVoiceAgentExecutor } from './vapi/freelancer-voice-agent.executor';
-import { ChurchVoiceAgentExecutor } from './vapi/church-voice-agent.executor';
 import { WebRTCExecutor } from './webrtc/webrtc.executor';
-import { HRExecutor } from '../hr/hr.executor';
-import { ChurchExecutor } from '../church/church.executor';
+import { FreelancerModule } from '../freelancer/freelancer.module';
 import { FreelancerExecutor } from '../freelancer/freelancer.executor';
-import { CoachesExecutor } from '../coaches/coaches.executor';
 import { InboxTriggerExecutor } from './node-executor/executors/inbox-trigger.executor';
 import { SendReplyExecutor } from './node-executor/executors/send-reply.executor';
 import { DecisionExecutor } from './node-executor/executors/decision.executor';
@@ -83,14 +78,8 @@ export class OrchestratorService implements OnModuleInit {
         private readonly vapiExecutor: VapiExecutor,
         private readonly morganLeadsExecutor: MorganLeadsExecutor,
         private readonly prismicxFeedbackExecutor: PrismicxFeedbackExecutor,
-        private readonly hrAgentExecutor: HRAgentExecutor,
-        private readonly freelancerVoiceAgentExecutor: FreelancerVoiceAgentExecutor,
-        private readonly churchVoiceAgentExecutor: ChurchVoiceAgentExecutor,
         private readonly webrtcExecutor: WebRTCExecutor,
-        private readonly hrExecutor: HRExecutor,
-        private readonly churchExecutor: ChurchExecutor,
         private readonly freelancerExecutor: FreelancerExecutor,
-        private readonly coachesExecutor: CoachesExecutor,
         private readonly inboxTriggerExecutor: InboxTriggerExecutor,
         private readonly sendReplyExecutor: SendReplyExecutor,
         private readonly decisionExecutor: DecisionExecutor,
@@ -125,14 +114,8 @@ export class OrchestratorService implements OnModuleInit {
         this.executorRegistry.register(this.vapiExecutor);
         this.executorRegistry.register(this.morganLeadsExecutor);
         this.executorRegistry.register(this.prismicxFeedbackExecutor);
-        this.executorRegistry.register(this.hrAgentExecutor);
-        this.executorRegistry.register(this.freelancerVoiceAgentExecutor);
-        this.executorRegistry.register(this.churchVoiceAgentExecutor);
         this.executorRegistry.register(this.webrtcExecutor);
-        this.executorRegistry.register(this.hrExecutor);
-        this.executorRegistry.register(this.churchExecutor);
         this.executorRegistry.register(this.freelancerExecutor);
-        this.executorRegistry.register(this.coachesExecutor);
         this.executorRegistry.register(this.inboxTriggerExecutor);
         this.executorRegistry.register(this.sendReplyExecutor);
         this.executorRegistry.register(this.decisionExecutor);
